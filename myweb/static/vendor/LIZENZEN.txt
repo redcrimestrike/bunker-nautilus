@@ -1,0 +1,6 @@
+Mitgelieferte Fremd-Dateien (unverändert, damit die Weltkugel ohne fremde Server lädt):
+
+- globe.gl 2.46.2      – https://github.com/vasturiano/globe.gl   – MIT-Lizenz (c) Vasco Asturiano
+- (three.js ist in globe.gl enthalten – MIT-Lizenz (c) three.js authors)
+- globe/earth.jpg      – NASA „Blue Marble“ (gemeinfrei), verkleinert aus dem Beispiel von three-globe
+- Kartenansicht „🗺️ Karte“: Satellitenbilder © Esri, Maxar, Earthstar Geographics – werden nur auf Knopfdruck direkt vom Esri-Server geladen.

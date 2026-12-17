@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <script>
+    // Sofort dunkel, wenn gleich die Startanimation kommt oder die Darstellung dunkel ist – sonst blitzt die Seite
+    // hell auf, bis der Pi den Rest geschickt hat. (Wird entfernt, sobald die richtige Gestaltung greift.)
+    try {
+      var bnP = {}; try { bnP = JSON.parse(localStorage.getItem("bn-prefs") || "{}") || {}; } catch (e) {}
+      var bnIntro = !sessionStorage.getItem("bn-intro") && bnP.intro !== "off" && bnP.motion !== "reduce";
+      var bnT = bnP.theme, bnDark = bnT === "dark" || bnT === "abyss" ||
+        ((!bnT || bnT === "auto" || bnT === "system") && matchMedia("(prefers-color-scheme: dark)").matches);
+      var bnBg = bnIntro ? "#071426" : bnT === "abyss" ? "#000000" : bnDark ? "#0b1220" : "";
+      if (bnBg) document.write('<style id="intro-bg">html,body{background:' + bnBg + '!important}</style>');
+      // Statusleiste/Grundfarbe beim Start dunkel (das iPhone nimmt sonst das helle „theme-color“ – die erste passende Angabe zählt)
+      if (bnBg) document.write('<meta name="theme-color" id="bn-tc" content="' + bnBg + '">');
+      // Startmessung (nur beim App-Start): wann was zu sehen war – schickt die Seite danach an den Pi (Diagnose „/start“)
+      window.bnBoot = { intro: !!bnIntro, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+                        marks: [["kopf", Math.round(performance.now())]] };
+      // Nur nach einem Neuladen (abhaken, löschen … → Adresse mit „?r=“), nie beim Zurückkommen von einer Unterseite: unsichtbar, bis die Seite wieder an derselben Stelle steht –
+      // das iPhone zeigt solange die alte Seite weiter. Spätestens nach 1,5 s sichtbar (falls etwas hakt).
+      var bnA = JSON.parse(sessionStorage.getItem("bn-anchor") || "null");
+      if (bnA && bnA.p === location.pathname && Date.now() - bnA.t < 20000 && !location.hash && /[?&]r=/.test(location.search)) {
+        document.write('<style id="bn-hold">body{visibility:hidden}</style>');
+        setTimeout(function () { var h = document.getElementById("bn-hold"); if (h) h.remove(); }, 1500);
+      }
+    } catch (e) {}
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% include "_prefs_head.html" %}
+  {# iOS-Startbild (Web-App vom Home-Bildschirm): dunkel wie die Startanimation statt weiß #}
+  {% for w, h, s in [(320, 568, 2), (375, 667, 2), (414, 736, 3), (375, 812, 3), (414, 896, 2), (414, 896, 3), (360, 780, 3), (390, 844, 3), (393, 852, 3), (402, 874, 3), (428, 926, 3), (430, 932, 3), (440, 956, 3)] %}
+  <link rel="apple-touch-startup-image" media="(device-width: {{ w }}px) and (device-height: {{ h }}px) and (-webkit-device-pixel-ratio: {{ s }}) and (orientation: portrait)" href="/static/splash/{{ w * s }}x{{ h * s }}.png">
+  {% endfor %}
+  <meta name="theme-color" content="#f2f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Nautilus">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Bunker: Nautilus</title>
+  <link rel="icon" type="image/svg+xml" href="{{ asset('logo.svg') }}">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+  <script>
+    // Startanimation nur beim Öffnen – nicht bei den automatischen Neuladungen (einmal pro Sitzung)
+    try {
+      var de = document.documentElement;
+      // (bewusst nicht an „Bewegungen reduzieren“ des Systems gekoppelt – Windows meldet das schon, wenn nur die
+      //  Animationseffekte aus sind; abschalten: Darstellung → Startanimation „Aus“ oder Bewegungen „Reduziert“)
+      if (!sessionStorage.getItem("bn-intro") &&
+          de.getAttribute("data-intro") !== "off" && de.getAttribute("data-motion") !== "reduce") {
+        document.documentElement.classList.add("has-intro");
+        sessionStorage.setItem("bn-intro", "1");
+      }
+    } catch (e) {}
+  </script>
+  <script>
+    // Zugeklappte Karten (pro Gerät gemerkt) – schon vor dem Zeichnen ausblenden
+    window.MYWEB_FOLD_DEFAULT = "temperatur waechter system";
+    (function () {
+      var v = null; try { v = localStorage.getItem("myweb-folded"); } catch (e) {}
+      // Einmalig: Akku-Gesundheit (jetzt mit Akkustandschätzung) wieder aufklappen
+      try {
+        if (v !== null && !localStorage.getItem("bn-fold-v2")) {
+          v = v.split(" ").filter(function (i) { return i !== "gesundheit"; }).join(" ");
+          localStorage.setItem("myweb-folded", v);
+        }
+        localStorage.setItem("bn-fold-v2", "1");
+      } catch (e) {}
+      var ids = (v === null ? window.MYWEB_FOLD_DEFAULT : v).split(" ").filter(function (i) { return /^[a-z-]+$/.test(i); });
+      document.write('<style id="fold-style">' + ids.map(function (i) {
+        return "#" + i + ">:not(.card-head):not(.chart-head){display:none}#" + i + " .card-head,#" + i + " .chart-head{margin-bottom:0}";
+      }).join("") + "</style>");
+    })();
+  </script>
+</head>
+<body>
+  <script>
+    // Startbild (nur wenn gleich die Startanimation kommt): Tiefseeblau mit Logo.
+    // Safari zeichnet erst, wenn auf der Seite genug „Inhalt“ ist: ein PIXELbild (SVG zählt nicht!) oder rund 200 Zeichen
+    // Text. Darum: Logo als PNG, eine sichtbare Zeile und ein kaum sichtbarer Textblock – plus Platzhalter in Bildschirmhöhe.
+    if (typeof bnIntro !== "undefined" && bnIntro) document.write('<div id="bn-splash" aria-hidden="true" style="position:fixed;inset:0;z-index:2147483000;' +
+      'display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:linear-gradient(180deg,#071426 0%,#0c2442 42%,#061427 100%);' +
+      'font:600 13px/1.4 -apple-system,system-ui,sans-serif;letter-spacing:.16em;color:#8fb3d9">' +
+      '<img src="{{ logo }}" width="76" height="76" alt="" style="border-radius:18px">' +
+      '<div>BUNKER: NAUTILUS</div>' +
+      '<div style="position:absolute;left:12px;right:12px;bottom:6px;font:400 6px/1.2 system-ui;letter-spacing:0;color:rgba(143,179,217,.06)">' +
+      'BunkerOS fährt hoch · Druckhülle dicht · Reaktorkern bereit · Energie geprüft · Schutzschild aktiv · Funkverkehr bereit · ' +
+      'Navigation bereit · Tauchtanks bereit · Sonar bereit · Bullaugen sauber · Mannschaft an Bord · Abtauchen gleich eingeleitet</div></div>' +
+      '<div id="bn-splash-space" style="height:100vh;height:100dvh"></div>');
+    try { bnBoot.marks.push(["startbild", Math.round(performance.now())]); } catch (e) {}
+  </script>
+  <!--bn-prelude-end-->

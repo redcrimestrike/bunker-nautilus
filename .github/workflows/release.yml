@@ -1,0 +1,43 @@
+# Veröffentlichung: Sobald eine neue BunkerOS-Version (myweb/bunkeros.json) auf main landet,
+# entsteht automatisch ein GitHub-Release mit dieser Versionsnummer. Installierte Nautilus-Pis
+# sehen es im Dashboard („Nautilus aktualisieren“) und spielen es per Knopf ein.
+name: Veröffentlichung
+
+on:
+  push:
+    branches: [main]
+    paths: ["myweb/bunkeros.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version und Text lesen
+        id: v
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("myweb/bunkeros.json", encoding="utf-8"))
+          h = (d.get("history") or [{}])[0]
+          notes = [h.get("text", ""), ""] + ["- " + x for x in h.get("details") or []]
+          open("notes.md", "w", encoding="utf-8").write("\n".join(notes) + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={d['version']}\n")
+              out.write(f"title={d['version']} – {h.get('text', '')}\n")
+          PY
+      - name: Veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          TITLE: ${{ steps.v.outputs.title }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "$VERSION ist schon veröffentlicht."
+            exit 0
+          fi
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md

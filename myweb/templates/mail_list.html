@@ -1,0 +1,52 @@
+{% extends "page.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Posteingang · Bunker: Nautilus{% endblock %}
+{% block style %}
+    .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .list { list-style: none; margin: 0; padding: 6px; }
+    .list a { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 2px 10px; padding: 11px 12px; border-radius: 12px; color: inherit; text-decoration: none; }
+    .list a:hover { background: var(--surface-2); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 8px; }
+    .unread .dot { background: var(--accent); }
+    .from { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .unread .from { font-weight: 700; }
+    .time { color: var(--muted); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .subject { grid-column: 2 / 4; color: var(--muted); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .unread .subject { color: var(--text-2); }
+{% endblock %}
+{% block content %}
+    <a class="back" href="/#mail">{{ icon("back", 16) }} Dashboard</a>
+    <h1>Posteingang</h1>
+    <div class="bar">
+      {% if accounts|length > 1 %}
+      <div class="seg" role="group" aria-label="Postfach">
+        {% for a in accounts %}<a href="/mail?account={{ a.index }}&filter={{ filter }}" class="{{ 'on' if a.index == account }}">{{ a.name }}</a>{% endfor %}
+      </div>
+      {% else %}
+      <span class="muted">{{ accounts[0].name if accounts else "" }}</span>
+      {% endif %}
+      <div class="seg" role="group" aria-label="Filter">
+        <a href="/mail?account={{ account }}&filter=alle" class="{{ 'on' if filter == 'alle' }}">Alle</a>
+        <a href="/mail?account={{ account }}&filter=ungelesen" class="{{ 'on' if filter == 'ungelesen' }}">Ungelesen</a>
+      </div>
+    </div>
+    {% if error %}
+    <p class="{{ 'empty' if error == 'Kein Postfach eingerichtet.' else 'notice error' }}">{{ error }}</p>
+    {% elif not messages %}
+    <div class="card empty">{{ "Keine ungelesenen Mails. 🎉" if filter == "ungelesen" else "Keine Mails gefunden." }}</div>
+    {% else %}
+    <ul class="list card" style="padding:6px">
+      {% for m in messages %}
+      <li class="{{ 'unread' if not m.seen }}">
+        <a href="/mail/{{ account }}/{{ m.uid }}">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="from">{{ m.from }}{% if not m.seen %}<span class="sr"> (ungelesen)</span>{% endif %}</span>
+          <span class="time">{{ m.date|short_time }}</span>
+          <span class="subject">{{ m.subject }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="notice">Die neuesten {{ messages|length }} Mails. Öffnen ändert nichts – gelesen wird eine Mail erst, wenn Du sie markierst.</p>
+    {% endif %}
+{% endblock %}

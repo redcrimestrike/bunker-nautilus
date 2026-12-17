@@ -1,0 +1,25 @@
+{
+  "name": "BunkerOS",
+  "version": "V1.1.1",
+  "history": [
+    {
+      "version": "V1.1.1",
+      "date": "2026-12-17",
+      "size": "groß",
+      "text": "Erste Veröffentlichung von Bunker: Nautilus",
+      "details": [
+        "Kontrollzentrale für den Raspberry Pi im Look eines alten Forschungs-U-Boots – mit Einrichtungs-Assistent im Browser",
+        "Akkus aller Geräte mit Verlauf, Akku-Gesundheit, lernender Akku-Schätzung und Warnungen",
+        "Gewohnheiten mit Tauch-Welt: Ränge, Tagesaufgaben, Schatzkisten, Expeditionen und Logbuch",
+        "Aufgaben, Notizen, Zwischenablage, Datei-Ablage und Haushaltsbuch",
+        "Wetter, Wetterwarnungen und Regen-Radar für Deine Orte; E-Mail-Postfächer (nur lesend)",
+        "Morgen-, Abend- und Wochenbericht per Mitteilung und Mail; Fußstapfen auf einer 3D-Weltkugel",
+        "Werbeblocker (Pi-hole), Wächter für Netz, SD-Karte und Anmeldungen, Terminal im Browser (abschaltbar)",
+        "Storymodus „Nautilus – Deeper than ever“: ein Abenteuer in fünf Akten – mit Geheimnissen, die erst noch jemand finden muss",
+        "Startanimation: Abtauchen vom Hafen zum Bunker auf dem Meeresgrund – am Handy geschützt gegen automatisches Sperren",
+        "Module einzeln ein- und ausschalten, Updates per Knopfdruck, Sicherung zum Herunterladen und ein Befehl, der Nautilus wieder vollständig entfernt",
+        "Schritt-für-Schritt-Anleitung mit fertigen Bausteinen für iPhone-Kurzbefehle und den Windows-PC-Akku"
+      ]
+    }
+  ]
+}

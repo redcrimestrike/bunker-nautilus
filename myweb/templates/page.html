@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% include "_prefs_head.html" %}
+  <title>{% block title %}Bunker: Nautilus{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ asset('logo.svg') }}">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Nautilus">
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+  <style>
+    {% block style %}{% endblock %}
+  </style>
+</head>
+<body>
+  <main class="subpage">
+    {% block content %}{% endblock %}
+  </main>
+  {% block script %}{% endblock %}
+</body>
+</html>

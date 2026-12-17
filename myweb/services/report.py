@@ -1,0 +1,185 @@
+"""Lesbare Texte für Morgenbericht, Siri und Kurzbefehle."""
+from datetime import datetime, timezone
+from typing import List
+
+from routers.battery import latest_per_device
+from routers.notes import list_notes
+from routers.tasks import open_tasks_text
+from services import modules
+import config
+from services import battery_stats, budget, habits, rain, weather_alerts
+from services.email_inbox import get_inbox, get_message
+from services import power
+from services.system import get_status
+from services.weather import get_weather
+from utils import duration, german_date, num, time_ago
+
+
+def battery_text() -> str:
+    devices = latest_per_device()
+    if not devices:
+        return "Noch keine Akkustände gemeldet."
+    now = datetime.now(timezone.utc)
+    lines = []
+    for d in devices:
+        state = battery_stats.live(d)
+        if state["reported"] is None:
+            lines.append(f"{d['device']}: {d['battery']} ({time_ago(d['timestamp'], now)})")
+            continue
+        if state["estimated"]:
+            line = f"{d['device']}: etwa {state['now']} % (gemeldet {state['reported']} % {time_ago(d['timestamp'], now)})"
+        else:
+            line = f"{d['device']}: {state['reported']} % ({time_ago(d['timestamp'], now)})"
+        if state["text"]:
+            line += f" – {state['text']}"
+        if state.get("activity") == "ruhend":
+            line += " · liegt"
+        elif state.get("activity") == "eben":
+            line += " · eben benutzt"
+        if state.get("idle_hours") and state.get("state") == "discharging":
+            from templating import hours_text
+            line += f" (liegend ≈ {hours_text(state['idle_hours'])})"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def health_text() -> str:
+    rows = battery_stats.health()
+    if not rows:
+        return "Noch zu wenig Akku-Daten."
+    return "\n".join(battery_stats.health_text_line(h) for h in rows)
+
+
+def weather_text() -> str:
+    weather = get_weather()
+    if not weather["locations"]:
+        return "Wetter ist gerade nicht verfügbar."
+    lines = []
+    for w in weather["locations"]:
+        line = f"{w['location']}: {w['temperature']:.0f} °C, {w['description']}"
+        if w["days"]:
+            today = w["days"][0]
+            line += f" – heute {today['temp_min']:.0f} bis {today['temp_max']:.0f} °C"
+            if today["precipitation_probability"] is not None:
+                line += f", Regen {today['precipitation_probability']} %"
+        lines.append(line)
+    warnings = weather_alerts.detect(weather)
+    lines += [f"{w['icon']} {w['title']}: {w['text']}" for w in warnings]
+    if rain.places():
+        try:
+            lines += [f"🌂 {r['location']}: {r['text']}" for r in rain.status() if r["state"] != "unknown"]
+        except Exception:
+            pass
+    return "\n".join(lines)
+
+
+def notes_text(limit: int = 10) -> str:
+    notes = list_notes(limit)
+    if not notes:
+        return "Keine Notizen."
+    return "\n".join(f"• {n['text']}" for n in notes)
+
+
+def inbox_text() -> str:
+    inbox = get_inbox()
+    if not inbox["configured"]:
+        return "Kein Postfach eingerichtet."
+    lines = []
+    for acc in inbox["accounts"]:
+        if acc["unread"] is None:
+            lines.append(f"{acc['name']}: nicht abrufbar")
+        else:
+            lines.append(f"{acc['name']}: {acc['unread']} ungelesen")
+    return "\n".join(lines)
+
+
+def system_text() -> str:
+    s = get_status()
+    lines: List[str] = [f"{s['hostname']} läuft seit {duration(s['uptime_seconds'] or 0, dative=True)}."]
+    if s["cpu_temp"] is not None:
+        lines.append(f"CPU-Temperatur: {num(s['cpu_temp'])} °C")
+    p = power.status()
+    lines.append(f"Betriebsmodus: {p['mode_label']}" + (f" (gerade {p['active_label']})" if p["mode"] == "auto" and p["active"] else ""))
+    lines.append(f"CPU-Auslastung: {s['load_percent']} %")
+    from services.system import load_text
+    lines.append(load_text())
+    if s["memory"]:
+        m = s["memory"]
+        lines.append(f"Arbeitsspeicher: {m['percent']} % belegt ({m['used_mb']} von {m['total_mb']} MB)")
+    d = s["disk"]
+    lines.append(f"SD-Karte: {num(d['free_gb'])} GB frei von {num(d['total_gb'])} GB")
+    if s["power"] is not None:
+        lines.append("Stromversorgung: " + (", ".join(s["power"]["now"]) or "in Ordnung"))
+    lines.append("Alles in Ordnung." if not s["warnings"] else "⚠️ " + "\n⚠️ ".join(s["warnings"]))
+    return "\n".join(lines)
+
+
+def habits_morning() -> str:
+    """Für den Morgen: Serien statt „heute offen“ (der Tag hat ja erst begonnen) – plus Freezer und rettbare Serien."""
+    st = habits.state(award=False)
+    rows = st["habits"]
+    if not rows:
+        return "Noch keine Gewohnheiten angelegt."
+    lines = [f"Heute {st['planned']} geplant · 🧊 {st['freezers']}/{st['freezer_max']} Freezer" if st["planned"] else "Heute frei 💤"]
+    for r in st["rescues"]:
+        lines.append(f"⚠️ {r['emoji']} {r['name']}: {r['label']} verpasst – {r['streak']}-Tage-Serie mit einem Freezer rettbar (BIG POST → 🧊)")
+    for h in rows:
+        name = f"{h['emoji']} {h['name']}".strip()
+        free = "" if h["planned"] else " · heute frei 💤"
+        lines.append((f"{name}: 🔥 {h['streak']} {'Tag' if h['streak'] == 1 else 'Tage'}" if h["streak"]
+                      else f"{name}: heute neu starten 💪") + free
+                     + (f" · noch {h['to_next']} bis Meilenstein {h['next_milestone']}" if h["next_milestone"] and h["to_next"] and h["to_next"] <= 3 else ""))
+    return "\n".join(lines)
+
+
+def morning_report() -> str:
+    today = datetime.now()
+    from services import birthday, dive, places
+
+    def safe(fn, fallback=""):
+        try:
+            return fn()
+        except Exception:
+            return fallback
+    sections = [
+        ("🌤️ WETTER", weather_text()),
+        ("🔋 GERÄTE", battery_text()),
+        ("📧 E-MAIL", inbox_text()),
+        ("✅ AUFGABEN", open_tasks_text()),
+        ("🎯 GEWOHNHEITEN", habits_morning()),
+        ("⚓ AN BORD", safe(dive.report_morning)),
+        ("💶 HAUSHALTSBUCH", budget.summary_text()),
+        ("📍 GESTERN UNTERWEGS", safe(places.report_line)),
+        ("📝 NOTIZEN", notes_text()),
+        ("🖥️ PI-STATUS", system_text()),
+    ]
+    sections = modules.keep_sections(sections)
+    greet = safe(birthday.greeting)
+    parts = [(config.hello(greet) + "! 🎁 Im Dashboard warten Geschenke.\n" if greet else config.hello("Guten Morgen") + "! ☀️\n") + german_date(today)]
+    parts += [f"{title}\n{body}" for title, body in sections if body]
+    parts.append("– Bunker: Nautilus")
+    return "\n\n".join(parts)
+
+
+def latest_mail_text(max_chars: int = 1500) -> str:
+    """Neueste ungelesene Mail (aller Postfächer) zum Vorlesen."""
+    inbox = get_inbox()
+    def when(m):
+        try:
+            return datetime.fromisoformat(m["date"]).timestamp()
+        except (TypeError, ValueError):
+            return 0
+
+    newest = None
+    for acc in inbox["accounts"]:
+        for m in acc["latest"][:1]:
+            if newest is None or when(m) > when(newest[1]):
+                newest = (acc["index"], m)
+    if newest is None:
+        return "Keine ungelesenen Mails."
+    msg = get_message(newest[0], newest[1]["uid"])
+    body = msg["body"]
+    if len(body) > max_chars:
+        body = body[:max_chars].rsplit(" ", 1)[0] + " …"
+    sender = msg["from_name"] or msg["from_address"]
+    return f"Von {sender}\nBetreff: {msg['subject']}\n\n{body}"

@@ -1,0 +1,359 @@
+{% extends "page.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Einrichtung · Bunker: Nautilus{% endblock %}
+{% block style %}
+    .wz-hero { display: flex; gap: 16px; align-items: flex-start; padding: 20px; margin: 4px 0 14px; }
+    .wz-hero img { width: 56px; height: 56px; border-radius: 14px; flex: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+    .wz-hero h1 { margin: 2px 0 8px; font-size: var(--fs-7); line-height: 1.2; }
+    .wz-hero .lead { margin: 0; font-size: var(--fs-3); line-height: 1.55; }
+    .wz-page > .kicker { margin-top: 6px; }
+    @media (max-width: 480px) { .wz-hero { flex-direction: column; gap: 12px; padding: 18px 16px; } .wz-hero img { width: 48px; height: 48px; } }
+    .wz { max-width: 720px; margin: 0 auto; padding: 16px 16px 80px; overflow-x: hidden; }
+    .wz [hidden] { display: none !important; }
+    .wz .btn { white-space: normal; text-align: center; max-width: 100%; }
+    .wz-card { min-width: 0; overflow-wrap: anywhere; }
+    .wz .copy button { flex: none; }
+    .wz-steps { display: flex; gap: 6px; margin: 8px 0 18px; }
+    .wz-steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--track); }
+    .wz-steps i.on { background: var(--accent); }
+    .wz-page[hidden] { display: none !important; }
+    .wz h1 { margin: 6px 0 8px; } .wz .lead { margin-top: 0; }
+    .wz-card { padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); margin: 10px 0; }
+    .wz-card h2 { font-size: var(--fs-4); margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+    .wz-card p, .wz-card li { font-size: var(--fs-3); line-height: 1.55; color: var(--text-2); }
+    .wz-card ol { padding-left: 20px; margin: 6px 0; }
+    .wz label.f { display: grid; gap: 4px; margin: 10px 0; font-size: var(--fs-3); color: var(--text-2); }
+    .wz input.in, .wz select.in, .wz textarea.in { padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+    .wz-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .wz-nav { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 8px; padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+      background: linear-gradient(transparent, var(--bg) 35%); }
+    .wz code, .wz .copy { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-2); }
+    .wz .copy { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; overflow-x: auto; }
+    .wz .copy span { flex: 1; white-space: nowrap; }
+    .tour { display: grid; gap: 8px; }
+    .tour-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+    .tour-item b { display: block; } .tour-item small { color: var(--text-2); line-height: 1.45; display: block; }
+    .tour-item .ic { font-size: var(--fs-7); }
+    .pill { font-size: var(--fs-1); padding: 3px 9px; border-radius: 99px; background: var(--track); color: var(--text-2); white-space: nowrap; }
+    .pill.ok { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good); }
+    .pill.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: color-mix(in srgb, var(--warn) 55%, var(--text)); }
+    .msg { font-size: var(--fs-3); margin-top: 8px; } .msg.err { color: var(--bad); } .msg.ok { color: var(--good); }
+    .places li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .results button { display: block; width: 100%; text-align: left; margin: 4px 0; }
+    .switch { position: relative; width: 50px; height: 30px; flex: none; }
+    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--track); transition: background .2s; pointer-events: none; }
+    .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+    .switch input:checked + span { background: var(--good); }
+    .switch input:checked + span::after { transform: translateX(20px); }
+    details.sub { margin: 10px 0; } details.sub summary { cursor: pointer; font-weight: 600; min-height: var(--tap); padding: 5px 0; box-sizing: border-box; }
+{% endblock %}
+{% block content %}
+<div class="wz" id="wz">
+  <div class="wz-steps" id="wz-steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+  {# ---------- 1. Willkommen ---------- #}
+  <section class="wz-page" data-page="0">
+    <div class="deep wz-hero">
+      <img src="{{ asset('logo.svg') }}" alt="" width="56" height="56">
+      <div><span class="kicker">Schritt 1 von 5 · Einrichtung</span>
+        <h1>Willkommen an Bord!</h1>
+        <p class="lead">Bunker: Nautilus ist Deine Kontrollzentrale auf dem Raspberry Pi – im Look eines alten Forschungs-U-Boots.
+      Dieser Assistent führt Dich in ein paar Minuten durch alles: einen kurzen Rundgang, Deine Auswahl und die Einrichtung.
+      Du kannst jederzeit später weitermachen.</p>
+        <p class="lead"><b>⚠️ Kein Support:</b> Nautilus wird ohne Unterstützung veröffentlicht. Kommst Du nicht weiter, frag
+          <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>.</p></div>
+    </div>
+    <div class="wz-card">
+      <label class="f">Wie dürfen wir Dich nennen? (für Begrüßungen, darf leer bleiben)
+        <input class="in" id="f-name" maxlength="30" autocomplete="given-name" value="{{ st.name }}" placeholder="z. B. Alex"></label>
+      <label class="f">Wo bist Du zu Hause? (Zeitzone)
+        <select class="in" id="f-tz">{% for t in st.timezones %}<option value="{{ t.id }}"{% if t.id == st.timezone %} selected{% endif %}>{{ t.label }}</option>{% endfor %}</select></label>
+      <label class="f">Leitsprüche fürs Dashboard (optional – einer pro Zeile, höchstens drei)
+        <textarea class="in" id="f-mottos" rows="3" maxlength="500" placeholder="z. B. Mobilis in mobili.">{{ st.mottos|join("\n") }}</textarea></label>
+    </div>
+  </section>
+
+  {# ---------- 2. Rundgang ---------- #}
+  <section class="wz-page" data-page="1" hidden>
+    <span class="kicker">Schritt 2 von 5</span>
+    <h1>🧭 Rundgang</h1>
+    <p class="lead">Das alles kann Nautilus. Im nächsten Schritt entscheidest Du, was Du davon haben willst – alles andere kannst
+      Du abschalten (und später jederzeit wieder einschalten, im Menü unter „Module“).</p>
+    <div class="tour">
+      <div class="tour-item"><span class="ic">🖥️</span><div><b>Dashboard, Pi-Status & System</b><small>Immer dabei: Temperatur, Speicher,
+        Updates per Knopfdruck und ein Überblick über alles auf einer Seite – im Browser und als App auf dem Home-Bildschirm.</small></div><span class="pill ok">immer an</span></div>
+      {% for m in mods %}
+      <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ m.name }}</b><small>{{ m.text }}</small></div><span class="pill">Modul</span></div>
+      {% endfor %}
+      <div class="tour-item"><span class="ic">⚡</span><div><b>BIG GET & BIG POST</b><small>Zwei iPhone-Kurzbefehle, über die fast alles
+        erreichbar ist: Akkustand, Aufgaben, Notizen, Ausgaben, Berichte – per Fingertipp oder Siri.</small></div><span class="pill ok">immer an</span></div>
+    </div>
+  </section>
+
+  {# ---------- 3. Auswahl ---------- #}
+  <section class="wz-page" data-page="2" hidden>
+    <span class="kicker">Schritt 3 von 5</span>
+    <h1>🧩 Deine Auswahl</h1>
+    <p class="lead">Schalte ein, was Du brauchst. Ausgeschaltetes verschwindet aus Dashboard, Menü, Kurzbefehlen und Berichten.</p>
+    <div class="tour" id="mod-list">
+      {% for m in st.modules %}
+      <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ m.name }}</b><small>{{ m.text }}</small></div>
+        <label class="switch"><input type="checkbox" data-mod="{{ m.key }}"{% if m.on %} checked{% endif %} aria-label="{{ m.name }}"><span></span></label></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# ---------- 4. Einrichtung ---------- #}
+  <section class="wz-page" data-page="3" hidden>
+    <span class="kicker">Schritt 4 von 5</span>
+    <h1>🛠️ Einrichtung</h1>
+    <p class="lead">Schritt für Schritt – nur das, was zu Deiner Auswahl passt. Was Du jetzt überspringst, geht auch später.</p>
+
+    <div class="wz-card" id="s-tailscale">
+      <h2>🔐 Tailscale – sicherer Zugriff von überall <span class="pill" id="ts-pill">…</span></h2>
+      <p>Tailscale verbindet Dein iPhone, Deinen PC und den Pi zu einem privaten Netz – ohne dass Nautilus im offenen Internet
+        steht. Kostenlos für private Nutzung.</p>
+      <ol>
+        <li>Auf dem Pi (falls der Installer es nicht schon gemacht hat):</li>
+      </ol>
+      <div class="copy"><span>curl -fsSL https://tailscale.com/install.sh | sh &amp;&amp; sudo tailscale up</span><button class="btn small" type="button" data-copy>Kopieren</button></div>
+      <ol start="2">
+        <li>Den Link, der dann erscheint, im Browser öffnen und mit Deinem Konto anmelden (z. B. mit Google oder Apple).</li>
+        <li>Die <b>Tailscale-App</b> auf iPhone und PC installieren und mit <b>demselben</b> Konto anmelden.</li>
+      </ol>
+      <div class="wz-row"><button class="btn" type="button" id="ts-check">Prüfen</button>
+        <button class="btn primary" type="button" id="ts-lock" hidden>Nautilus nur noch über Tailscale erreichbar machen</button></div>
+      <p class="msg" id="ts-msg"></p>
+    </div>
+
+    <div class="wz-card" id="s-ntfy">
+      <h2>🔔 Mitteilungen aufs Handy <span class="pill" id="ntfy-pill">…</span></h2>
+      <p>Warnungen, Erinnerungen und Berichte kommen über die kostenlose App <b>ntfy</b> (iPhone und Android).
+        Dein Kanal hat einen geheimen Namen – wer ihn nicht kennt, sieht nichts.</p>
+      <ol><li>App <b>ntfy</b> installieren.</li><li>In der App „+“ tippen und diesen Kanal abonnieren:</li></ol>
+      <div class="copy"><span id="ntfy-topic"></span><button class="btn small" type="button" data-copy>Kopieren</button></div>
+      <div class="wz-row"><button class="btn" type="button" id="ntfy-new">Neuen Namen erzeugen</button>
+        <button class="btn primary" type="button" id="ntfy-save">Testmitteilung senden & speichern</button></div>
+      <p class="msg" id="ntfy-msg"></p>
+    </div>
+
+    <div class="wz-card" id="s-wetter" data-needs="wetter">
+      <h2>🌤️ Wetter-Orte</h2>
+      <p>Bis zu vier Orte für Wetter, Warnungen und Regen-Radar.</p>
+      <ul class="places" id="places"></ul>
+      <div class="wz-row"><input class="in" id="place-q" placeholder="Ort suchen, z. B. Hamburg" style="flex:1;min-width:0">
+        <button class="btn" type="button" id="place-search">Suchen</button></div>
+      <div class="results" id="place-results"></div>
+      <div class="wz-row"><button class="btn primary" type="button" id="place-save">Orte speichern</button></div>
+      <p class="msg" id="place-msg"></p>
+    </div>
+
+    <div class="wz-card" id="s-mail" data-needs="mail">
+      <h2>📬 E-Mail-Postfach</h2>
+      <p>Nautilus liest nur – es kann keine Mails löschen oder senden (außer Deinen eigenen Berichten an Dich).
+        Statt Deines normalen Passworts brauchst Du ein <b>App-Passwort</b>.</p>
+      <label class="f">Anbieter <select class="in" id="mail-preset">{% for k, p in st.mail.presets.items() %}<option value="{{ k }}">{{ p.name }}</option>{% endfor %}<option value="">Anderer (IMAP-Server eintragen)</option></select></label>
+      <p class="msg" id="mail-help"></p>
+      <label class="f" id="mail-host-l" hidden>IMAP-Server <input class="in" id="mail-host" placeholder="imap.beispiel.de"></label>
+      <label class="f">Mailadresse <input class="in" id="mail-user" type="email" autocomplete="off"></label>
+      <label class="f">App-Passwort <input class="in" id="mail-pass" type="password" autocomplete="off"></label>
+      <div class="wz-row"><button class="btn primary" type="button" id="mail-save">Testen & speichern</button></div>
+      <p class="msg" id="mail-msg"></p>
+    </div>
+
+    <div class="wz-card" id="s-pihole" data-needs="werbeblocker">
+      <h2>🛡️ Werbeblocker (Pi-hole) <span class="pill" id="ph-pill">…</span></h2>
+      <p>Pi-hole blockiert Werbung und Tracker für alle Geräte im Heimnetz. Falls noch nicht installiert, auf dem Pi:</p>
+      <div class="copy"><span>curl -sSL https://install.pi-hole.net | bash</span><button class="btn small" type="button" data-copy>Kopieren</button></div>
+      <p>Danach in der Pi-hole-Oberfläche unter <b>Einstellungen → Web interface / API</b> ein <b>App-Passwort</b> erzeugen und hier eintragen.
+        Ausführlich: <code>docs/Werbeblocker-Anleitung.md</code>.</p>
+      <label class="f">Adresse <input class="in" id="ph-url" value="{{ st.pihole.url }}"></label>
+      <label class="f">App-Passwort <input class="in" id="ph-pass" type="password" autocomplete="off"></label>
+      <div class="wz-row"><button class="btn primary" type="button" id="ph-save">Testen & speichern</button></div>
+      <p class="msg" id="ph-msg"></p>
+    </div>
+
+    <div class="wz-card" id="s-shortcut" data-needs="akku">
+      <h2>📱 iPhone: Akkustand senden</h2>
+      <p>Damit Nautilus Deine Akkus kennt, schickt ein kleiner Kurzbefehl den Akkustand. Zuerst einen <b>Schlüssel</b> erzeugen
+        (er ersetzt im Kurzbefehl Dein Passwort und lässt sich jederzeit widerrufen):</p>
+      <div class="wz-row"><button class="btn primary" type="button" id="tok-new">Schlüssel erzeugen</button></div>
+      <div id="tok-box" hidden>
+        <p><b>Wird nur jetzt angezeigt</b> – gleich kopieren:</p>
+        <div class="copy"><span id="tok-val"></span><button class="btn small" type="button" data-copy>Kopieren</button></div>
+      </div>
+      <details class="sub"><summary>So baust Du den Kurzbefehl „Nautilus Akku“</summary>
+        <ol>
+          <li>App <b>Kurzbefehle</b> → „+“ → Name: <b>Nautilus Akku</b>.</li>
+          <li>Aktion <b>„Batteriestatus abrufen“</b> hinzufügen.</li>
+          <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code id="sc-url"></code>, „Mehr anzeigen“ →
+            Methode <b>POST</b>, Header <code>Authorization</code> = <code>Bearer </code> + Dein Schlüssel,
+            Anfragetext <b>JSON</b> mit <code>device</code> (Text: z. B. <i>iPhone</i>), <code>battery</code> (Zahl: Variable <i>Batteriestatus</i>)
+            und <code>trigger</code> (Text: Variable <i>Kurzbefehleingabe</i> – damit Automationen mitteilen, warum sie melden, z. B. <i>auf Video</i>).</li>
+          <li>Einmal antippen – die Antwort ist „… % gespeichert“.</li>
+          <li>Tab <b>Automation</b> → „Tageszeit“ (z. B. alle 2 Stunden) → „Sofort ausführen“ → Kurzbefehl „Nautilus Akku“.</li>
+        </ol>
+        <p>Mehr (Auslöser wie „App geöffnet“, Stromsparmodus): <code>docs/Akku-Automationen.md</code>. Die großen Kurzbefehle
+          BIG GET / BIG POST sind in der <code>README.md</code> beschrieben.</p>
+        <p>🤖 Nicht sicher, wie das geht? Frag <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a> – gern mit Bildschirmfoto.</p>
+      </details>
+    </div>
+  </section>
+
+  {# ---------- 5. Fertig ---------- #}
+  <section class="wz-page" data-page="4" hidden>
+    <span class="kicker">Schritt 5 von 5</span>
+    <h1>⚓ Fertig!</h1>
+    <p class="lead" id="done-text">Alles bereit. Ein Tipp: Öffne Nautilus auf dem iPhone in Safari und wähle „Zum Home-Bildschirm“ –
+      dann fühlt es sich an wie eine App.</p>
+    <div class="wz-card"><p>Alles lässt sich später ändern: Module im Menü unter <b>Module</b>, Einstellungen in der Datei
+      <code>.env</code> im Ordner von Nautilus, und diesen Assistenten erreichst Du jederzeit unter <code>/einrichtung</code>.</p></div>
+    <p class="msg" id="done-msg"></p>
+  </section>
+
+  <div class="wz-nav">
+    <button class="btn" type="button" id="wz-back">Zurück</button>
+    <a class="btn ghost" href="/?skip=1" id="wz-skip">Später</a>
+    <button class="btn primary" type="button" id="wz-next">Weiter</button>
+  </div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+(function () {
+  const ST = {{ st|tojson }};
+  const H = { "X-MyWeb": "1", "Content-Type": "application/json" };
+  const $ = s => document.querySelector(s);
+  async function api(method, url, body) {
+    const r = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || ("Fehler " + r.status));
+    return d;
+  }
+  function msg(id, text, ok) { const m = $(id); m.textContent = text; m.className = "msg " + (ok ? "ok" : "err"); }
+  const pages = [...document.querySelectorAll(".wz-page")];
+  let page = 0;
+  function show(n) {
+    page = Math.max(0, Math.min(pages.length - 1, n));
+    pages.forEach((p, i) => p.hidden = i !== page);
+    document.querySelectorAll("#wz-steps i").forEach((b, i) => b.classList.toggle("on", i <= page));
+    $("#wz-back").style.visibility = page ? "visible" : "hidden";
+    $("#wz-next").textContent = page === pages.length - 1 ? "Zum Dashboard" : page === pages.length - 2 ? "Abschließen" : "Weiter";
+    if (page === 3) prepareSetup();
+    window.scrollTo(0, 0);
+  }
+  // Kopieren-Knöpfe
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-copy]"); if (!b) return;
+    const t = b.parentNode.querySelector("span").textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Kopiert ✓"; setTimeout(() => b.textContent = "Kopieren", 1500); }, () => {});
+  });
+  // Seite 1 → speichern
+  async function saveBasics() { await api("POST", "/setup/basics", { name: $("#f-name").value, timezone: $("#f-tz").value,
+    mottos: $("#f-mottos").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 3) }); }
+  async function saveModules() {
+    const values = {}; document.querySelectorAll("[data-mod]").forEach(b => values[b.dataset.mod] = b.checked);
+    await api("POST", "/setup/modules", { values });
+    return values;
+  }
+  let chosen = {};
+  function prepareSetup() {
+    document.querySelectorAll("[data-needs]").forEach(c => c.hidden = chosen[c.dataset.needs] === false);
+    const base = (ST.tailscale.url || location.origin + "/").replace(/\/$/, "");
+    $("#sc-url").textContent = base + "/battery";
+    tsRender(ST.tailscale);
+    $("#ntfy-topic").textContent = ST.ntfy.topic || "";
+    if (!ST.ntfy.topic) api("GET", "/setup/ntfy/topic").then(d => $("#ntfy-topic").textContent = d.topic);
+    $("#ntfy-pill").textContent = ST.ntfy.configured ? "eingerichtet" : "offen"; $("#ntfy-pill").className = "pill " + (ST.ntfy.configured ? "ok" : "warn");
+    $("#ph-pill").textContent = ST.pihole.configured ? "eingerichtet" : ST.pihole.installed ? "installiert" : "nicht installiert";
+    $("#ph-pill").className = "pill " + (ST.pihole.configured ? "ok" : "warn");
+    renderPlaces(); mailPreset();
+  }
+  // Tailscale
+  function tsRender(ts) {
+    const p = $("#ts-pill");
+    p.textContent = ts.locked ? "aktiv & abgesichert" : ts.ip ? "verbunden" : ts.installed ? "installiert, nicht angemeldet" : "nicht installiert";
+    p.className = "pill " + (ts.ip ? "ok" : "warn");
+    $("#ts-lock").hidden = !ts.ip || ts.locked;
+    if (ts.ip) msg("#ts-msg", "Tailscale-Adresse des Pi: " + ts.ip + (ts.name ? " (" + ts.name + ")" : "") + " → " + ts.url, true);
+  }
+  $("#ts-check").addEventListener("click", async () => { try { const s = await api("GET", "/setup/status"); ST.tailscale = s.tailscale; tsRender(s.tailscale); if (!s.tailscale.ip) msg("#ts-msg", "Noch keine Tailscale-Adresse gefunden.", false); } catch (e) { msg("#ts-msg", e.message); } });
+  $("#ts-lock").addEventListener("click", async () => {
+    if (!confirm("Nach dem Abschließen ist Nautilus nur noch über Tailscale erreichbar (" + ST.tailscale.url + "). Ist die Tailscale-App auf Deinem Handy oder PC schon angemeldet?")) return;
+    try { const d = await api("POST", "/setup/tailscale"); msg("#ts-msg", "Gespeichert. Nach „Abschließen“ ist Nautilus unter " + d.url + " erreichbar.", true); ST.newUrl = d.url; } catch (e) { msg("#ts-msg", e.message); }
+  });
+  // ntfy
+  $("#ntfy-new").addEventListener("click", async () => { const d = await api("GET", "/setup/ntfy/topic"); $("#ntfy-topic").textContent = d.topic; });
+  $("#ntfy-save").addEventListener("click", async () => {
+    try { await api("POST", "/setup/ntfy", { topic: $("#ntfy-topic").textContent }); msg("#ntfy-msg", "Gesendet! Ist die Testmitteilung angekommen? Dann passt alles.", true); }
+    catch (e) { msg("#ntfy-msg", e.message); }
+  });
+  // Wetter
+  let places = (ST.weather || []).map(p => ({ name: p.name, lat: p.lat, lon: p.lon }));
+  function renderPlaces() {
+    $("#places").innerHTML = "";
+    places.forEach((p, i) => { const li = document.createElement("li"); li.innerHTML = "<span>📍 " + p.name.replace(/</g, "&lt;") + "</span>";
+      const x = document.createElement("button"); x.className = "btn small"; x.type = "button"; x.textContent = "Entfernen";
+      x.onclick = () => { places.splice(i, 1); renderPlaces(); }; li.appendChild(x); $("#places").appendChild(li); });
+  }
+  async function search() {
+    const box = $("#place-results"); box.innerHTML = "Suche …";
+    try {
+      const res = await api("GET", "/setup/places?q=" + encodeURIComponent($("#place-q").value));
+      box.innerHTML = res.length ? "" : "Nichts gefunden.";
+      res.forEach(r => { const b = document.createElement("button"); b.className = "btn"; b.type = "button";
+        b.textContent = r.name + (r.region ? " – " + r.region : "");
+        b.onclick = () => { if (places.length >= 4) return msg("#place-msg", "Höchstens vier Orte."); places.push(r); renderPlaces(); box.innerHTML = ""; }; box.appendChild(b); });
+    } catch (e) { box.innerHTML = ""; msg("#place-msg", e.message); }
+  }
+  $("#place-search").addEventListener("click", search);
+  $("#place-q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+  $("#place-save").addEventListener("click", async () => { try { await api("POST", "/setup/weather", { places }); msg("#place-msg", "Gespeichert.", true); } catch (e) { msg("#place-msg", e.message); } });
+  // Mail
+  function mailPreset() {
+    const k = $("#mail-preset").value, p = ST.mail.presets[k];
+    $("#mail-host-l").hidden = !!p; $("#mail-help").textContent = p ? p.help : ""; $("#mail-help").className = "msg";
+  }
+  $("#mail-preset").addEventListener("change", mailPreset);
+  $("#mail-save").addEventListener("click", async () => {
+    msg("#mail-msg", "Teste …", true);
+    try { const d = await api("POST", "/setup/mail", { slot: 1, preset: $("#mail-preset").value, host: $("#mail-host").value, user: $("#mail-user").value, password: $("#mail-pass").value });
+      $("#mail-pass").value = ""; msg("#mail-msg", "Verbunden ✓ – " + d.unread + " ungelesen. Gespeichert.", true); }
+    catch (e) { msg("#mail-msg", e.message); }
+  });
+  // Pi-hole
+  $("#ph-save").addEventListener("click", async () => {
+    try { await api("POST", "/setup/pihole", { url: $("#ph-url").value, password: $("#ph-pass").value }); $("#ph-pass").value = ""; msg("#ph-msg", "Verbunden ✓ – gespeichert.", true); }
+    catch (e) { msg("#ph-msg", e.message); }
+  });
+  // Schlüssel
+  $("#tok-new").addEventListener("click", async () => {
+    try { const d = await api("POST", "/setup/token"); $("#tok-val").textContent = d.token; $("#tok-box").hidden = false; $("#tok-new").disabled = true; }
+    catch (e) { alert(e.message); }
+  });
+  // Navigation
+  $("#wz-back").addEventListener("click", () => show(page - 1));
+  $("#wz-next").addEventListener("click", async () => {
+    const btn = $("#wz-next"); btn.disabled = true;
+    try {
+      if (page === 0) await saveBasics();
+      if (page === 2) chosen = await saveModules();
+      if (page === 3) {
+        const d = await api("POST", "/setup/finish");
+        const url = d.new_url || ST.newUrl;
+        $("#done-msg").className = "msg ok";
+        $("#done-msg").textContent = d.restart ? ("Nautilus startet jetzt neu, damit alle Einstellungen gelten (ca. 20 Sekunden)." +
+          (url ? " Danach erreichst Du es unter " + url + " – über Tailscale." : "")) : "";
+        if (url) $("#wz-skip").hidden = true;
+        ST.target = url || "/";
+      }
+      if (page === pages.length - 1) { location.href = ST.target || "/"; return; }
+      show(page + 1);
+    } catch (e) { alert(e.message); }
+    finally { btn.disabled = false; }
+  });
+  show(0);
+})();
+</script>
+{% endblock %}

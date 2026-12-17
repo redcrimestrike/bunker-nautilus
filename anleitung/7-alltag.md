@@ -1,0 +1,74 @@
+# 7. Im Alltag
+
+[← 6. Werbeblocker](6-werbeblocker.md) · Weiter: [8. Wenn etwas nicht klappt →](8-probleme.md)
+
+## Das Dashboard
+
+Ganz oben siehst Du auf einen Blick, was wichtig ist: Geräte, offene Aufgaben, die Tiefe Deiner Nautilus, Wetter und
+neue Mails. Darunter folgen die Karten – jede lässt sich mit dem Pfeil oben rechts einklappen. Auf dem iPhone springst
+Du über die Leiste unten zwischen den Bereichen. Die Menüs ordnen sich nach dem, was Du am häufigsten nutzt.
+
+<table><tr>
+<td width="33%"><img src="bilder/dashboard.png" alt="Dashboard hell"></td>
+<td width="33%"><img src="bilder/dashboard-dunkel.png" alt="Dashboard dunkel"></td>
+<td width="33%"><img src="bilder/karte-gewohnheiten.png" alt="Gewohnheiten"></td>
+</tr><tr><td align="center">Hell …</td><td align="center">… und dunkel (folgt dem iPhone)</td><td align="center">Gewohnheiten mit Tauch-Welt</td></tr></table>
+
+| Karte | Was sie kann |
+|---|---|
+| 🔋 **Geräte** | Akkustand aller Geräte, Verlauf, Gesundheit und eine Schätzung, wann der Akku leer ist |
+| ✅ **Aufgaben** | Aufgaben mit Erinnerung per Mitteilung („morgen 9“, „in 30 min“, „14.10. 18:00“) |
+| 🎯 **Gewohnheiten** | Abhaken, Serien, Meilensteine – je öfter Du dranbleibst, desto tiefer taucht die Nautilus |
+| 📝 **Notizen** | Schnell etwas festhalten, auch per Kurzbefehl |
+| 🌤️ **Wetter** | Deine Orte mit Warnungen und Regen-Radar |
+| 🖥️ **Pi-Status** | Temperatur, Speicher, Laufzeit – und Warnungen, wenn etwas nicht stimmt |
+
+<table><tr>
+<td width="33%"><img src="bilder/karte-aufgaben.png" alt="Aufgaben"></td>
+<td width="33%"><img src="bilder/karte-notizen.png" alt="Notizen"></td>
+<td width="33%"><img src="bilder/karte-pi.png" alt="Pi-Status"></td>
+</tr></table>
+
+Dazu kommen **Berichte**: morgens ein Überblick über den Tag, abends eine Bilanz und sonntags ein Wochenrückblick –
+per Mitteilung und, wenn eingerichtet, per Mail.
+
+## Storymodus
+
+Bei **An Bord** wartet ein eigenes Spiel: **„Nautilus – Deeper than ever“**. Tippe auf **▶ Spielen** – Du bist
+Kapitän der Nautilus und erlebst eine Geschichte in fünf Akten mit Rätseln, einer Seekarte, einer Werkstatt für
+Bauteile, einem Bordcomputer und mehreren Enden (manche sind gut versteckt).
+
+- **Dein Name:** Die Geschichte spricht Dich mit dem Namen aus der Einrichtung an. Im Spielmenü (☰) kannst Du ihn
+  unter **„Name des Kapitäns“** jederzeit ändern.
+- **Spielstand:** wird auf Deinem Pi gespeichert – Du kannst am iPhone anfangen und am PC weiterspielen.
+- **Belohnung:** Wer alle Enden findet, bekommt ein verstecktes Abzeichen und eine **epische Schatzkiste** bei den
+  Gewohnheiten.
+- **Ton:** Musik und Geräusche lassen sich im Spielmenü ausschalten; sobald Du die App verlässt, verstummt alles.
+- **Geheimnisse:** Nicht alles in der Geschichte zeigt sich von selbst. Und im Spielmenü liegt ein **versiegeltes Logbuch** –
+  öffnen kann es nur ein Funkspruch. Wann der kommt? Wer weiß.
+- Nicht Dein Ding? Unter **Module** schaltest Du den Storymodus einfach aus.
+
+## Module
+
+**Menü → Module** zeigt alles, was Nautilus kann – mit einem Schalter pro Modul.
+
+<p align="center"><img src="bilder/module.png" width="280" alt="Die Modul-Seite"></p>
+
+- **Ausschalten:** Das Modul verschwindet aus Dashboard, Menü, Kurzbefehlen und Berichten und läuft nicht mehr im
+  Hintergrund. **Deine Daten bleiben erhalten** – schaltest Du es wieder ein, ist alles noch da.
+- **Entfernen und Daten löschen:** Löscht zusätzlich alle Daten dieses Moduls. Zur Sicherheit musst Du das Wort
+  `entfernen` eintippen. Das lässt sich nicht rückgängig machen.
+
+## Updates
+
+Neue Versionen erscheinen als **Veröffentlichung** mit Versionsnummer (z. B. V1.1.1) – halbfertige Zwischenstände kommen
+nie bei Dir an. Ist eine neue Version da, bekommst Du eine Mitteilung.
+
+**Einspielen:** Dashboard → Bereich **System** → *Nautilus aktualisieren* → **Jetzt aktualisieren**.
+Du siehst, was neu ist; danach ist Nautilus etwa 15 Sekunden nicht erreichbar. Deine Daten, Einstellungen und
+Passwörter bleiben dabei unberührt.
+
+Wer nicht selbst tippen will, setzt dort den Haken bei **Automatisch aktualisieren** – dann spielt Nautilus neue
+Versionen von selbst ein und meldet sich danach.
+
+Weiter mit **[8. Wenn etwas nicht klappt →](8-probleme.md)**

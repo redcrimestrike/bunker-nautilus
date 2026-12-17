@@ -1,0 +1,78 @@
+#!/bin/bash
+# myweb-power – Temperatursteuerung für MyWeb. Wird per "sudo -n" aufgerufen.
+# Erlaubt sind NUR diese Befehle mit fest vorgegebenen Werten:
+#   myweb-power version
+#   myweb-power governor <ondemand|conservative|powersave|schedutil>
+#   myweb-power cores <1|2|3|4>          wie viele Prozessorkerne laufen
+#   myweb-power services <stop|start>    nicht lebenswichtige Dienste anhalten / wiederherstellen
+set -euo pipefail
+
+VERSION=2
+STATE=/run/myweb-power-stopped
+# Nicht lebenswichtig – darf im Notfall angehalten werden. SSH, Tailscale, WLAN,
+# Netzwerk, systemd und MyWeb stehen absichtlich NICHT auf dieser Liste.
+STOPPABLE="bluetooth.service hciuart.service avahi-daemon.socket avahi-daemon.service
+cups.socket cups.service cups-browsed.service triggerhappy.socket triggerhappy.service
+ModemManager.service packagekit.service apt-daily.timer apt-daily-upgrade.timer
+man-db.timer e2scrub_all.timer fstrim.timer"
+
+usage() { sed -n '3,7p' "$0" >&2; exit 2; }
+
+case "${1:-}" in
+    version)
+        [ $# -eq 1 ] || usage
+        echo "$VERSION" ;;
+
+    governor)
+        [ $# -eq 2 ] || usage
+        gov="$2"
+        case "$gov" in ondemand|conservative|powersave|schedutil) ;; *) usage ;; esac
+        found=0
+        for policy in /sys/devices/system/cpu/cpufreq/policy*; do
+            [ -w "$policy/scaling_governor" ] || continue
+            found=1
+            if grep -qw "$gov" "$policy/scaling_available_governors"; then
+                echo "$gov" > "$policy/scaling_governor"
+            else
+                echo "ondemand" > "$policy/scaling_governor"
+            fi
+        done
+        [ "$found" = 1 ] || { echo "Keine Taktsteuerung gefunden" >&2; exit 1; }
+        cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor ;;
+
+    cores)
+        [ $# -eq 2 ] || usage
+        n="$2"
+        case "$n" in 1|2|3|4) ;; *) usage ;; esac
+        for i in 1 2 3; do          # Kern 0 bleibt immer an
+            f="/sys/devices/system/cpu/cpu$i/online"
+            [ -w "$f" ] || continue
+            if [ "$i" -lt "$n" ]; then echo 1 > "$f"; else echo 0 > "$f"; fi
+        done
+        cat /sys/devices/system/cpu/online ;;
+
+    services)
+        [ $# -eq 2 ] || usage
+        case "$2" in
+            stop)
+                [ -f "$STATE" ] || : > "$STATE"
+                for unit in $STOPPABLE; do
+                    if systemctl is-active --quiet "$unit"; then
+                        systemctl stop "$unit" && echo "$unit" >> "$STATE"
+                    fi
+                done
+                sort -u "$STATE" ;;
+            start)
+                if [ -f "$STATE" ]; then
+                    # in umgekehrter Reihenfolge wieder starten (Socket nach Dienst ist egal, aber sauber)
+                    tac "$STATE" | while read -r unit; do
+                        case " $STOPPABLE " in *"$unit"*) systemctl start "$unit" || true ;; esac
+                    done
+                    rm -f "$STATE"
+                fi
+                echo "ok" ;;
+            *) usage ;;
+        esac ;;
+
+    *) usage ;;
+esac

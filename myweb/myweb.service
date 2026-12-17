@@ -1,0 +1,22 @@
+[Unit]
+Description=Bunker Nautilus (Kontrollzentrale für den Raspberry Pi)
+# Vorlage: install.sh setzt Benutzer (__USER__) und Ordner (__DIR__) automatisch ein.
+# Der Server bindet nur an die Tailscale-IP, daher muss Tailscale zuerst laufen.
+After=network-online.target tailscaled.service
+Wants=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=__USER__
+Group=__USER__
+WorkingDirectory=__DIR__
+# Lauscht Nautilus auf einer Tailscale-Adresse: bis zu 2 Minuten warten, bis tailscale0 bereit ist (sonst gleich starten).
+ExecStartPre=-/bin/sh -c 'grep -q "^MYWEB_HOST=100\\." .env || exit 0; timeout 120 sh -c "until ip -4 addr show dev tailscale0 2>/dev/null | grep -q inet; do sleep 2; done"'
+ExecStart=__DIR__/venv/bin/python main.py
+Restart=always
+RestartSec=10
+TimeoutStartSec=150
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

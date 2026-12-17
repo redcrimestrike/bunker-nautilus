@@ -1,0 +1,158 @@
+"""Regen-Radar: Push kurz bevor es zu regnen beginnt ("Regen in Berlin in etwa 20 Minuten").
+
+Grundlage ist die Kurzfrist-Vorhersage von Open-Meteo in 15-Minuten-Schritten (für Mitteleuropa
+aus dem hochauflösenden Wettermodell des DWD). Kein echtes Radarbild – aber für "Schirm mitnehmen?"
+genau richtig.
+"""
+import json
+import logging
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional
+
+import config
+from database import meta_get, meta_set
+from services import met_no
+from services.cache import TTLCache
+from services.notify import NORMAL, notify
+from services.weather import LOCATIONS, open_meteo
+
+log = logging.getLogger("myweb")
+
+CACHE_SECONDS = 10 * 60
+LOOKAHEAD = 60        # so weit voraus wird gewarnt (Minuten)
+WET = 0.2             # mm je 15 Minuten → zählt als Regen
+DRY_REARM = 60        # nach so vielen trockenen Minuten wird wieder gewarnt
+
+
+def places() -> List[Dict[str, Any]]:
+    wanted = [p.lower() for p in config.RAIN_PLACES]
+    if not wanted or wanted[0] in ("aus", "off", "nein"):
+        return []
+    if wanted[0] in ("alle", "all"):
+        return list(LOCATIONS)
+    return [loc for loc in LOCATIONS if loc["name"].lower() in wanted]
+
+
+def _fetch() -> List[Dict[str, Any]]:
+    locs = places()
+    if not locs:
+        return []
+    params = {
+        "latitude": ",".join(str(l["lat"]) for l in locs),
+        "longitude": ",".join(str(l["lon"]) for l in locs),
+        "minutely_15": "precipitation",
+        "forecast_minutely_15": 12,   # 3 Stunden
+        "past_minutely_15": 1,
+        "timezone": config.TIMEZONE,
+    }
+    try:
+        data = open_meteo(params)
+    except RuntimeError as exc:
+        # Ersatz: MET Norway, nur stundengenau
+        log.warning("Regen-Radar: %s – weiche auf MET Norway aus", exc)
+        try:
+            return [{"location": loc["name"], "slots": met_no.rain_slots(loc["lat"], loc["lon"])} for loc in locs]
+        except RuntimeError as second:
+            raise RuntimeError(f"{exc} · Ersatzquelle: {second}")
+    results = data if isinstance(data, list) else [data]
+    out = []
+    for loc, item in zip(locs, results):
+        m = item.get("minutely_15") or {}
+        slots = [{"time": datetime.fromisoformat(t), "mm": v or 0}
+                 for t, v in zip(m.get("time") or [], m.get("precipitation") or [])]
+        out.append({"location": loc["name"], "slots": slots})
+    return out
+
+
+_cache = TTLCache(CACHE_SECONDS, _fetch, name="Regen-Radar")
+
+
+def _intensity(mm15: float) -> str:
+    per_hour = mm15 * 4
+    return "leichter Regen" if per_hour < 1.5 else "Regen" if per_hour < 5 else "starker Regen"
+
+
+def analyse(place: Dict[str, Any], now: Optional[datetime] = None) -> Dict[str, Any]:
+    """Regnet es gerade? Wann fängt es an / hört es auf?"""
+    now = now or datetime.now()
+    slots = [s for s in place["slots"] if s["time"] + timedelta(minutes=15) > now]
+    if not slots:
+        return {"location": place["location"], "state": "unknown", "text": "keine Daten"}
+    current = slots[0]
+    raining = current["mm"] >= WET
+    if raining:
+        rest = next((s for s in slots if s["mm"] < WET), None)
+        run = slots[:slots.index(rest)] if rest else slots
+        peak = max(s["mm"] for s in run)
+        end = f"hört etwa um {rest['time']:%H:%M} auf" if rest else "hält länger an"
+        return {"location": place["location"], "state": "raining", "start": None,
+                "text": f"Es regnet ({_intensity(peak)}), {end}."}
+    upcoming = next((s for s in slots if s["mm"] >= WET), None)
+    if upcoming is None:
+        return {"location": place["location"], "state": "dry", "start": None,
+                "text": f"Die nächsten {len(slots) * 15 // 60} Stunden trocken."}
+    wet = []
+    for s in slots[slots.index(upcoming):]:
+        if s["mm"] < WET:
+            break
+        wet.append(s)
+    minutes = max(0, round((upcoming["time"] - now).total_seconds() / 60))
+    length = len(wet) * 15
+    kind = _intensity(max(s['mm'] for s in wet))
+    text = f"{kind[:1].upper()}{kind[1:]} ab etwa {upcoming['time']:%H:%M}" \
+           f" (in {minutes} min), dauert etwa {length if length < 180 else 'über 180'} Minuten."
+    return {"location": place["location"], "state": "coming", "minutes": minutes, "start": upcoming["time"],
+            "length": length, "text": text, "intensity": _intensity(max(s["mm"] for s in wet))}
+
+
+def status() -> List[Dict[str, Any]]:
+    return [analyse(p) for p in (_cache.get() or [])]
+
+
+def status_text() -> str:
+    if not places():
+        return "Regen-Radar ist abgeschaltet."
+    rows = status()
+    if not rows:
+        return "Regen-Radar: keine Daten." + (f" ({_cache.error})" if _cache.error else "")
+    return "\n".join(f"🌂 {r['location']}: {r['text']}" for r in rows)
+
+
+def _quiet(now: datetime) -> bool:
+    try:
+        start, end = (int(x) for x in config.RAIN_HOURS.split("-"))
+    except ValueError:
+        return False
+    return not (start <= now.hour < end)
+
+
+def check(now: Optional[datetime] = None) -> List[str]:
+    """Push, wenn es in der nächsten Stunde zu regnen beginnt – einmal pro Regenschauer."""
+    now = now or datetime.now()
+    if not places():
+        return []
+    try:
+        state = json.loads(meta_get("rain_state") or "{}")
+    except ValueError:
+        state = {}
+    sent = []
+    for r in status():
+        place = r["location"]
+        info = state.setdefault(place, {"armed": True, "dry_since": None})
+        if r["state"] == "dry":
+            info["dry_since"] = info["dry_since"] or now.isoformat(timespec="minutes")
+            if (now - datetime.fromisoformat(info["dry_since"])).total_seconds() >= DRY_REARM * 60:
+                info["armed"] = True
+            continue
+        info["dry_since"] = None
+        if r["state"] == "raining":
+            info["armed"] = False        # regnet schon – keine Vorwarnung mehr nötig
+            continue
+        if r["state"] == "coming" and info["armed"] and r["minutes"] <= LOOKAHEAD and not _quiet(now):
+            minutes = r["minutes"]
+            when = "gleich" if minutes <= 5 else f"in etwa {minutes} Minuten"
+            if notify(f"🌂 Regen in {place} {when}", r["text"], priority=NORMAL, tags=["umbrella"]):
+                info["armed"] = False
+                sent.append(place)
+    meta_set("rain_state", json.dumps(state))
+    return sent

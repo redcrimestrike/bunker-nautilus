@@ -1,0 +1,74 @@
+"""Akku-Alterung beobachten: Monatswerte festhalten und über Monate vergleichen.
+
+Zwei Anzeichen, die kaum von der Nutzung abhängen:
+  • Standby-Verbrauch (%/Std, wenn das Gerät nur herumliegt) – ein alternder Akku verliert schneller Prozente
+  • Ladetempo unter 80 % (%/Std) – ein Akku mit weniger Kapazität füllt sich bei gleichem Netzteil schneller
+Beides zusammen ergibt eine grobe Schätzung, wie viel Kapazität der Akku seit Beginn der Aufzeichnung verloren hat.
+"""
+import json
+from datetime import date
+from typing import Any, Dict, List, Optional
+
+from database import get_db, meta_set
+
+MIN_MONTHS = 2
+
+
+def snapshot() -> None:
+    from services import battery_stats
+    month = date.today().strftime("%Y-%m")
+    for h in battery_stats.health():
+        sil = h.get("silence") or {}
+        curve = (h.get("charge_model") or {}).get("curve")
+        cm = h.get("charge_model") or {}
+        data = {"idle": sil.get("idle"), "rate": h.get("rate_month"),
+                "charge": round(sum(curve[4:16]) / 12, 1) if curve and cm.get("pairs", 0) >= 5 else None}
+        if any(v is not None for v in data.values()):
+            meta_set(f"battery_age:{h['device']}:{month}", json.dumps(data))
+
+
+def history(device: str) -> List[Dict[str, Any]]:
+    with get_db() as conn:
+        rows = conn.execute("SELECT key, value FROM meta WHERE key LIKE ? ORDER BY key",
+                            (f"battery_age:{device}:%",)).fetchall()
+    out = []
+    for r in rows:
+        try:
+            out.append({"month": r["key"].rsplit(":", 1)[1], **json.loads(r["value"])})
+        except ValueError:
+            continue
+    return out
+
+
+def _change(old: Optional[float], new: Optional[float]) -> Optional[int]:
+    if not old or not new:
+        return None
+    return round((new - old) / old * 100)
+
+
+def status(device: str) -> Dict[str, Any]:
+    h = history(device)
+    if len(h) < MIN_MONTHS:
+        return {"ready": False, "since": h[0]["month"] if h else date.today().strftime("%Y-%m"), "months": len(h)}
+    first, last = h[0], h[-1]
+    idle, charge = _change(first.get("idle"), last.get("idle")), _change(first.get("charge"), last.get("charge"))
+    signs = [x for x in (idle, charge) if x is not None]
+    capacity = -round(sum(signs) / len(signs) * 0.8) if signs else None       # grob: beide Anzeichen gemittelt
+    verdict = "unauffällig"
+    if capacity is not None and capacity <= -8:
+        verdict = "deutlich gealtert" if capacity <= -15 else "leicht gealtert"
+    return {"ready": True, "since": first["month"], "months": len(h), "idle_change": idle, "charge_change": charge,
+            "capacity_change": capacity, "verdict": verdict}
+
+
+def text(device: str) -> str:
+    s = status(device)
+    if not s["ready"]:
+        return f"Akku-Alterung: sammelt Daten seit {s['since']} (aussagekräftig ab 2 Monaten)"
+    parts = []
+    if s["idle_change"] is not None:
+        parts.append(f"Standby {'+' if s['idle_change'] > 0 else ''}{s['idle_change']} %")
+    if s["charge_change"] is not None:
+        parts.append(f"Ladetempo {'+' if s['charge_change'] > 0 else ''}{s['charge_change']} %")
+    cap = f", Kapazität grob {s['capacity_change']:+d} %" if s["capacity_change"] is not None else ""
+    return f"Akku-Alterung seit {s['since']}: {s['verdict']} ({' · '.join(parts)}{cap})"

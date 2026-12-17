@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% include "_prefs_head.html" %}
+  <meta name="theme-color" content="#02060f">
+  <title>Fußstapfen · Bunker: Nautilus</title>
+  <link rel="icon" type="image/svg+xml" href="{{ asset('logo.svg') }}">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+  <style>
+    html, body { height: 100%; margin: 0; background: #02060f; color: #eaf2ff; overflow: hidden; overscroll-behavior: none; }
+    body { background:
+      radial-gradient(1px 1px at 12% 18%, #fff8, transparent), radial-gradient(1px 1px at 82% 12%, #fff6, transparent),
+      radial-gradient(1.5px 1.5px at 66% 72%, #fff7, transparent), radial-gradient(1px 1px at 28% 84%, #fff5, transparent),
+      radial-gradient(1px 1px at 46% 36%, #fff4, transparent), radial-gradient(1.5px 1.5px at 92% 58%, #fff6, transparent),
+      radial-gradient(1px 1px at 6% 62%, #fff5, transparent), radial-gradient(1px 1px at 56% 6%, #fff6, transparent),
+      radial-gradient(120% 90% at 50% 40%, #0a1d3a 0%, #040b18 55%, #02060f 100%); }
+    #globe { position: fixed; inset: 0; }
+    .fs-top { position: fixed; z-index: 10; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px;
+      display: flex; align-items: center; gap: 10px; pointer-events: none; }
+    .fs-top > * { pointer-events: auto; }
+    .fs-back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px 8px 10px; border-radius: 99px;
+      background: rgba(8, 20, 40, .72); border: 1px solid rgba(255, 255, 255, .14); color: #cfe2ff; text-decoration: none; font-weight: 600;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    .fs-back { white-space: nowrap; flex: none; }
+    .fs-title b, .fs-title small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fs-top { flex-wrap: wrap; row-gap: 8px; }   /* passt der Titel nicht neben die Knöpfe, rutscht er darunter */
+    .fs-title { flex: 0 1 auto; min-width: 0; margin-left: auto; text-align: right; padding: 6px 14px; border-radius: 16px;
+      background: rgba(8, 20, 40, .72); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    .fs-title b { display: block; font-size: 1.05rem; letter-spacing: .02em; }
+    .fs-title small { color: #c3d9f2; font-size: .78rem; }
+    .fs-sheet { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; max-height: 62dvh; display: flex; flex-direction: column;
+      background: rgba(6, 16, 32, .9); border-top: 1px solid rgba(255, 255, 255, .12); border-radius: 18px 18px 0 0;
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transform: translateY(calc(100% - 64px - env(safe-area-inset-bottom)));
+      transition: transform .35s cubic-bezier(.3, .8, .2, 1); padding-bottom: env(safe-area-inset-bottom); }
+    .fs-sheet.open { transform: none; }
+    @media (min-width: 900px) { .fs-sheet { left: auto; right: 16px; bottom: 16px; width: 400px; border-radius: 18px; border: 1px solid rgba(255,255,255,.12); max-height: 78dvh; transform: none; } .fs-grab { display: none !important; } }
+    .fs-grab { border: 0; background: none; color: #cfe2ff; padding: 8px 16px 6px; display: grid; justify-items: center; gap: 6px; cursor: pointer; font: 600 .9rem system-ui; }
+    .fs-grab i { width: 38px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+    .fs-tabs { display: flex; gap: 4px; padding: 0 12px 8px; }
+    .fs-tabs button { flex: 1; border: 0; border-radius: 10px; padding: 8px 6px; background: rgba(255,255,255,.06); color: #cfe2ff; font: 600 .84rem system-ui; cursor: pointer; }
+    .fs-tabs button.on { background: #2667b8; color: #fff; }
+    .fs-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 12px 16px; }
+    .fs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .fs-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px;
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+    .fs-dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--c) 45%, #000 120%); box-shadow: 0 0 10px var(--c); }
+    .fs-name { font-weight: 600; overflow-wrap: anywhere; }
+    .fs-meta { font-size: .74rem; color: #8fb3d9; }
+    .fs-actions { display: flex; gap: 4px; }
+    .fs-btn { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #eaf2ff; border-radius: 9px; min-width: 36px; min-height: 36px;
+      font-size: .95rem; cursor: pointer; padding: 0 8px; }
+    .fs-btn.danger { color: #ff8a8a; border-color: rgba(255,120,120,.35); }
+    .fs-btn.primary { background: #2d7ff9; border-color: #2d7ff9; color: #fff; font-weight: 600; }
+    .fs-day { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fs-pts { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+    .fs-pts label { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; align-items: center; font-size: .84rem; padding: 6px 4px; }
+    .fs-pts input { width: 20px; height: 20px; }
+    .fs-bar { position: sticky; bottom: 0; display: flex; gap: 6px; justify-content: flex-end; padding: 8px 0 0; background: linear-gradient(transparent, rgba(6,16,32,.95) 30%); }
+    .fs-help { font-size: .86rem; line-height: 1.55; color: #cfe2ff; }
+    .fs-help ol { padding-left: 20px; } .fs-help li { margin-bottom: 6px; }
+    .fs-help code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 5px; font-size: .8rem; overflow-wrap: anywhere; }
+    .fs-empty { text-align: center; color: #8fb3d9; padding: 18px 8px; }
+    .fs-pop { position: fixed; z-index: 20; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%);
+      width: min(340px, calc(100vw - 24px)); padding: 12px 14px; border-radius: 14px; background: rgba(6,16,32,.94); border: 1px solid rgba(255,255,255,.14);
+      box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+    .fs-pop h3 { margin: 0 0 4px; font-size: 1rem; } .fs-pop p { margin: 0 0 10px; font-size: .8rem; color: #8fb3d9; }
+    .fs-mapbtn { cursor: pointer; font: inherit; font-weight: 600; }
+    .fs-mapbtn.on { background: #2667b8; border-color: #3d8fe8; color: #fff; }
+    .fs-attr { position: fixed; z-index: 9; left: 10px; bottom: calc(70px + env(safe-area-inset-bottom)); font-size: 10px; color: rgba(255,255,255,.7);
+      background: rgba(0,0,0,.35); padding: 2px 6px; border-radius: 6px; }
+    .fs-ball { position: relative; transform: translate(-50%, -50%); border: 0; padding: 0; background: none; cursor: pointer;
+      width: var(--s); height: var(--s); -webkit-tap-highlight-color: transparent; transition: opacity .25s; pointer-events: auto; }
+    .fs-ball i { position: absolute; inset: 0; border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #fff 0, color-mix(in srgb, var(--c) 55%, #fff) 14%, var(--c) 42%, color-mix(in srgb, var(--c) 45%, #000) 100%);
+      box-shadow: 0 0 calc(var(--s) * .6) color-mix(in srgb, var(--c) 70%, transparent), 0 2px 6px rgba(0,0,0,.45);
+      animation: fs-breathe 3.2s ease-in-out infinite; }
+    .fs-ball span { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+      font: 600 11px/1 system-ui; color: #fff; padding: 3px 7px; border-radius: 99px; background: rgba(4, 12, 26, .72); border: 1px solid rgba(255,255,255,.18); }
+    @keyframes fs-breathe { 50% { transform: scale(1.06); filter: brightness(1.12); } }
+    @media (prefers-reduced-motion: reduce) { .fs-ball i { animation: none; } }
+    .fs-tag { position: relative; transform: translate(-50%, -150%); white-space: nowrap; pointer-events: none; font: 600 11px/1 system-ui;
+      color: #fff; padding: 3px 7px; border-radius: 99px; background: rgba(4, 12, 26, .72); border: 1px solid rgba(255,255,255,.18); }
+    .fs-toast { position: fixed; z-index: 30; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      background: #0f2a4e; color: #fff; padding: 10px 14px; border-radius: 12px; font-size: .88rem; box-shadow: 0 8px 24px rgba(0,0,0,.4); max-width: calc(100vw - 32px); }
+  </style>
+</head>
+<body>
+  <div id="globe" aria-label="Weltkugel mit Deinen Fußstapfen"></div>
+  <div class="fs-top">
+    <a class="fs-back" href="/#geraete">← Dashboard</a>
+    <button class="fs-back fs-mapbtn" type="button" id="fs-map" title="Echte Satellitenkarte ein/aus">🗺️ Karte</button>
+    <div class="fs-title"><b>🌍 Fußstapfen</b>
+      <small id="fs-sub">{% if st.configured %}{{ "{:,}".format(st.count).replace(",", ".") }} Punkte · {{ st.place_count }} Orte{% else %}noch keine Standorte{% endif %}</small></div>
+  </div>
+  <div class="fs-pop" id="fs-pop" hidden></div>
+  <div class="fs-attr" id="fs-attr" hidden>Bilder © Esri, Maxar, Earthstar Geographics</div>
+
+  <section class="fs-sheet{% if not st.configured %} open{% endif %}" id="fs-sheet">
+    <button class="fs-grab" type="button" id="fs-grab"><i></i><span id="fs-grab-text">{% if st.configured %}Zuletzt: {{ st.last.place }} · {{ st.last.ago }}{% else %}So richtest Du es ein{% endif %}</span></button>
+    <div class="fs-tabs">
+      <button type="button" data-tab="orte" class="{{ 'on' if st.configured }}">📍 Orte</button>
+      <button type="button" data-tab="verlauf">🗓️ Verlauf</button>
+      <button type="button" data-tab="hilfe" class="{{ 'on' if not st.configured }}">⚙️ Einrichten</button>
+    </div>
+    <div class="fs-body">
+      <div data-pane="orte"{% if not st.configured %} hidden{% endif %}>
+        <ul class="fs-list" id="fs-places"><li class="fs-empty">Lädt …</li></ul>
+      </div>
+      <div data-pane="verlauf" hidden>
+        <p class="fs-meta" style="margin: 0 0 8px">Tag antippen, Punkte auswählen und löschen – oder einen ganzen Tag auf einmal.</p>
+        <ul class="fs-list" id="fs-days">
+          {% for d in days %}
+          <li class="fs-item" style="grid-template-columns: minmax(0, 1fr)" data-day="{{ d.day }}">
+            <div class="fs-day"><span><b>{{ d.day[8:10] }}.{{ d.day[5:7] }}.{{ d.day[:4] }}</b> <span class="fs-meta">· {{ d.points }} {{ "Punkt" if d.points == 1 else "Punkte" }}</span></span>
+              <button class="fs-btn" type="button" data-open-day="{{ d.day }}">Anzeigen</button></div>
+            <div class="fs-day-pts"></div>
+          </li>
+          {% else %}<li class="fs-empty">Noch keine Fußstapfen.</li>{% endfor %}
+        </ul>
+      </div>
+      <div data-pane="hilfe"{% if st.configured %} hidden{% endif %}>
+        <div class="fs-help">
+          <p><b>Einmal am iPhone einrichten</b> (Kurzbefehle-App):</p>
+          <ol>
+            <li>Neuer Kurzbefehl „<b>Standort an den Pi</b>“ mit nur <b>zwei</b> Aktionen:
+              <br>① <b>Aktuellen Ort abrufen</b> (Genauigkeit: „Nächsten zehn Meter“)
+              <br>② <b>Inhalte von URL abrufen</b>: URL <code id="fs-url"></code>, auf „Mehr anzeigen“ tippen →
+                 Methode <b>POST</b>, Header <code>Authorization</code> = <code>Bearer …</code> (Dein Kurzbefehl-Schlüssel wie bei BIG GET),
+                 Anfragetext <b>JSON</b> mit diesen Feldern (Typ jeweils „Text“):
+                 <br><code>lat</code> · <code>lon</code> · <code>address</code> · <code>city</code> · <code>country</code>
+                 <br>Als Wert jeweils die Variable <b>„Aktueller Ort“</b> einsetzen, sie dann <b>antippen</b> und das Detail wählen:
+                 <b>Breitengrad</b> → lat, <b>Längengrad</b> → lon, <b>Straße</b> → address, <b>Ort</b> → city, <b>Region</b> → country.
+                 <br><small>(Eigene „Details von Orten abrufen“-Aktionen gehen auch, sind aber nicht nötig. Nur lat und lon sind Pflicht.)</small></li>
+            <li>Tab <b>Automation</b> → <b>Neue Automation</b>: z. B. <b>Tageszeit</b> (mehrere: 8, 10, 12, 14, 16, 18, 20, 22 Uhr) oder
+              <b>App → wird geöffnet</b> (für Apps, die Du oft nutzt) → „Sofort ausführen“ → Kurzbefehl „Standort an den Pi“.</li>
+            <li>Einmal von Hand starten und prüfen: Die Antwort ist „📍 Gespeichert“. Dann ist jeder Aufruf ein Fußstapfen – wo Du oft bist, wachsen Kugeln.</li>
+          </ol>
+          <p>🔒 Die Standorte bleiben nur auf Deinem Pi. Die Adresse ermittelt das iPhone selbst; es geht nichts an fremde Dienste.
+             Löschen kannst Du jederzeit gezielt (Verlauf, oder bei einem Ort „alle Punkte hier“).</p>
+          <p>Per Kurzbefehl: BIG GET „📍 Wo war ich?“, BIG POST „📍 Ort benennen“ (benennt den Ort, an dem Du gerade bist).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="{{ asset('vendor/globe.gl.min.js') }}"></script>
+  <script>window.FS_EARTH = "{{ asset('globe/earth.jpg') }}";</script>
+  <script src="{{ asset('fussstapfen.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,863 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#050c18">
+  <title>Nautilus-Terminal · Bunker: Nautilus</title>
+  <link rel="icon" type="image/svg+xml" href="{{ asset('logo.svg') }}">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset('xterm/xterm.css') }}">
+  <style>
+    :root {
+      --bg: #050c18; --panel: #0a1424; --panel-2: #102038; --line: #1c2c47;
+      --text: #dfe8f5; --muted: #8597b3; --accent: #f2c14e; --accent-ink: #1d1500;
+      --ok: #4fd1a1; --warn: #e0a526; --bad: #ef6b6b; --glow: rgba(47, 134, 214, .18);
+    }
+    body[data-look="klassisch"] {
+      --bg: #0b0e13; --panel: #11151c; --panel-2: #171c25; --line: #232a35;
+      --text: #e6eaf0; --muted: #8590a0; --accent: #3987e5; --accent-ink: #fff; --ok: #3fb27f; --glow: transparent;
+    }
+    body[data-look="sonar"] {
+      --bg: #010a07; --panel: #03110c; --panel-2: #072018; --line: #0f3326;
+      --text: #b9f5df; --muted: #4f9c82; --accent: #6fe3c1; --accent-ink: #022016; --ok: #6fe3c1; --glow: rgba(111, 227, 193, .12);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+    body { background: radial-gradient(900px 380px at 50% -160px, var(--glow), transparent 70%) no-repeat, var(--bg); }
+    .logo { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(242, 193, 78, .25); }
+    body {
+      display: flex; flex-direction: column; height: 100dvh;
+      /* Am Handy: Höhe = sichtbarer Bereich über der Bildschirmtastatur (per JS gesetzt), nichts rutscht weg */
+      position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); overflow: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+      font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; }
+    .ic { flex-shrink: 0; }
+
+    /* ---------- Kopfzeile ---------- */
+    .bar { display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 8px 0 6px; flex-shrink: 0; }
+    .iconbtn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; min-width: 36px;
+      padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+      cursor: pointer; text-decoration: none; white-space: nowrap; font-size: .85rem; font-weight: 550;
+    }
+    .iconbtn:hover, .iconbtn[aria-expanded="true"] { background: var(--panel-2); color: var(--text); }
+    .iconbtn .label { display: none; }
+    @media (min-width: 720px) { .iconbtn .label { display: inline; } }
+    .title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding-left: 2px; }
+    .title-text { min-width: 0; line-height: 1.15; }
+    .title strong { display: block; font-size: .98rem; }
+    .host { display: block; font: 11.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--muted);
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dot { display: inline-block; vertical-align: 1px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex-shrink: 0;
+           box-shadow: 0 0 0 3px rgba(224, 165, 38, .15); animation: pulse 1.2s infinite; }
+    body[data-state="verbunden"] .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(63, 178, 127, .16); animation: none; }
+    body[data-state="getrennt"] .dot { background: var(--bad); box-shadow: 0 0 0 3px rgba(239, 98, 98, .16); animation: none; }
+    @keyframes pulse { 50% { opacity: .35; } }
+
+    /* ---------- Terminal-Fenster ---------- */
+    .stage { flex: 1; min-height: 0; display: flex; padding: 0 10px 10px; }
+    .window {
+      position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .03);
+    }
+    /* Fensterleiste mit Pfad-Anzeige */
+    .window-head { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; flex-shrink: 0;
+      border-bottom: 1px solid var(--line); background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      font: 11.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--muted); }
+    .window-head .lamp { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+    body[data-state="verbunden"] .window-head .lamp { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .window-head .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .window-head .size { font-variant-numeric: tabular-nums; opacity: .8; }
+    /* Sonar-Stil: leichte Bildschirmzeilen wie auf einem alten Röhrenmonitor */
+    body[data-look="sonar"] .window::after { content: ""; position: absolute; inset: 30px 0 0; pointer-events: none;
+      background: repeating-linear-gradient(180deg, rgba(111, 227, 193, .035) 0 1px, transparent 1px 3px); }
+    body[data-look="sonar"] #term .xterm-rows { text-shadow: 0 0 6px rgba(111, 227, 193, .35); }
+    #term { flex: 1; min-height: 0; padding: 10px 6px 6px 12px; }
+    .xterm .xterm-viewport { scrollbar-width: thin; scrollbar-color: #2b3340 transparent; }
+    @media (max-width: 600px) {
+      .stage { padding: 0; }
+      .window { border-radius: 0; border-width: 1px 0 0; box-shadow: none; }
+      #term { padding: 8px 2px 4px 8px; }
+      .window-head { display: none; }
+      body[data-look="sonar"] .window::after { inset: 0; }
+    }
+
+    /* Verbindung getrennt */
+    .offline {
+      position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(11, 14, 19, .72); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    }
+    body[data-state="getrennt"] .offline { display: flex; }
+    .offline-card { text-align: center; padding: 20px 24px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); }
+    .offline-card p { margin: 0 0 12px; color: var(--muted); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--panel-2);
+      border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: .88rem; font-weight: 600;
+    }
+    .btn:hover { border-color: #3a4352; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    /* Darstellung im Befehls-Menü */
+    .look { display: flex; gap: 6px; padding: 4px 8px 8px; flex-wrap: wrap; }
+    .menu .look button { width: auto; flex: 1; text-align: center; padding: 7px 8px; border: 1px solid var(--line); border-radius: 9px;
+      background: var(--panel); font-size: .8rem; font-weight: 600; }
+    .menu .look button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+    .menu .look .fs { flex: 0 0 auto; min-width: 44px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+    .look output { align-self: center; min-width: 44px; text-align: center; color: var(--muted); font: 12px ui-monospace, Menlo, monospace; }
+
+    /* ---------- Befehls-Menü ---------- */
+    .menu {
+      position: absolute; top: 48px; right: 8px; z-index: 30; width: 290px; max-height: calc(100dvh - 70px); overflow: auto;
+      display: none; padding: 6px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    }
+    .menu.open { display: block; }
+    .menu h3 { margin: 8px 10px 4px; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .menu button {
+      display: block; width: 100%; text-align: left; border: 0; background: transparent; cursor: pointer;
+      padding: 8px 10px; border-radius: 9px;
+    }
+    .menu button:hover, .menu button:focus-visible { background: var(--line); outline: none; }
+    .menu button span { display: block; }
+    .menu .cmd { font: 11.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--muted);
+                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+    .menu .danger span:first-child { color: var(--bad); }
+    @media (max-width: 600px) {
+      .menu { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 70dvh;
+              border-radius: 18px 18px 0 0; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); }
+    }
+    .scrim { position: fixed; inset: 0; z-index: 20; display: none; background: rgba(0, 0, 0, .35); }
+    .scrim.open { display: block; }
+
+    /* ---------- Sondertasten (Touch-Geräte): feste Hauptreihe + wechselnde zweite Reihe ---------- */
+    .keys { display: none; flex-direction: column; gap: 6px; padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
+      flex-shrink: 0; background: var(--bg); border-top: 1px solid var(--line); }
+    body[data-kb="1"] .keys { padding-bottom: 7px; }
+    @media (pointer: coarse) { .keys { display: flex; } }
+    .keyrow { display: flex; gap: 5px; }
+    .keyrow.scroll { overflow-x: auto; scrollbar-width: none; }
+    .keyrow.scroll::-webkit-scrollbar { display: none; }
+    .keyrow.main button { flex: 1 1 0; min-width: 0; padding: 0 2px; }
+    .keys button {
+      flex-shrink: 0; height: 38px; min-width: 40px; padding: 0 10px; border-radius: 9px; cursor: pointer;
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--text); -webkit-user-select: none; user-select: none;
+      font: 600 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; touch-action: manipulation;
+    }
+    .keys button:active, .keys button.down { background: var(--line); transform: scale(.95); }
+    .keys button.mod { color: var(--accent); }
+    .keys button.mod[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .keys button.act { font-family: inherit; font-size: 12.5px; }
+    .keys button.act.save { border-color: var(--ok); color: var(--ok); }
+    .keys .sep { flex-shrink: 0; width: 1px; background: var(--line); margin: 4px 2px; }
+    /* nano erkannt → zweite Reihe zeigt nano-Knöpfe statt Sonderzeichen */
+    .keyrow.nano { display: none; }
+    body[data-nano="1"] .keyrow.nano { display: flex; }
+    body[data-nano="1"] .keyrow.sym { display: none; }
+    .nano-hint { display: none; position: absolute; top: 6px; right: 8px; z-index: 5; padding: 3px 9px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    body[data-nano="1"] .nano-hint { display: block; }
+    /* Tastatur offen: Kopfzeile schlanker, damit mehr Terminal bleibt */
+    body[data-kb="1"] .bar { height: 42px; }
+    body[data-kb="1"] .logo, body[data-kb="1"] .host { display: none; }
+
+    /* ---------- Datei-Editor ---------- */
+    .edit-open { display: flex; gap: 8px; padding: 10px 12px 0; }
+    .edit-open input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .04); color: inherit; outline: none; font: 16px ui-monospace, Menlo, monospace; }
+    .edit-open input:focus { border-color: var(--accent); }
+    .chips { display: flex; gap: 6px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: none; }
+    .chips button { flex-shrink: 0; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 999px;
+      padding: 6px 12px; font-size: .8rem; cursor: pointer; }
+    .chips button small { color: var(--muted); font-family: ui-monospace, Menlo, monospace; margin-left: 4px; }
+    #edit-text { flex: 1; min-height: 120px; margin: 10px 12px 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .04); color: inherit; resize: none; outline: none;
+      font: 16px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 4; }
+    #edit-text:focus { border-color: var(--accent); }
+    #edit-text[disabled] { opacity: .45; }
+    .edit-foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+    .edit-foot .state { flex: 1; min-width: 120px; color: var(--muted); font-size: .8rem; }
+    .edit-foot .state.dirty { color: var(--warn); }
+    .edit-foot .state.bad { color: var(--bad); }
+    .btn[hidden] { display: none; }
+
+    /* ---------- Text-Ansicht ---------- */
+    .textview { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; background: var(--bg);
+                padding-top: env(safe-area-inset-top); }
+    .textview.open { display: flex; }
+    @media (max-width: 480px) { .t-pre { display: none; } }
+    #paste-text { flex: 1; min-height: 140px; margin: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .04); color: inherit; resize: none; outline: none;
+      font: 16px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }   /* 16px: iPhone zoomt nicht */
+    #paste-text:focus { border-color: var(--accent); }
+    .paste-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+    .textview .bar { border-bottom: 1px solid var(--line); padding: 0 10px; }
+    .textview textarea {
+      flex: 1; margin: 0; border: 0; resize: none; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+      background: var(--bg); color: var(--text); outline: none;
+      font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre;
+      -webkit-user-select: text; user-select: text;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 60; display: none;
+      background: var(--ok); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: .85rem; font-weight: 650;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+    }
+  </style>
+</head>
+<body data-state="verbinde">
+  <header class="bar">
+    <a class="iconbtn" href="/" title="Zurück zum Dashboard" aria-label="Zurück zum Dashboard">{{ icon("back", 19) }}</a>
+    <div class="title">
+      <img class="logo" src="{{ asset('logo.svg') }}" alt="" width="28" height="28">
+      <div class="title-text">
+        <strong><span class="dot" aria-hidden="true"></span> <span class="t-pre">Nautilus-</span>Terminal</strong>
+        <span class="host" id="status-text">{{ host }}</span>
+      </div>
+    </div>
+    <button class="iconbtn" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu" title="Schnellbefehle">{{ icon("bolt", 18) }}<span class="label">Befehle</span></button>
+    <button class="iconbtn" type="button" id="copy" title="Kopieren – markierten Text oder die ganze Ausgabe (Strg+C kopiert Markiertes)">{{ icon("copy", 18) }}<span class="label">Kopieren</span></button>
+    <button class="iconbtn" type="button" id="edit-btn" title="Datei bearbeiten – mit normalem Textfeld (ideal am Handy)">{{ icon("edit", 18) }}<span class="label">Datei</span></button>
+    <button class="iconbtn" type="button" id="paste" title="Text einfügen – z. B. einen Befehl vom iPhone">{{ icon("clipboard", 18) }}<span class="label">Einfügen</span></button>
+    <button class="iconbtn" type="button" id="restart" title="Laufende Shell beenden und neu starten">{{ icon("refresh", 18) }}<span class="label">Neu</span></button>
+  </header>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="menu" id="menu" role="menu" aria-label="Schnellbefehle">
+    <h3>Darstellung</h3>
+    <div class="look" id="look">
+      <button type="button" data-look="tiefsee">Tiefsee</button>
+      <button type="button" data-look="klassisch">Klassisch</button>
+      <button type="button" data-look="sonar">Sonar</button>
+    </div>
+    <div class="look">
+      <button type="button" class="fs" data-fs="-1" aria-label="Schrift kleiner">A−</button>
+      <output id="fs-out">14 px</output>
+      <button type="button" class="fs" data-fs="1" aria-label="Schrift größer">A+</button>
+      <button type="button" class="fs" data-fs="0" title="Standardgröße">Standard</button>
+    </div>
+    <h3>Anzeigen</h3>
+    {% for key, c in commands.items() if not c[2] %}
+    <button type="button" role="menuitem" data-key="{{ key }}"><span>{{ c[0] }}</span><span class="cmd">{{ c[1] }}</span></button>
+    {% endfor %}
+    <h3>Aktionen</h3>
+    {% for key, c in commands.items() if c[2] %}
+    <button type="button" role="menuitem" class="danger" data-key="{{ key }}" data-confirm="{{ c[2] }}"><span>{{ c[0] }}</span><span class="cmd">{{ c[1] }}</span></button>
+    {% endfor %}
+  </div>
+
+  <main class="stage">
+    <div class="window">
+      <div class="window-head" aria-hidden="true"><span class="lamp"></span><span class="path">{{ host }}</span><span class="size" id="term-size"></span></div>
+      <div id="term"></div>
+      <div class="nano-hint" aria-hidden="true">nano · Wischen bewegt den Cursor</div>
+      <div class="offline">
+        <div class="offline-card">
+          <p>Verbindung getrennt</p>
+          <button class="btn primary" type="button" id="reconnect">{{ icon("refresh", 16) }} Neu verbinden</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="keys" aria-label="Sondertasten">
+    <div class="keyrow main">
+      <button type="button" data-seq="\x1b">Esc</button>
+      <button type="button" data-seq="\t">Tab</button>
+      <button type="button" class="mod" data-mod="ctrl" aria-pressed="false" title="Strg: einmal antippen, dann eine Taste">Strg</button>
+      <button type="button" class="mod" data-mod="alt" aria-pressed="false" title="Alt: einmal antippen, dann eine Taste">Alt</button>
+      <button type="button" data-arrow="D" aria-label="Links">←</button>
+      <button type="button" data-arrow="A" aria-label="Hoch">↑</button>
+      <button type="button" data-arrow="B" aria-label="Runter">↓</button>
+      <button type="button" data-arrow="C" aria-label="Rechts">→</button>
+      <button type="button" data-seq="\r" aria-label="Eingabe">⏎</button>
+    </div>
+    <div class="keyrow scroll sym">
+      <button type="button" class="mod" data-seq="\x03">^C</button>
+      <button type="button" data-seq="|">|</button>
+      <button type="button" data-seq="/">/</button>
+      <button type="button" data-seq="~">~</button>
+      <button type="button" data-seq="-">-</button>
+      <button type="button" data-seq="_">_</button>
+      <button type="button" data-seq="&gt;">&gt;</button>
+      <button type="button" data-seq="&amp;">&amp;</button>
+      <button type="button" data-seq="$">$</button>
+      <button type="button" data-seq="*">*</button>
+      <span class="sep"></span>
+      <button type="button" data-seq="\x1b[H">Pos1</button>
+      <button type="button" data-seq="\x1b[F">Ende</button>
+      <button type="button" data-seq="\x1b[5~">Bild↑</button>
+      <button type="button" data-seq="\x1b[6~">Bild↓</button>
+      <button type="button" class="mod" data-seq="\x04">^D</button>
+      <button type="button" data-seq="q">q</button>
+      <span class="sep"></span>
+      <button type="button" class="act" id="paste-key">Einfügen</button>
+      <button type="button" class="act" data-open-editor>📝 Datei</button>
+    </div>
+    <div class="keyrow scroll nano">
+      <button type="button" class="act save" data-nano="save">💾 Speichern</button>
+      <button type="button" class="act" data-nano="exit">✕ Beenden</button>
+      <button type="button" class="act" data-nano="yes">Ja</button>
+      <button type="button" class="act" data-nano="no">Nein</button>
+      <button type="button" class="act" data-seq="\x03">Abbrechen</button>
+      <span class="sep"></span>
+      <button type="button" class="act" data-seq="\x17">🔍 Suchen</button>
+      <button type="button" class="act" data-seq="\x0b">✂ Zeile</button>
+      <button type="button" class="act" data-seq="\x15">📋 Zeile einfügen</button>
+      <button type="button" class="act" data-seq="\x1b[H">Zeilenanfang</button>
+      <button type="button" class="act" data-seq="\x1b[F">Zeilenende</button>
+    </div>
+  </nav>
+
+  <div class="textview" id="textview" role="dialog" aria-label="Terminal-Ausgabe als Text">
+    <div class="bar">
+      <div class="title"><div class="title-text"><strong>Ausgabe als Text</strong><span class="host">markieren oder alles kopieren</span></div></div>
+      <button class="btn primary" type="button" id="copy-all">{{ icon("copy", 15) }} <span id="copy-all-label">Alles kopieren</span></button>
+      <button class="iconbtn" type="button" id="textview-close" aria-label="Schließen" title="Schließen">✕</button>
+    </div>
+    <textarea id="textview-text" readonly spellcheck="false" wrap="off"></textarea>
+  </div>
+  <div class="textview" id="pasteview" role="dialog" aria-label="Text einfügen">
+    <div class="bar">
+      <div class="title"><div class="title-text"><strong>Einfügen</strong><span class="host">ins Feld tippen → gedrückt halten → „Einsetzen“</span></div></div>
+      <button class="iconbtn" type="button" id="paste-close" aria-label="Schließen" title="Schließen">✕</button>
+    </div>
+    <textarea id="paste-text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
+              placeholder="Befehl hier einsetzen, z. B. sudo systemctl restart myweb"></textarea>
+    <div class="paste-actions">
+      <button class="btn" type="button" id="paste-send">{{ icon("send", 15) }} Einfügen</button>
+      <button class="btn primary" type="button" id="paste-run">{{ icon("terminal", 15) }} Einfügen &amp; ausführen</button>
+    </div>
+  </div>
+  <div class="textview" id="editview" role="dialog" aria-label="Datei bearbeiten">
+    <div class="bar">
+      <div class="title"><div class="title-text"><strong>Datei bearbeiten</strong><span class="host">normales Textfeld – Einsetzen, Markieren, Lupe wie gewohnt</span></div></div>
+      <button class="iconbtn" type="button" id="edit-close" aria-label="Schließen" title="Schließen">✕</button>
+    </div>
+    <form class="edit-open" id="edit-form">
+      <input id="edit-path" type="text" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"
+             placeholder="{{ suggest[0][1] }}" aria-label="Dateipfad">
+      <button class="btn" type="submit">Öffnen</button>
+    </form>
+    <div class="chips">
+      {% for label, path in suggest %}<button type="button" data-path="{{ path }}">{{ label }}<small>{{ path }}</small></button>{% endfor %}
+    </div>
+    <textarea id="edit-text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" disabled
+              placeholder="Erst oben eine Datei öffnen …"></textarea>
+    <div class="edit-foot">
+      <span class="state" id="edit-state">Noch keine Datei geöffnet</span>
+      <button class="btn" type="button" id="edit-wrap" aria-pressed="true">Umbruch</button>
+      <button class="btn" type="button" id="edit-restart" hidden>{{ icon("refresh", 15) }} Nautilus neu starten</button>
+      <button class="btn primary" type="button" id="edit-save" disabled>{{ icon("check", 15) }} Speichern</button>
+    </div>
+  </div>
+  <div class="toast" id="toast">Kopiert ✓</div>
+
+  <script src="{{ asset('xterm/xterm.js') }}"></script>
+  <script src="{{ asset('xterm/addon-fit.js') }}"></script>
+  <script>
+    const narrow = window.innerWidth < 600;
+    // Darstellung pro Gerät gemerkt: Stil + Schriftgröße
+    const LOOKS = {
+      tiefsee: {
+        background: "#0a1424", foreground: "#dfe8f5", cursor: "#f2c14e", cursorAccent: "#0a1424",
+        selectionBackground: "rgba(242, 193, 78, .28)",
+        black: "#13213a", red: "#ef6b6b", green: "#4fd1a1", yellow: "#f2c14e", blue: "#5aa2f0",
+        magenta: "#c58af0", cyan: "#5fd4e0", white: "#c7d3e3",
+        brightBlack: "#4f6382", brightRed: "#ff8c8c", brightGreen: "#78e8bd", brightYellow: "#ffd979",
+        brightBlue: "#86bdf7", brightMagenta: "#dcaaf7", brightCyan: "#8fe6ef", brightWhite: "#ffffff",
+      },
+      klassisch: {
+        background: "#11151c", foreground: "#e6eaf0", cursor: "#3987e5", cursorAccent: "#11151c",
+        selectionBackground: "rgba(57, 135, 229, .35)",
+        black: "#1c2129", red: "#ef6262", green: "#3fb27f", yellow: "#e0a526", blue: "#3987e5",
+        magenta: "#c77dd8", cyan: "#3cb5c9", white: "#c9d1db",
+        brightBlack: "#5b6575", brightRed: "#ff8080", brightGreen: "#5cd49b", brightYellow: "#f2c14e",
+        brightBlue: "#6aa8f0", brightMagenta: "#dc9be8", brightCyan: "#67d2e2", brightWhite: "#ffffff",
+      },
+      sonar: {
+        background: "#03110c", foreground: "#8ef0cf", cursor: "#6fe3c1", cursorAccent: "#03110c",
+        selectionBackground: "rgba(111, 227, 193, .25)",
+        black: "#062019", red: "#ff7a7a", green: "#6fe3c1", yellow: "#d8f5a2", blue: "#4fb8d8",
+        magenta: "#9fd8c4", cyan: "#7ff0e0", white: "#b9f5df",
+        brightBlack: "#2f6b57", brightRed: "#ff9d9d", brightGreen: "#a4ffe2", brightYellow: "#ecffc2",
+        brightBlue: "#7fd6f0", brightMagenta: "#c2f0e0", brightCyan: "#b0fff4", brightWhite: "#eafff7",
+      },
+    };
+    const DEFAULT_FS = narrow ? 12.5 : 14;
+    let look = { name: "tiefsee", size: DEFAULT_FS };
+    try { look = Object.assign(look, JSON.parse(localStorage.getItem("bn-term") || "{}")); } catch (e) {}
+    if (!LOOKS[look.name]) look.name = "tiefsee";
+    look.size = Math.min(22, Math.max(9, Number(look.size) || DEFAULT_FS));
+    document.body.dataset.look = look.name;
+    const term = new Terminal({
+      cursorBlink: true,
+      cursorStyle: "bar",
+      fontSize: look.size,
+      lineHeight: 1.15,
+      fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace',
+      scrollback: 5000,
+      theme: LOOKS[look.name],
+    });
+    const fit = new FitAddon.FitAddon();
+    term.loadAddon(fit);
+    term.open(document.getElementById("term"));
+    fit.fit();
+    // iPhone: keine Großschreibung/Autokorrektur im Terminal (sonst wird aus „ls“ ein „Ls“)
+    const helper = document.querySelector("#term .xterm-helper-textarea");
+    if (helper) ["autocapitalize", "autocorrect", "autocomplete"].forEach((a) => helper.setAttribute(a, "off")), helper.setAttribute("spellcheck", "false");
+
+    // ---------- Sichtbarer Bereich über der Bildschirmtastatur ----------
+    const vv = window.visualViewport;
+    function fitViewport() {
+      if (vv) {
+        document.body.style.setProperty("--vvh", vv.height + "px");
+        document.body.style.setProperty("--vvt", vv.offsetTop + "px");
+        document.body.dataset.kb = vv.height < window.innerHeight * 0.8 ? "1" : "0";
+      }
+      requestAnimationFrame(() => { try { fit.fit(); } catch (e) {} });
+    }
+    if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scroll", fitViewport); }
+    fitViewport();
+
+    const statusText = document.getElementById("status-text");
+    const HOST = statusText.textContent;
+    let ws = null;
+
+    function setStatus(state, text) {
+      document.body.dataset.state = state;
+      statusText.textContent = text || HOST;
+    }
+
+    function send(message) {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+    }
+
+    function sendResize() {
+      send({ type: "resize", cols: term.cols, rows: term.rows });
+    }
+
+    async function connect() {
+      setStatus("verbinde", "verbinde …");
+      let token;
+      try {
+        const res = await fetch("/terminal/token", { cache: "no-store" });
+        if (!res.ok) throw new Error(res.status);
+        token = (await res.json()).token;
+      } catch (e) {
+        setStatus("getrennt", "nicht erreichbar");
+        return;
+      }
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      ws = new WebSocket(`${proto}://${location.host}/terminal/ws?token=${encodeURIComponent(token)}`);
+      ws.binaryType = "arraybuffer";
+      ws.onopen = () => {
+        setStatus("verbunden");
+        term.reset();          // der Server schickt gleich den bisherigen Verlauf
+        sendResize();
+        runPendingCommand();
+        term.focus();
+      };
+      ws.onmessage = (event) => term.write(new Uint8Array(event.data));
+      ws.onclose = () => setStatus("getrennt", "getrennt");
+    }
+
+    // Vom Dashboard aus gewählter Schnellbefehl (nur innerhalb von Bunker: Nautilus setzbar).
+    function runPendingCommand() {
+      let key = null;
+      try {
+        key = sessionStorage.getItem("myweb-terminal-cmd");
+        sessionStorage.removeItem("myweb-terminal-cmd");
+      } catch (e) {}
+      if (key) send({ type: "command", key });
+    }
+
+    // ---------- Darstellung umschalten ----------
+    const saveLook = () => { try { localStorage.setItem("bn-term", JSON.stringify(look)); } catch (e) {} };
+    const fsOut = document.getElementById("fs-out");
+    const sizeOut = document.getElementById("term-size");
+    function showLook() {
+      document.querySelectorAll("#look [data-look]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.look === look.name)));
+      fsOut.textContent = look.size + " px";
+    }
+    document.querySelectorAll("#look [data-look]").forEach((b) => b.addEventListener("click", () => {
+      look.name = b.dataset.look; document.body.dataset.look = look.name;
+      term.options.theme = LOOKS[look.name];
+      const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+      saveLook(); showLook();
+    }));
+    document.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => {
+      const step = Number(b.dataset.fs);
+      look.size = step ? Math.min(22, Math.max(9, look.size + step)) : DEFAULT_FS;
+      term.options.fontSize = look.size; fit.fit();
+      saveLook(); showLook();
+    }));
+    showLook();
+    const meta0 = document.querySelector('meta[name="theme-color"]'); if (meta0) meta0.content = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+    const showSize = () => { if (sizeOut) sizeOut.textContent = term.cols + "×" + term.rows; };
+    term.onResize(showSize); showSize();
+
+    // ---------- Strg / Alt als Tipp-Tasten ----------
+    const mods = { ctrl: false, alt: false };
+    const modBtns = document.querySelectorAll("[data-mod]");
+    function showMods() { modBtns.forEach((b) => b.setAttribute("aria-pressed", String(mods[b.dataset.mod]))); }
+    function applyMods(data) {
+      if (!mods.ctrl && !mods.alt) return data;
+      let out = data;
+      if (mods.ctrl && data.length === 1) {
+        const c = data.toLowerCase();
+        if (c >= "a" && c <= "z") out = String.fromCharCode(c.charCodeAt(0) - 96);
+        else if (c === " " || c === "@") out = "\x00";
+        else if ("[\\]^_".includes(c)) out = String.fromCharCode(c.charCodeAt(0) - 64);
+        else if (c === "?") out = "\x7f";
+      }
+      if (mods.alt) out = "\x1b" + out;
+      mods.ctrl = mods.alt = false; showMods();
+      return out;
+    }
+    modBtns.forEach((b) => {
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.addEventListener("click", () => { mods[b.dataset.mod] = !mods[b.dataset.mod]; showMods(); term.focus(); });
+    });
+    term.onData((data) => send({ type: "input", data: applyMods(data) }));
+    term.onResize(sendResize);
+    window.addEventListener("resize", () => fit.fit());
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", () => fit.fit());
+
+    // ---------- Befehls-Menü ----------
+    const menu = document.getElementById("menu");
+    const menuBtn = document.getElementById("menu-btn");
+    const scrim = document.getElementById("scrim");
+    function toggleMenu(open) {
+      menu.classList.toggle("open", open);
+      scrim.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+      if (!open) term.focus();
+    }
+    menuBtn.addEventListener("click", () => toggleMenu(!menu.classList.contains("open")));
+    scrim.addEventListener("click", () => toggleMenu(false));
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && menu.classList.contains("open")) toggleMenu(false); });
+    menu.querySelectorAll("[data-key]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.confirm && !confirm(btn.dataset.confirm)) return;
+        toggleMenu(false);
+        send({ type: "command", key: btn.dataset.key });
+      });
+    });
+
+    // ---------- Einfügen (auch am iPhone) ----------
+    // Im Terminal selbst lässt sich am iPhone nichts einsetzen – daher ein normales Textfeld,
+    // in dem das Einsetzen-Menü von iOS funktioniert. Über HTTPS würde die Zwischenablage gleich vorbelegt.
+    const pasteView = document.getElementById("pasteview");
+    const pasteText = document.getElementById("paste-text");
+    async function openPaste() {
+      if (typeof toggleMenu === "function" && menu.classList.contains("open")) toggleMenu(false);
+      pasteText.value = "";
+      pasteView.classList.add("open");
+      try {
+        if (navigator.clipboard && window.isSecureContext && navigator.clipboard.readText) {
+          pasteText.value = await navigator.clipboard.readText();
+        }
+      } catch (e) {}
+      pasteText.focus();
+    }
+    function closePaste() { pasteView.classList.remove("open"); term.focus(); }
+    function doPaste(run) {
+      let text = pasteText.value.replace(/\r\n/g, "\n");
+      if (!text) { closePaste(); return; }
+      if (run) text = text.replace(/\n+$/, "");      // "ausführen" schickt das Enter selbst
+      term.paste(text);                                // wie echtes Einfügen (mehrzeilig sicher)
+      if (run) send({ type: "input", data: "\r" });
+      closePaste();
+      toast(run ? "Ausgeführt ✓" : "Eingefügt ✓");
+    }
+    document.getElementById("paste").addEventListener("click", openPaste);
+    document.getElementById("paste-key").addEventListener("click", openPaste);
+    document.getElementById("paste-close").addEventListener("click", closePaste);
+    document.getElementById("paste-send").addEventListener("click", () => doPaste(false));
+    document.getElementById("paste-run").addEventListener("click", () => doPaste(true));
+    pasteText.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") closePaste();
+      if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); doPaste(true); }
+    });
+
+    // ---------- Kopieren ----------
+    function toast(text) {
+      const el = document.getElementById("toast");
+      el.textContent = text;
+      el.style.display = "block";
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => (el.style.display = "none"), 1400);
+    }
+
+    // navigator.clipboard gibt es nur über HTTPS – daher mit Fallback für http://
+    async function copyText(text) {
+      if (!text) return false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+      } catch (e) {}
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      return ok;
+    }
+
+    function bufferText() {
+      const buf = term.buffer.active;
+      const lines = [];
+      for (let i = 0; i < buf.length; i++) {
+        const line = buf.getLine(i);
+        if (!line) continue;
+        // umgebrochene Zeilen wieder zusammenfügen
+        if (line.isWrapped && lines.length) lines[lines.length - 1] += line.translateToString(true);
+        else lines.push(line.translateToString(true));
+      }
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      return lines.join("\n");
+    }
+
+    // Strg+C: mit Markierung kopieren, sonst wie gewohnt abbrechen. Strg+Umschalt+C kopiert immer.
+    term.attachCustomKeyEventHandler((ev) => {
+      if (ev.type !== "keydown") return true;
+      const key = ev.key.toLowerCase();
+      const ctrl = ev.ctrlKey || ev.metaKey;
+      if (ctrl && key === "c" && (ev.shiftKey || term.hasSelection())) {
+        copyText(term.getSelection()).then((ok) => { toast(ok ? "Kopiert ✓" : "Kopieren nicht möglich"); term.focus(); });
+        term.clearSelection();
+        ev.preventDefault();
+        return false;
+      }
+      if (ctrl && ev.shiftKey && key === "v") return false;   // Browser fügt selbst ein
+      return true;
+    });
+
+    const textview = document.getElementById("textview");
+    const textArea = document.getElementById("textview-text");
+    const copyAllLabel = document.getElementById("copy-all-label");
+    document.getElementById("copy").addEventListener("click", async () => {
+      if (term.hasSelection()) {           // Markierung vorhanden → direkt kopieren
+        const ok = await copyText(term.getSelection());
+        term.clearSelection();
+        toast(ok ? "Kopiert ✓" : "Kopieren nicht möglich");
+        term.focus();
+        return;
+      }
+      textArea.value = bufferText();
+      copyAllLabel.textContent = "Alles kopieren";
+      textview.classList.add("open");
+      textArea.scrollTop = textArea.scrollHeight;   // zum Ende (neueste Ausgabe)
+    });
+    document.getElementById("copy-all").addEventListener("click", async () => {
+      const part = textArea.value.substring(textArea.selectionStart, textArea.selectionEnd);
+      const ok = await copyText(part || textArea.value);
+      toast(ok ? (part ? "Auswahl kopiert ✓" : "Alles kopiert ✓") : "Kopieren nicht möglich");
+    });
+    document.getElementById("textview-close").addEventListener("click", () => {
+      textview.classList.remove("open");
+      term.focus();
+    });
+    document.addEventListener("selectionchange", () => {
+      if (!textview.classList.contains("open")) return;
+      copyAllLabel.textContent = textArea.selectionEnd > textArea.selectionStart ? "Auswahl kopieren" : "Alles kopieren";
+    });
+
+    // ---------- Sondertasten ----------
+    const unescape = (s) => s.replace(/\\x([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+                             .replace(/\\t/g, "\t").replace(/\\r/g, "\r");
+    const keyInput = (data) => send({ type: "input", data });
+    document.querySelectorAll("[data-seq]").forEach((btn) => {
+      // Fokus im Terminal lassen, damit die Bildschirmtastatur offen bleibt.
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => { keyInput(applyMods(unescape(btn.dataset.seq))); term.focus(); });
+    });
+    // Pfeiltasten: gedrückt halten wiederholt (z. B. in nano durch den Text fahren); mit Strg/Alt = wortweise
+    function arrowSeq(dir) {
+      const seq = mods.ctrl ? `\x1b[1;5${dir}` : mods.alt ? `\x1b[1;3${dir}` : `\x1b[${dir}`;
+      return seq;
+    }
+    document.querySelectorAll("[data-arrow]").forEach((btn) => {
+      let timer = null, repeat = null, fired = false;
+      const stop = () => { clearTimeout(timer); clearInterval(repeat); timer = repeat = null; btn.classList.remove("down");
+        if (fired) { mods.ctrl = mods.alt = false; showMods(); } fired = false; };
+      const start = (e) => {
+        e.preventDefault(); btn.classList.add("down");
+        keyInput(arrowSeq(btn.dataset.arrow)); fired = true;
+        timer = setTimeout(() => { repeat = setInterval(() => keyInput(arrowSeq(btn.dataset.arrow)), 60); }, 380);
+      };
+      btn.addEventListener("touchstart", start, { passive: false });
+      btn.addEventListener("mousedown", start);
+      ["touchend", "touchcancel", "mouseup", "mouseleave"].forEach((ev) => btn.addEventListener(ev, stop));
+    });
+
+    // ---------- nano erkennen: zweite Reihe zeigt dann Speichern/Beenden/Suchen … ----------
+    function bottomText(n) {
+      const buf = term.buffer.active, lines = [];
+      for (let i = Math.max(0, buf.length - n); i < buf.length; i++) { const l = buf.getLine(i); if (l) lines.push(l.translateToString(true)); }
+      return lines.join("\n");
+    }
+    let nanoTimer = null;
+    function checkNano() {
+      nanoTimer = null;
+      const alt = term.buffer.active.type === "alternate";
+      const bottom = alt ? bottomText(4) : "";
+      const isNano = alt && /\^X/.test(bottom) && /(\^O|\^G|Exit|Beenden|Speichern|Write Out|Y Yes|J Ja|File Name|Dateiname)/i.test(bottom);
+      document.body.dataset.nano = isNano ? "1" : "0";
+    }
+    term.onRender(() => { if (!nanoTimer) nanoTimer = setTimeout(checkNano, 200); });
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function waitFor(re, ms = 1500) {
+      for (let t = 0; t < ms; t += 80) { if (re.test(bottomText(4))) return true; await wait(80); }
+      return false;
+    }
+    const YES = () => (/J Ja|\bJa\b/.test(bottomText(4)) ? "j" : "y");
+    document.querySelectorAll("[data-nano]").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", async () => {
+        const what = btn.dataset.nano;
+        if (what === "save") {                       // ^O, Dateiname bestätigen
+          keyInput("\x0f");
+          if (await waitFor(/File Name|Dateiname|Write|Speichern/i)) keyInput("\r");
+          toast("Gespeichert ✓");
+        } else if (what === "exit") {                // ^X – fragt nano nach dem Speichern, kommen Ja/Nein
+          keyInput("\x18");
+        } else if (what === "yes") {
+          keyInput(YES());
+          if (await waitFor(/File Name|Dateiname/i, 1200)) keyInput("\r");
+        } else if (what === "no") {
+          keyInput("n");
+        }
+        term.focus();
+      });
+    });
+
+    // ---------- Wischen im Terminal ----------
+    // Normal: Verlauf scrollen. In nano/less (Vollbild-Programme): Wischen bewegt den Cursor bzw. blättert.
+    (function swipe() {
+      const el = document.getElementById("term");
+      let x0 = 0, y0 = 0, accX = 0, accY = 0, active = false, moved = false;
+      const cell = () => {
+        const r = el.querySelector(".xterm-screen")?.getBoundingClientRect();
+        return { w: r ? r.width / term.cols : 8, h: r ? r.height / term.rows : 16 };
+      };
+      el.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) { active = false; return; }
+        active = true; moved = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; accX = accY = 0;
+      }, { passive: true });
+      el.addEventListener("touchmove", (e) => {
+        if (!active || e.touches.length !== 1) return;
+        const x = e.touches[0].clientX, y = e.touches[0].clientY, dx = x - x0, dy = y - y0;
+        if (!moved && Math.hypot(dx, dy) < 8) return;
+        moved = true; e.preventDefault();
+        x0 = x; y0 = y;
+        const c = cell(), alt = term.buffer.active.type === "alternate";
+        if (alt) {
+          accX += dx; accY += dy;
+          while (Math.abs(accY) >= c.h * 1.2) { keyInput(accY < 0 ? "\x1b[B" : "\x1b[A"); accY += accY < 0 ? c.h * 1.2 : -c.h * 1.2; }
+          while (Math.abs(accX) >= c.w * 1.4) { keyInput(accX < 0 ? "\x1b[C" : "\x1b[D"); accX += accX < 0 ? c.w * 1.4 : -c.w * 1.4; }
+        } else {
+          accY += dy;
+          const n = Math.trunc(accY / c.h);
+          if (n) { term.scrollLines(-n); accY -= n * c.h; }
+        }
+      }, { passive: false });
+      el.addEventListener("touchend", () => { active = false; }, { passive: true });
+    })();
+
+    // ---------- Datei-Editor ----------
+    const editView = document.getElementById("editview");
+    const editPath = document.getElementById("edit-path");
+    const editText = document.getElementById("edit-text");
+    const editState = document.getElementById("edit-state");
+    const editSave = document.getElementById("edit-save");
+    const editRestart = document.getElementById("edit-restart");
+    const editWrap = document.getElementById("edit-wrap");
+    let editFile = null, editOrig = "";
+    const dirty = () => editFile && editText.value !== editOrig;
+    function editStatus(text, cls) { editState.textContent = text; editState.className = "state" + (cls ? " " + cls : ""); }
+    function showDirty() {
+      if (!editFile) return;
+      editStatus(dirty() ? "Ungespeicherte Änderungen" : (editFile.new ? "Neue Datei" : "Gespeichert, unverändert"), dirty() ? "dirty" : "");
+    }
+    function openEditor() {
+      if (menu.classList.contains("open")) toggleMenu(false);
+      editView.classList.add("open");
+      try { const w = localStorage.getItem("bn-edit-wrap"); if (w) setWrap(w === "1"); } catch (e) {}
+      if (!editFile) { editPath.value = editPath.value || {{ suggest[0][1]|tojson }}; }
+    }
+    async function loadFile(path) {
+      if (dirty() && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
+      editStatus("Lade …");
+      try {
+        const res = await fetch("/terminal/file?path=" + encodeURIComponent(path), { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || res.status);
+        editFile = data; editOrig = data.content; editText.value = data.content;
+        editPath.value = data.path; editText.disabled = false; editSave.disabled = false;
+        editRestart.hidden = true;
+        showDirty();
+      } catch (e) { editStatus("Nicht geöffnet: " + e.message, "bad"); }
+    }
+    async function saveFile(force) {
+      if (!editFile) return;
+      editStatus("Speichere …");
+      try {
+        const res = await fetch("/terminal/file", { method: "POST", headers: { "Content-Type": "application/json", "X-MyWeb": "1" },
+          body: JSON.stringify({ path: editFile.path, content: editText.value, mtime: editFile.mtime, force: !!force }) });
+        const data = await res.json();
+        if (res.status === 409 && confirm(data.detail + ". Trotzdem überschreiben? (Die alte Fassung wird als .bak gesichert.)")) return saveFile(true);
+        if (!res.ok) throw new Error(data.detail || res.status);
+        editFile.mtime = data.mtime; editFile.new = false; editOrig = editText.value;
+        editStatus(data.restart ? "Gespeichert ✓ – Änderungen gelten nach einem Neustart von Nautilus" : "Gespeichert ✓ (alte Fassung: .bak)");
+        editRestart.hidden = !data.restart;
+        toast("Gespeichert ✓");
+      } catch (e) { editStatus("Nicht gespeichert: " + e.message, "bad"); }
+    }
+    function setWrap(on) {
+      editText.setAttribute("wrap", on ? "soft" : "off"); editText.style.whiteSpace = on ? "pre-wrap" : "pre";
+      editWrap.setAttribute("aria-pressed", String(on));
+      try { localStorage.setItem("bn-edit-wrap", on ? "1" : "0"); } catch (e) {}
+    }
+    document.getElementById("edit-btn").addEventListener("click", openEditor);
+    document.querySelectorAll("[data-open-editor]").forEach((b) => b.addEventListener("click", openEditor));
+    document.getElementById("edit-form").addEventListener("submit", (e) => { e.preventDefault(); loadFile(editPath.value); });
+    editView.querySelectorAll(".chips [data-path]").forEach((b) => b.addEventListener("click", () => loadFile(b.dataset.path)));
+    editText.addEventListener("input", showDirty);
+    editText.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveFile(); }
+    });
+    editSave.addEventListener("click", () => saveFile());
+    editWrap.addEventListener("click", () => setWrap(editWrap.getAttribute("aria-pressed") !== "true"));
+    editRestart.addEventListener("click", async () => {
+      if (!confirm("Nautilus jetzt neu starten, damit die Änderungen gelten? Das dauert etwa 20 Sekunden.")) return;
+      await fetch("/terminal/restart-nautilus", { method: "POST", headers: { "X-MyWeb": "1" } });
+      editRestart.hidden = true;
+      editStatus("Nautilus startet neu – danach oben im Terminal „Neu verbinden“ tippen.");
+    });
+    document.getElementById("edit-close").addEventListener("click", () => {
+      if (dirty() && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
+      if (dirty()) { editText.value = editOrig; }
+      editView.classList.remove("open"); term.focus();
+    });
+    window.addEventListener("beforeunload", (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+    document.getElementById("reconnect").addEventListener("click", connect);
+    document.getElementById("restart").addEventListener("click", async () => {
+      if (!confirm("Laufende Sitzung beenden und eine neue starten?")) return;
+      await fetch("/terminal/restart", { method: "POST", headers: { "X-MyWeb": "1" } });
+      if (ws) ws.close();
+      setTimeout(connect, 300);
+    });
+
+    connect();
+  </script>
+</body>
+</html>

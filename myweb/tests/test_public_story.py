@@ -1,0 +1,109 @@
+"""Öffentliche Fassung des Storymodus: versiegelt, ohne God-Mode, ohne Klartext und ohne verräterische Wörter."""
+import base64
+import gzip
+import hashlib
+import hmac
+import json
+import re
+
+import config
+
+BASE = config.BASE_DIR
+REPO = BASE.parent
+FILES = ["static/story/engine.js", "templates/bord.html", "routers/story.py", "services/story.py", "config.py"]
+# Fingerabdrücke (SHA-256, gekürzt) von Wörtern, die Geheimnisse verraten würden – die Wörter selbst stehen nirgends
+SPOILER = {"287355057b47d093e23c", "dee546399cca9db69254", "1a61aeadab025b257fa2", "dccbc91ab25596d3d650",
+           "bf148ad9d6aa08633868", "0fe564c52ec041a382b6", "29d222050474ffec3384",
+           # geheime Abzeichen außerhalb der Geschichte (eins ist absichtlich als Spur im Assistenten zu sehen)
+           "efd82bdfdd785be7ec61", "2f07c837f6fbfb83a4d8", "3a64f2a023c514375fd9"}
+
+
+def _bundle():
+    return json.loads((BASE / "story" / "nautilus.sealed").read_text(encoding="utf-8"))
+
+
+def _unseal(key: bytes, box):
+    """Gegenstück zu static/story/siegel.js (nur zum Prüfen der Kette)."""
+    nonce, ct, tag = (base64.b64decode(box[k]) for k in ("n", "c", "t"))
+    hm = lambda k, m: hmac.new(k, m, hashlib.sha256).digest()  # noqa: E731
+    if not hmac.compare_digest(hm(hm(key, b"mac"), nonce + ct)[:16], tag):
+        return None
+    ek, stream, i = hm(key, b"enc"), bytearray(), 0
+    while len(stream) < len(ct):
+        stream += hashlib.sha256(ek + nonce + i.to_bytes(4, "big")).digest()
+        i += 1
+    return json.loads(gzip.decompress(bytes(a ^ b for a, b in zip(ct, stream))))
+
+
+def test_no_godmode_in_public_repo():
+    for rel in FILES:
+        text = (BASE / rel).read_text(encoding="utf-8")
+        assert not re.search(r"god", text, re.I), f"God-Mode-Rest in {rel}"
+
+
+def test_story_only_sealed():
+    assert [p.name for p in (BASE / "story").iterdir() if p.name != "__pycache__"] == ["nautilus.sealed"]
+    assert not (BASE / "tools" / "seal_story.py").exists()
+    b = _bundle()
+    assert b["format"] == "nautilus-siegel-1" and len(b["kammern"]) >= 8
+    for box in b["kammern"].values():
+        assert set(box) == {"n", "c", "t"}
+
+
+def test_chain_opens_and_uses_captain_placeholder():
+    b = _bundle()
+    basis = b["basis"]
+    key = hashlib.sha256(("Nautilus · Deeper than ever · " + basis["salt"]).encode()).digest()
+    texts = []
+    for kid in basis["kette"]:
+        p = _unseal(key, b["kammern"][kid])
+        assert p is not None, f"Kette reißt bei {kid}"
+        texts.append(json.dumps(p, ensure_ascii=False))
+        nxt = list(p["schluessel"].values())
+        key = base64.b64decode(nxt[0]) if nxt else None
+    assert any("{name}" in t for t in texts)
+    hidden = [k for k in b["kammern"] if k not in basis["kette"]]
+    assert len(hidden) >= 2                                   # verborgene Kammern: ohne Wort nicht zu öffnen
+    for k in hidden:
+        assert _unseal(hashlib.sha256(b"").digest(), b["kammern"][k]) is None
+
+
+def test_no_spoiler_words_anywhere():
+    hits = []
+    for p in REPO.rglob("*"):
+        if ".git" in p.parts or "__pycache__" in p.parts or not p.is_file() or p.suffix in {".png", ".jpg", ".mp4", ".woff2", ".ico"}:
+            continue
+        try:
+            text = p.read_text(encoding="utf-8").lower()
+        except (UnicodeDecodeError, OSError):
+            continue
+        for w in set(re.findall(r"[a-zäöüß_]{6,}", text)):
+            if hashlib.sha256(w.encode()).hexdigest()[:20] in SPOILER:
+                hits.append(str(p.relative_to(REPO)))
+    assert not hits, f"Verräterische Wörter in: {sorted(set(hits))}"
+
+
+def test_geheime_abzeichen_versiegelt():
+    """Die Fund-Kästchen liegen nur verschlüsselt vor – ohne die richtige Handlung öffnet sich keins."""
+    from services import funde
+    b = _bundle()
+    liste = b["funde"]["liste"]
+    assert liste and b["basis"]["funde_gesamt"] == len(liste)
+    assert all(re.fullmatch(r"[0-9a-f]{24}", fid) for fid in liste)
+    salt = b["basis"]["salt"]
+    for cand in ("aufgabe:einkaufen", "aufgabe:einkaufen@12:00", "notiz:hallo", "ausgabe:100", "gewohnheit:sport"):
+        key = funde.derive(cand, salt)
+        assert funde.fund_id(key) not in liste
+    any_box = next(iter(liste.values()))
+    assert funde.open_box(funde.derive("notiz:falsch", salt), any_box) is None
+
+
+def test_fund_normalisierung():
+    from services import funde
+    assert funde.candidate("aufgabe", "  Hallo,   WELT! ", "08:15") == "aufgabe:hallo welt@08:15"
+    assert funde.candidate("aufgabe", "", "08:15") == "aufgabe@08:15"
+    assert funde.norm("💧 Wasser trinken") == "wasser trinken"
+
+
+def test_spiel_bekommt_keine_fundkaestchen(client):
+    assert "funde" not in client.get("/story/world").json()

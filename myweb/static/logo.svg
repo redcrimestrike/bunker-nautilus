@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Bunker: Nautilus – Bullauge aus Messing, dahinter die Tiefsee mit dem U-Boot -->
+  <defs>
+    <radialGradient id="bn-bg" cx="50%" cy="20%" r="85%">
+      <stop offset="0" stop-color="#1d4f86"/><stop offset=".6" stop-color="#0b2445"/><stop offset="1" stop-color="#050f1f"/>
+    </radialGradient>
+    <radialGradient id="bn-deep" cx="50%" cy="15%" r="90%">
+      <stop offset="0" stop-color="#3b9ae6"/><stop offset=".45" stop-color="#14508c"/><stop offset="1" stop-color="#061a33"/>
+    </radialGradient>
+    <linearGradient id="bn-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/><stop offset=".3" stop-color="#f4c752"/><stop offset=".7" stop-color="#c98f1e"/><stop offset="1" stop-color="#6e4708"/>
+    </linearGradient>
+    <linearGradient id="bn-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe9a3"/><stop offset=".35" stop-color="#e3aa35"/><stop offset=".7" stop-color="#9c6a14"/><stop offset="1" stop-color="#f0c661"/>
+    </linearGradient>
+    <linearGradient id="bn-beam" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#fff4c2" stop-opacity=".75"/><stop offset="1" stop-color="#fff4c2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bn-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bn-fin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4c752"/><stop offset=".5" stop-color="#c98f1e"/><stop offset="1" stop-color="#8a5f0f"/>
+    </linearGradient>
+    <linearGradient id="bn-brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#d9a43a"/><stop offset="1" stop-color="#8a5f0f"/>
+    </linearGradient>
+    <radialGradient id="bn-pglass" cx="40%" cy="35%" r="65%">
+      <stop offset="0" stop-color="#c6ecff"/><stop offset=".5" stop-color="#2b6aa8"/><stop offset="1" stop-color="#0b2445"/>
+    </radialGradient>
+    <radialGradient id="bn-lamp" cx="45%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#fffbe8"/><stop offset=".6" stop-color="#e6d7a8"/><stop offset="1" stop-color="#7a5a18"/>
+    </radialGradient>
+    <clipPath id="bn-port"><circle cx="32" cy="32" r="20.5"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bn-bg)"/>
+  <!-- Tiefsee im Bullauge -->
+  <circle cx="32" cy="32" r="20.5" fill="url(#bn-deep)"/>
+  <g clip-path="url(#bn-port)">
+    <g fill="#d6ecff" opacity=".18"><path d="M22 11 L17 54 H23 Z"/><path d="M36 11 L34 54 H41 Z"/></g>
+    <path d="M10 48 C18 44 24 47 32 45 C40 43 46 47 54 44 V56 H10 Z" fill="#051428" opacity=".85"/>
+    <path d="M20 47 C18 43 21 41 19 38" fill="none" stroke="#1f6b5a" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M46 46 C48 42 45 40 47 37" fill="none" stroke="#1a5a4c" stroke-width="1.3" stroke-linecap="round"/>
+    <!-- Lichtkegel des Scheinwerfers -->
+    <path d="M19.5 33.5 L9 28 L9 40 Z" fill="url(#bn-beam)"/>
+    <!-- U-Boot (dieselbe Form wie im Intro) -->
+    <g transform="translate(-10.81 1.76) scale(.276)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M158 88V75.5h-6.5" fill="none" stroke="#b98419" stroke-width="2.8"/>
+      <path d="M167 88V71" fill="none" stroke="#8a5f0f" stroke-width="1.6"/>
+      <circle cx="167" cy="70.5" r="2.2" fill="#ff6b5b"/>
+      <path d="M194 104.5L204.5 94H209L206.5 109ZM194 126.5L204.5 137H209L206.5 122Z" fill="url(#bn-fin)"/>
+      <path d="M137 101.5C138 94 141 88.5 148 87.5H163C168 87.5 171 90 173.5 95L177 101.5Z" fill="url(#bn-gold)"/>
+      <path d="M108 116C108 105.5 119 100.5 135 100.5H181C193 100.5 203 105 211 112.2C213 114 213 116.6 211 118.4C203 125 193 129.5 181 129.5H135C119 129.5 108 126.5 108 116Z" fill="url(#bn-gold)"/>
+      <path d="M110 120C116 126.5 126 129.5 181 129.5C193 129.5 203 125 211 118.4C202 123.5 192 126.5 181 126.5H136C123 126.5 114 124.5 110 120Z" fill="#281802" opacity=".3"/>
+      <path d="M115 108.5C120 104.5 127 103.6 136 103.6H186" fill="none" stroke="#fff8dc" stroke-width="2" opacity=".8"/>
+      <path d="M142 99C143 93 145 90.6 149 90.4H160" fill="none" stroke="#fff8dc" stroke-width="1.4" opacity=".65"/>
+      <path d="M119 102.6Q116.4 115 119 127.6M196 102.4Q198.2 115 196 127.8M122 123.6H190" fill="none" stroke="#5a3a08" stroke-width="1" opacity=".55"/>
+      <rect x="146" y="91.6" width="4.4" height="2.6" rx="1" fill="#123459"/><rect x="152.5" y="91.6" width="4.4" height="2.6" rx="1" fill="#123459"/>
+      <path d="M176 101V97.5H188V101M182 97.5V101" fill="none" stroke="#a8761a" stroke-width="1.1"/>
+      <path d="M126 122L113.5 127C113 127.6 113.6 128 114.4 127.8L129 124.5Z" fill="#b07a17"/>
+      <path d="M197 114L210.5 111.6V119.6L197 117.6Z" fill="#462c06" opacity=".75"/>
+      <ellipse cx="214.6" cy="111.6" rx="1.6" ry="4" fill="#9c6a14"/><ellipse cx="214.6" cy="118.6" rx="1.6" ry="4" fill="#9c6a14"/>
+      <circle cx="212.6" cy="115" r="1.8" fill="#e2b043"/>
+      <path d="M214.4 107.6Q217.6 115 214.4 122.4" fill="none" stroke="#c8901f" stroke-width="1.8"/>
+      <circle cx="111.2" cy="115.2" r="3" fill="url(#bn-lamp)"/>
+      <g fill="#7a520c"><circle cx="129" cy="115" r="4.8"/><circle cx="145" cy="115" r="4.8"/><circle cx="161" cy="115" r="4.8"/><circle cx="177" cy="115" r="4.8"/></g>
+      <g fill="url(#bn-brass)"><circle cx="129" cy="115" r="4.2"/><circle cx="145" cy="115" r="4.2"/><circle cx="161" cy="115" r="4.2"/><circle cx="177" cy="115" r="4.2"/></g>
+      <g fill="url(#bn-pglass)"><circle cx="129" cy="115" r="3.1"/><circle cx="145" cy="115" r="3.1"/><circle cx="161" cy="115" r="3.1"/><circle cx="177" cy="115" r="3.1"/></g>
+      <g fill="none" stroke="#fff" stroke-width="1" opacity=".6"><path d="M127.1 113.2A2.2 2.2 0 0 1 129 112.8"/><path d="M143.1 113.2A2.2 2.2 0 0 1 145 112.8"/><path d="M159.1 113.2A2.2 2.2 0 0 1 161 112.8"/><path d="M175.1 113.2A2.2 2.2 0 0 1 177 112.8"/></g>
+    </g>
+    <!-- Blasen -->
+    <g fill="none" stroke="#cfe9ff" stroke-width=".7" opacity=".7"><circle cx="49" cy="27" r="1.2"/><circle cx="51.5" cy="22.5" r=".8"/><circle cx="48" cy="19" r=".6"/></g>
+    <!-- Glasreflex -->
+    <path d="M14 26 A19 19 0 0 1 30 12.5" fill="none" stroke="url(#bn-glass)" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- Messingring: Außenkante, Ring, Innenkante, Nieten -->
+  <circle cx="32" cy="32" r="23.6" fill="none" stroke="#5a3b08" stroke-width="1" opacity=".55"/>
+  <circle cx="32" cy="32" r="22" fill="none" stroke="url(#bn-ring)" stroke-width="3.4"/>
+  <circle cx="32" cy="32" r="20.4" fill="none" stroke="#3a2705" stroke-width=".6" opacity=".6"/>
+  <g fill="#fff1b8">
+    <circle cx="32" cy="10" r=".95"/><circle cx="54" cy="32" r=".95"/><circle cx="32" cy="54" r=".95"/><circle cx="10" cy="32" r=".95"/>
+    <circle cx="47.6" cy="16.4" r=".95"/><circle cx="47.6" cy="47.6" r=".95"/><circle cx="16.4" cy="47.6" r=".95"/><circle cx="16.4" cy="16.4" r=".95"/>
+  </g>
+  <!-- Sonar -->
+  <path d="M51.2 9.6 A6 6 0 0 1 55.6 14" fill="none" stroke="#6fe3c1" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M52.4 5.4 A10.5 10.5 0 0 1 59.6 12.6" fill="none" stroke="#6fe3c1" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>
+</svg>

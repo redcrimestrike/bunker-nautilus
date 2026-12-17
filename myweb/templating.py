@@ -1,0 +1,73 @@
+"""Gemeinsame Jinja-Umgebung für alle Seiten."""
+from fastapi.templating import Jinja2Templates
+
+import config
+from utils import num, readable_time, short_time
+
+templates = Jinja2Templates(directory=str(config.BASE_DIR / "templates"))
+
+
+def asset(path: str) -> str:
+    """Link auf eine Datei in static/ mit Versionsnummer – nach einem Update lädt der
+    Browser die neue Fassung, statt eine alte aus seinem Zwischenspeicher zu zeigen."""
+    try:
+        version = int((config.BASE_DIR / "static" / path).stat().st_mtime)
+    except OSError:
+        version = 0
+    return f"/static/{path}?v={version}"
+
+
+templates.env.globals["asset"] = asset
+
+
+def _on(key: str) -> bool:
+    from services import modules   # hier importiert: vermeidet Zirkelbezug
+    return modules.is_on(key)
+
+
+templates.env.globals["on"] = _on
+templates.env.filters["readable_time"] = readable_time
+templates.env.filters["short_time"] = short_time
+templates.env.filters["num"] = num
+
+
+def hours_text(hours) -> str:
+    """12.5 → "12,5 Std", 60 → "2,5 Tage" (für Akku-Anzeigen)."""
+    if hours is None:
+        return "–"
+    if hours < 1:
+        return f"{max(5, round(hours * 60 / 5) * 5)} Min"
+    if hours < 48:
+        return f"{hours:.0f} Std" if hours >= 10 else f"{hours:.1f} Std".replace(".", ",").replace(",0 ", " ")
+    return f"{hours / 24:.1f} Tage".replace(".", ",").replace(",0 ", " ")
+
+
+templates.env.filters["hours_text"] = hours_text
+
+
+def _charge_summary(model):
+    from services import charging
+    return charging.summary(model)
+
+
+def _charge_clock(h):
+    from services import charging
+    return charging.clock(h)
+
+
+templates.env.globals["charge_summary"] = _charge_summary
+templates.env.globals["charge_clock"] = _charge_clock
+
+
+def _charge_routine(model):
+    from services import charging
+    return charging.routine(model)
+
+
+def _battery_age_status(device):
+    from services import battery_age
+    return battery_age.status(device)
+
+
+templates.env.globals["charge_routine"] = _charge_routine
+templates.env.globals["battery_age_status"] = _battery_age_status

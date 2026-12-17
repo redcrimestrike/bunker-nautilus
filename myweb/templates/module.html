@@ -1,0 +1,90 @@
+{% extends "page.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Module · Bunker: Nautilus{% endblock %}
+{% block style %}
+    .mod-page { max-width: 760px; margin: 0 auto; padding: 16px 16px 60px; }
+    .mod-list { display: grid; gap: 10px; margin-top: 16px; }
+    .mod { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start;
+      padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+    .mod.off { opacity: .72; }
+    .mod-icon { font-size: 1.6rem; line-height: 1; padding-top: 2px; }
+    .mod h2 { font-size: 1rem; margin: 0 0 4px; }
+    .mod p { margin: 0; font-size: .86rem; color: var(--text-2); line-height: 1.45; }
+    .mod .state { font-size: .74rem; color: var(--muted); margin-top: 6px; }
+    .mod .remove { display: block; text-align: left; width: auto; min-height: 0; margin-top: 8px; font-size: .8rem; color: var(--muted); background: none; border: 0; padding: 6px 0; min-height: var(--tap, 32px); cursor: pointer; text-decoration: underline; white-space: nowrap; }
+    .mod .remove:hover, .mod .remove:focus-visible { color: var(--bad); }
+    .switch { position: relative; width: 50px; height: 30px; flex: none; }
+    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--track); transition: background .2s; pointer-events: none; }
+    .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+    .switch input:checked + span { background: var(--good); }
+    .switch input:checked + span::after { transform: translateX(20px); }
+    .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .mod-note { font-size: .84rem; color: var(--muted); margin-top: 18px; line-height: 1.5; }
+    .toast-mod { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; font-size: .88rem; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+{% endblock %}
+{% block content %}
+<div class="mod-page">
+  <a class="back" href="/">{{ icon("back", 16) }} Dashboard</a>
+  <h1>🧩 Module</h1>
+  <p class="lead">Schalte ein, was Du brauchst, und aus, was Du nicht brauchst. Ausgeschaltete Module verschwinden aus
+    Dashboard, Menü, Kurzbefehlen und Berichten und arbeiten nicht mehr im Hintergrund – ihre Daten bleiben aber erhalten.</p>
+
+  <div class="mod-list">
+    {% for m in mods %}
+    <div class="mod{% if not m.on %} off{% endif %}" data-key="{{ m.key }}">
+      <div class="mod-icon" aria-hidden="true">{{ m.icon }}</div>
+      <div>
+        <h2>{{ m.name }}</h2>
+        <p>{{ m.text }}</p>
+        <div class="state">{% if m.on %}eingeschaltet{% elif m.removed %}entfernt – Daten gelöscht{% else %}ausgeschaltet – Daten bleiben erhalten{% endif %}</div>
+        {% if m.has_data and not m.removed %}<button class="remove" type="button" data-remove="{{ m.key }}" data-name="{{ m.name }}">Entfernen und Daten löschen …</button>{% endif %}
+      </div>
+      <label class="switch" title="{{ m.name }} ein- oder ausschalten">
+        <input type="checkbox" data-switch="{{ m.key }}"{% if m.on %} checked{% endif %} aria-label="{{ m.name }}">
+        <span></span>
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="mod-note">Immer an bleiben: Dashboard, Pi-Status, Temperatur und System – ohne sie läuft Bunker: Nautilus nicht.<br>
+    „Entfernen“ löscht die gespeicherten Daten des Moduls endgültig. Die Programmdateien bleiben liegen, damit Updates weiter
+    funktionieren; einschalten kannst Du das Modul jederzeit wieder (dann startet es leer).</p>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+(function () {
+  const H = { "X-MyWeb": "1", "Content-Type": "application/json" };
+  function toast(text) {
+    const t = document.createElement("div"); t.className = "toast-mod"; t.textContent = text; document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  async function send(method, url, body) {
+    const r = await fetch(url, { method, headers: H, body: JSON.stringify(body) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail || ("Fehler " + r.status));
+    return data;
+  }
+  document.querySelectorAll("[data-switch]").forEach(box => box.addEventListener("change", async () => {
+    const card = box.closest(".mod");
+    try {
+      await send("PUT", "/modules/" + box.dataset.switch, { on: box.checked });
+      card.classList.toggle("off", !box.checked);
+      card.querySelector(".state").textContent = box.checked ? "eingeschaltet" : "ausgeschaltet – Daten bleiben erhalten";
+      toast((box.checked ? "✅ Eingeschaltet: " : "⏸️ Ausgeschaltet: ") + card.querySelector("h2").textContent);
+    } catch (e) { box.checked = !box.checked; toast("⚠️ " + e.message); }
+  }));
+  document.querySelectorAll("[data-remove]").forEach(btn => btn.addEventListener("click", async () => {
+    const word = prompt("„" + btn.dataset.name + "“ entfernen? Alle Daten dieses Moduls werden endgültig gelöscht.\n\nZur Sicherheit bitte {{ confirm_word }} eintippen:");
+    if (word === null) return;
+    try {
+      const r = await send("POST", "/modules/" + btn.dataset.remove + "/remove", { confirm: word });
+      toast("🗑️ " + r.message); setTimeout(() => location.reload(), 1200);
+    } catch (e) { toast("⚠️ " + e.message); }
+  }));
+})();
+</script>
+{% endblock %}

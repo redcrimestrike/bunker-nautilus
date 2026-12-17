@@ -1,0 +1,125 @@
+{% extends "page.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ message.subject if message else "Mail" }} · Bunker: Nautilus{% endblock %}
+{% block style %}
+    article.card { overflow: hidden; }
+    .meta { grid-template-columns: auto minmax(0, 1fr) !important; }
+    .head { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .meta { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: .88rem; margin: 0; }
+    .meta dt { color: var(--muted); }
+    .meta dt, .meta dd { min-width: 0; }
+    .meta dd { margin: 0; word-break: break-word; overflow-wrap: anywhere; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .body { padding: 16px 0 4px; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; max-width: 100%; font-size: .95rem; line-height: 1.55; }
+    .attachments { padding-top: 12px; border-top: 1px solid var(--border); font-size: .88rem; margin-top: 12px; }
+    .attachments ul { margin: 6px 0 0; padding-left: 18px; }
+    #reply { margin-top: 16px; display: none; }
+    #reply.open { display: block; }
+    #reply h2 { font-size: 1rem; margin: 0 0 4px; display: flex; gap: 8px; align-items: center; }
+    #reply textarea { min-height: 160px; margin: 10px 0; }
+    .reply-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .check { display: inline-flex; gap: 6px; align-items: center; font-size: .85rem; color: var(--text-2); }
+    .sent { color: var(--good); font-weight: 600; display: none; }
+{% endblock %}
+{% block content %}
+    <a class="back" href="/mail?account={{ account }}">{{ icon("back", 16) }} Posteingang</a>
+    {% if error %}
+    <h1>Mail</h1>
+    <p class="notice error">{{ error }}</p>
+    {% else %}
+    <h1>{{ message.subject }}</h1>
+    <article class="card">
+      <div class="head">
+        <dl class="meta">
+          <dt>Von</dt><dd>{{ message.from_name }}{% if message.from_name %} &lt;{{ message.from_address }}&gt;{% else %}{{ message.from_address }}{% endif %}</dd>
+          {% if message.to %}<dt>An</dt><dd>{{ message.to }}</dd>{% endif %}
+          {% if message.date %}<dt>Datum</dt><dd>{{ message.date|readable_time }}</dd>{% endif %}
+          <dt>Postfach</dt><dd>{{ message.account }} · <span class="muted" id="state">{{ "gelesen" if message.seen else "ungelesen" }}</span></dd>
+        </dl>
+        <div class="actions">
+          {% if message.can_reply %}
+          <button class="btn primary" type="button" id="reply-open">{{ icon("reply", 16) }} Antworten</button>
+          {% endif %}
+          <button class="btn" type="button" id="toggle" data-seen="{{ 'true' if message.seen else 'false' }}">
+            {{ "Als ungelesen markieren" if message.seen else "Als gelesen markieren" }}
+          </button>
+        </div>
+      </div>
+      <div class="body">{{ message.body|urlize(70, true, target="_blank") if message.body else "(Diese Mail enthält keinen Text.)" }}</div>
+      {% if message.attachments or message.truncated %}
+      <div class="attachments">
+        {% if message.truncated %}<p class="notice">Die Mail ist sehr groß – es wurde nur der Anfang geladen.</p>{% endif %}
+        {% if message.attachments %}
+        <strong>Anhänge</strong> <span class="notice">(öffnen in der Mail-App)</span>
+        <ul>{% for a in message.attachments %}<li>{{ a.name }} <span class="notice">({{ (a.size / 1024)|round|int }} KB)</span></li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+      {% endif %}
+    </article>
+
+    {% if message.can_reply %}
+    <form class="card" id="reply" autocomplete="off">
+      <h2>{{ icon("reply", 17) }} Antwort an {{ message.from_name or message.reply_to }}</h2>
+      <p class="notice" style="margin:0">An {{ message.reply_to }} · gesendet von {{ message.sender }}</p>
+      <textarea class="input" name="text" placeholder="Deine Antwort …" required></textarea>
+      <div class="reply-foot">
+        <label class="check"><input type="checkbox" name="quote" checked> Ursprüngliche Mail zitieren</label>
+        <span class="sent" id="sent">{{ icon("check", 16) }} Gesendet</span>
+        <button class="btn primary" type="submit">{{ icon("send", 15) }} Senden</button>
+      </div>
+    </form>
+    {% endif %}
+    {% endif %}
+{% endblock %}
+{% block script %}
+  {% if message %}
+  <script>
+    async function post(url, body) {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      let data = null; try { data = await res.json(); } catch (e) {}
+      if (!res.ok) throw new Error((data && data.detail) || res.status);
+      return data;
+    }
+    const btn = document.getElementById("toggle");
+    btn.addEventListener("click", async () => {
+      const seen = btn.dataset.seen !== "true";
+      btn.disabled = true;
+      try {
+        await post("/email/{{ account }}/{{ message.uid }}/seen", { seen });
+        btn.dataset.seen = String(seen);
+        btn.textContent = seen ? "Als ungelesen markieren" : "Als gelesen markieren";
+        document.getElementById("state").textContent = seen ? "gelesen" : "ungelesen";
+      } catch (e) { alert("Das hat nicht geklappt (" + e.message + ")."); }
+      finally { btn.disabled = false; }
+    });
+
+    const form = document.getElementById("reply");
+    const opener = document.getElementById("reply-open");
+    if (form && opener) {
+      opener.addEventListener("click", () => {
+        form.classList.add("open");
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+        form.text.focus();
+      });
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const text = form.text.value.trim();
+        if (!text) return;
+        const sendBtn = form.querySelector("button[type=submit]");
+        sendBtn.disabled = true;
+        try {
+          const res = await post("/email/{{ account }}/{{ message.uid }}/reply", { text, quote: form.quote.checked });
+          form.text.value = "";
+          form.text.disabled = true;
+          document.getElementById("sent").style.display = "inline-flex";
+          sendBtn.style.display = "none";
+          if (res.note) document.getElementById("sent").title = res.note;
+        } catch (e) {
+          alert("Senden fehlgeschlagen: " + e.message);
+          sendBtn.disabled = false;
+        }
+      });
+    }
+  </script>
+  {% endif %}
+{% endblock %}
