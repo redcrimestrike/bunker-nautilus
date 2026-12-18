@@ -722,7 +722,7 @@ def battery_text(hours: float = 48, name: str = "") -> str:
         out.append(f"\n### {dev}")
         out.append(f"Schätzprobe: {'an' if st.get('enabled') else 'aus'}" + (f" · Uhrzeiten {st.get('times')}" if st.get("enabled") else ""))
         if not rows:
-            out.append(f"⚠️ Keine einzige Meldung in diesem Zeitraum." + (f" Letzte Meldung: {fmt(before['ts'])}." if before else ""))
+            out.append("⚠️ Keine einzige Meldung in diesem Zeitraum." + (f" Letzte Meldung: {fmt(before['ts'])}." if before else ""))
         else:
             gaps, prev = [], before["ts"] if before else None
             table = ["| Zeit | Akku | lädt | Auslöser | seit vorher |", "|---|---|---|---|---|"]

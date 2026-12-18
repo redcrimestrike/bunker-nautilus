@@ -180,7 +180,7 @@ def compute() -> Dict[str, Any]:
     # Zeit je Punkt (bis zum nächsten, höchstens POINT_TIME_MAX) und Besuche
     for c in clusters:
         c.update(visits=0, minutes=0.0, first=None, last=None, night=0, visit_list=[])
-    prev_c, visit_start = None, None
+    prev_c = None
     for i, p in enumerate(points):
         c = clusters[p["_c"]]
         nxt = points[i + 1]["_dt"] if i + 1 < len(points) else None

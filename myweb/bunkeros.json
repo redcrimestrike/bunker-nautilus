@@ -1,7 +1,17 @@
 {
   "name": "BunkerOS",
-  "version": "V1.1.1",
+  "version": "V1.1.2",
   "history": [
+    {
+      "version": "V1.1.2",
+      "date": "2026-12-18",
+      "size": "klein",
+      "text": "Kurzbefehle stürzen bei falschen Eingaben nicht mehr ab",
+      "details": [
+        "BIG POST und BIG Command antworten bei einer leeren Liste oder einem zu langen Text jetzt mit einer verständlichen Meldung, statt mit einem Serverfehler abzubrechen",
+        "Zwei kleine Aufräumarbeiten im Code (unbenutzte Variable, überflüssige Formatierung)"
+      ]
+    },
     {
       "version": "V1.1.1",
       "date": "2026-12-17",

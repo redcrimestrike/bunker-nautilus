@@ -24,7 +24,7 @@ from typing import Callable, Dict, List, Tuple
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ValidationError, Field
 
 from auth import require_auth
 import config
@@ -701,7 +701,7 @@ async def _read_body(request: Request):
         request.state.upload_info = ("formular", "fehlt" if upload is None else
                                      ("text-leer" if isinstance(upload, str) and not upload.strip() else
                                       "text" if isinstance(upload, str) else "datei"), sorted(form.keys()))
-        return ChoiceIn(**{k: fields.get(k, "") for k in ("text", "answers", "clipboard")}), \
+        return _choice({k: fields.get(k, "") for k in ("text", "answers", "clipboard")}), \
             (upload if upload is not None and not isinstance(upload, str) else None)
     if kind not in ("application/json", "") and request.headers.get("x-myweb") != "1":
         # text/plain & Co. kann jede Webseite ohne Rückfrage schicken – das nehmen wir nicht an
@@ -710,8 +710,19 @@ async def _read_body(request: Request):
         data = await request.json()
     except ValueError:
         data = {}
-    request.state.upload_info = ("json", "fehlt", sorted(data.keys()) if isinstance(data, dict) else [])
-    return ChoiceIn(**{k: str(data.get(k) or "") for k in ("text", "answers", "clipboard")}), None
+    if not isinstance(data, dict):            # z. B. eine Liste statt eines Wörterbuchs → wie leer behandeln
+        data = {}
+    request.state.upload_info = ("json", "fehlt", sorted(data.keys()))
+    return _choice({k: str(data.get(k) or "") for k in ("text", "answers", "clipboard")}), None
+
+
+def _choice(fields: dict) -> ChoiceIn:
+    """Eingaben prüfen – zu lange Texte ergeben eine verständliche Meldung statt eines Absturzes."""
+    try:
+        return ChoiceIn(**fields)
+    except ValidationError as exc:
+        name = str((exc.errors() or [{}])[0].get("loc", ["?"])[0])
+        raise HTTPException(status_code=422, detail=f"„{name}“ ist zu lang.")
 
 
 async def _store_upload(upload) -> str:
