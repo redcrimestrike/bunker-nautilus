@@ -107,7 +107,7 @@ def _pi(start: date) -> str:
                              (start.isoformat(),)).fetchone()["n"]
     lines = []
     if t["avg"] is not None:
-        lines.append(f"Temperatur: Ø {t['avg']:.0f} °C, höchstens {t['max']:.0f} °C".replace(".", ","))
+        lines.append(_tr("Temperatur: Ø {v0} °C, höchstens {v1} °C", v0=format(t['avg'], '.0f'), v1=format(t['max'], '.0f')))
     days = max(1, (date.today() - start).days + 1)
     net = watch.net_summary(24 * days)
     if net["checks"]:

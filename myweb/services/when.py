@@ -153,11 +153,11 @@ def describe(moment: datetime, now: Optional[datetime] = None) -> str:
     days = (moment.date() - now.date()).days
     clock = moment.strftime("%H:%M")
     if days == 0:
-        return f"heute {clock}"
+        return _tr("heute {clock}", clock=clock)
     if days == 1:
-        return f"morgen {clock}"
+        return _tr("morgen {clock}", clock=clock)
     if days == -1:
-        return f"gestern {clock}"
-    short = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][moment.weekday()]
+        return _tr("gestern {clock}", clock=clock)
+    short = _tr(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][moment.weekday()])
     day = moment.strftime("%d.%m." if moment.year == now.year else "%d.%m.%Y")
     return f"{short} {day} {clock}"

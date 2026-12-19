@@ -1037,7 +1037,7 @@ def week_review_text(today: Optional[date] = None) -> Optional[Tuple[str, str]]:
     q = wk["quote"]
     mood = (_tr("Überragend! 🏆") if q >= 95 else _tr("Starke Woche! 💪") if q >= 80 else _tr("Solide – da geht noch was.") if q >= 60
             else _tr("Neue Woche, neue Chance. 🌱"))
-    parts = [f"{q} % erledigt ({wk['hit']}/{wk['planned']}) – {mood}",
+    parts = [_tr("{v0} % erledigt ({v1}/{v2}) – {v3}", v0=q, v1=wk['hit'], v2=wk['planned'], v3=mood),
              _tr("🌊 +{v0} Tiefe, jetzt {v1} · ⚓ {v2}", v0=_fmt_m(wk['gained']), v1=st['depth_label'], v2=st['rank'])]
     best = max(st["habits"], key=lambda h: h["streak"], default=None)
     if best and best["streak"]:

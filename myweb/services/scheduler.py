@@ -258,9 +258,8 @@ def habit_reminders() -> None:
         if st["rescues"]:
             _meta_set("habit_rescue_push", today)
             r = max(st["rescues"], key=lambda r: r["streak"])
-            notify(_tr("🧊 Serie retten?"), f"{r['emoji']} {r['name']}: {r['label']} verpasst – Deine {r['streak']}-Tage-Serie ist "
-                   f"gerissen. Du hast {st['freezers']} Freezer. Einer rettet sie (Dashboard oder BIG POST → 🧊). "
-                   "Geht nur bis übermorgen.".strip(), priority=NORMAL, tags=["ice_cube"],
+            notify(_tr("🧊 Serie retten?"), _tr("{v0} {v1}: {v2} verpasst – Deine {v3}-Tage-Serie ist gerissen. Du hast {v4} Freezer. Einer rettet sie (Dashboard oder BIG POST → 🧊). Geht nur bis übermorgen.",
+                       v0=r['emoji'], v1=r['name'], v2=r['label'], v3=r['streak'], v4=st['freezers']).strip(), priority=NORMAL, tags=["ice_cube"],
                    click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten")
 
 

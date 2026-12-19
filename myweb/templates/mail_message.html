@@ -14,7 +14,7 @@
     <article class="card">
       <div class="head">
         <dl class="meta">
-          <dt>{{ _("Von") }}</dt><dd>{{ message.from_name }}{% if message.from_name %} {{ _("&lt;") }}{{ message.from_address }}{{ _("&gt;") }}{% else %}{{ message.from_address }}{% endif %}</dd>
+          <dt>{{ _("Von") }}</dt><dd>{{ message.from_name }}{% if message.from_name %} &lt;{{ message.from_address }}&gt;{% else %}{{ message.from_address }}{% endif %}</dd>
           {% if message.to %}<dt>{{ _("An") }}</dt><dd>{{ message.to }}</dd>{% endif %}
           {% if message.date %}<dt>{{ _("Datum") }}</dt><dd>{{ message.date|readable_time }}</dd>{% endif %}
           <dt>{{ _("Postfach") }}</dt><dd>{{ message.account }} · <span class="muted" id="state">{{ "gelesen" if message.seen else "ungelesen" }}</span></dd>

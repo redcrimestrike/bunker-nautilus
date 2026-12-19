@@ -284,8 +284,8 @@
       <button type="button" data-seq="~">~</button>
       <button type="button" data-seq="-">-</button>
       <button type="button" data-seq="_">_</button>
-      <button type="button" data-seq="&gt;">{{ _("&gt;") }}</button>
-      <button type="button" data-seq="&amp;">{{ _("&amp;") }}</button>
+      <button type="button" data-seq="&gt;">&gt;</button>
+      <button type="button" data-seq="&amp;">&amp;</button>
       <button type="button" data-seq="$">$</button>
       <button type="button" data-seq="*">*</button>
       <span class="sep"></span>
@@ -331,7 +331,7 @@
               placeholder="{{ _("Befehl hier einsetzen, z. B. sudo systemctl restart myweb") }}"></textarea>
     <div class="paste-actions">
       <button class="btn" type="button" id="paste-send">{{ icon("send", 15) }} {{ _("Einfügen") }}</button>
-      <button class="btn primary" type="button" id="paste-run">{{ icon("terminal", 15) }} {{ _("Einfügen &amp; ausführen") }}</button>
+      <button class="btn primary" type="button" id="paste-run">{{ icon("terminal", 15) }} {{ _("Einfügen &amp; ausführen")|safe }}</button>
     </div>
   </div>
   <div class="textview" id="editview" role="dialog" aria-label="{{ _("Datei bearbeiten") }}">

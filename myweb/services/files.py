@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 
 import config
 from database import get_db
+from services.i18n import lang
 from services.i18n import t as _tr
 
 KEEP_FREE_BYTES = 1_000_000_000   # SD-Karte nie ganz vollmachen
@@ -100,7 +101,7 @@ def human_size(size: float) -> str:
     for unit in ("B", "KB", "MB", "GB"):
         if size < 1000 or unit == "GB":
             text = f"{size:.0f} {unit}" if unit in ("B", "KB") or size >= 100 else f"{size:.1f} {unit}"
-            return text.replace(".", ",")
+            return text if lang() == "en" else text.replace(".", ",")
         size /= 1000
     return ""
 

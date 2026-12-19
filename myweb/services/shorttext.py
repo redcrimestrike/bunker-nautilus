@@ -284,7 +284,7 @@ def statistik() -> str:
 
     def akku() -> str:
         rows = stats.battery()
-        return "\n".join(f"🔋 {d['device']}: Ø tiefster Stand {d['avg_low']} %, tiefster {d['min']} %, {d['charges']}× geladen"
+        return "\n".join(_tr("🔋 {v0}: Ø tiefster Stand {v1} %, tiefster {v2} %, {v3}× geladen", v0=d['device'], v1=d['avg_low'], v2=d['min'], v3=d['charges'])
                          for d in rows if d["avg_low"] is not None)
 
     def pi() -> str:

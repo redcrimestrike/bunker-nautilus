@@ -103,7 +103,7 @@ def _tomorrow() -> str:
     for w in weather.get("locations") or []:
         if len(w["days"]) > 1:
             d = w["days"][1]
-            line = f"{w['location']}: {d['description']}, {d['temp_min']:.0f} bis {d['temp_max']:.0f} °C"
+            line = _tr("{v0}: {v1}, {v2} bis {v3} °C", v0=w['location'], v1=d['description'], v2=format(d['temp_min'], '.0f'), v3=format(d['temp_max'], '.0f'))
             if d["precipitation_probability"] is not None:
                 line += _tr(", Regen {v0} %", v0=d['precipitation_probability'])
             lines.append(line)

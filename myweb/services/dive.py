@@ -267,11 +267,11 @@ def logbook(days: int = 14) -> Dict[str, Any]:
     return {"rows": rows, "dive": dv, "st": st,
             "records": [
                 ("🌊", _tr("Gesamttiefe"), habits._fmt_m(st["depth"]) + f" · {st['rank']}"),
-                ("📈", _tr("Tiefster Tag (14 Tage)"), f"{habits._fmt_m(deepest['gained'])} am {deepest['label']}" if deepest and deepest["gained"] > 0 else "–"),
+                ("📈", _tr("Tiefster Tag (14 Tage)"), _tr("{v0} am {v1}", v0=habits._fmt_m(deepest['gained']), v1=deepest['label']) if deepest and deepest["gained"] > 0 else "–"),
                 ("🔥", _tr("Längste Serie"), _tr("{v0} Tage · {v1}", v0=best_habit['best'], v1=best_habit['name']) if best_habit and best_habit["best"] else "–"),
                 ("🤿", _tr("Tauchgänge"), _tr("{v0} insgesamt · beste Serie {v1}", v0=dv['streak']['total'], v1=dv['streak']['best'])),
                 ("🌟", _tr("Perfekte Tage / Wochen"), f"{st['perfect_days']} / {st['perfect_weeks']}"),
-                ("🏛️", _tr("Schatzkammer"), f"{st['treasury']['found']}/{st['treasury']['total']} Fundstücke · {st['treasury']['opened']} Kisten geöffnet"),
+                ("🏛️", _tr("Schatzkammer"), _tr("{v0}/{v1} Fundstücke · {v2} Kisten geöffnet", v0=st['treasury']['found'], v1=st['treasury']['total'], v2=st['treasury']['opened'])),
             ],
             "months": [x for x in (month(today.year, today.month), month(lm_y, lm_m)) if x]}
 
@@ -298,7 +298,7 @@ def status_text() -> str:
     c = st["challenge"]
     if c:
         state_txt = (_tr("✅ geschafft!") if c["done"] else _tr("✖️ diese Woche nicht mehr schaffbar") if c["lost"]
-                     else f"{c['cur']}/{c['target']} · noch {c['days_left']} {'Tag' if c['days_left'] == 1 else 'Tage'}")
+                     else _tr("{v0}/{v1} · noch {v2} {v3}", v0=c['cur'], v1=c['target'], v2=c['days_left'], v3=_tr('Tag') if c['days_left'] == 1 else _tr('Tage')))
         lines.append(_tr("\n🧭 Expedition der Woche: {v0} {v1} – {v2}\n{state_txt}", v0=c['icon'], v1=c['title'], v2=c['text'], state_txt=state_txt)
                      + ("" if c["done"] else _tr(" · Belohnung: +{v0} m und eine epische Kiste", v0=c['bonus'])))
     if st["chests"]:
@@ -336,7 +336,7 @@ def report_morning() -> str:
         out.append(_tr("🔥 Tauchgang-Serie: {v0} {v1} – heute weitermachen!", v0=s['current'], v1=_tr('Tag') if s['current'] == 1 else _tr('Tage')))
     c = st["challenge"]
     if c and not c["done"] and not c["lost"]:
-        out.append(f"🧭 Expedition {c['icon']} {c['title']}: {c['cur']}/{c['target']} · noch {c['days_left']} {'Tag' if c['days_left'] == 1 else 'Tage'}")
+        out.append(_tr("🧭 Expedition {v0} {v1}: {v2}/{v3} · noch {v4} {v5}", v0=c['icon'], v1=c['title'], v2=c['cur'], v3=c['target'], v4=c['days_left'], v5=_tr('Tag') if c['days_left'] == 1 else _tr('Tage')))
     if st["chests"]:
         out.append(_tr("🎁 {v0} Schatzkiste{v1} aufs Öffnen", v0=len(st['chests']), v1=_tr('n warten') if len(st['chests']) > 1 else _tr(' wartet')))
     try:

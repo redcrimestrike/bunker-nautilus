@@ -120,6 +120,7 @@ def parse_amount(raw: Any) -> int:
 
 
 WEEKDAYS = ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag"]
+WEEKDAYS_EN = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
 def parse_day(line: str, today: Optional[date] = None) -> Tuple[date, str]:
@@ -128,17 +129,22 @@ def parse_day(line: str, today: Optional[date] = None) -> Tuple[date, str]:
     Achtung „3.12 Kaffee“ (ohne Schlusspunkt, ohne „am“) bleibt ein Betrag von 3,12 €."""
     today = today or date.today()
     cut = lambda m: re.sub(r"\s+", " ", (line[:m.start()] + " " + line[m.end():])).strip()
-    m = re.search(r"\b(gestern|vorgestern)\b", line, re.IGNORECASE)
+    m = re.search(r"\b(gestern|vorgestern|yesterday|day before yesterday)\b", line, re.IGNORECASE)
     if m:
-        return today - timedelta(days=1 if m.group(1).lower() == "gestern" else 2), cut(m)
-    m = re.search(r"\bvor\s+(\d{1,3})\s+tag(en)?\b", line, re.IGNORECASE)
+        return today - timedelta(days=1 if m.group(1).lower() in ("gestern", "yesterday") else 2), cut(m)
+    m = (re.search(r"\bvor\s+(\d{1,3})\s+tag(en)?\b", line, re.IGNORECASE)
+         or re.search(r"\b(\d{1,3})\s+days?\s+ago\b", line, re.IGNORECASE))
     if m:
         return today - timedelta(days=int(m.group(1))), cut(m)
+    m = re.search(r"\b(?:on\s+|last\s+)?(" + "|".join(WEEKDAYS_EN) + r")\b", line, re.IGNORECASE)
+    if m:
+        back = (today.weekday() - WEEKDAYS_EN.index(m.group(1).lower())) % 7 or 7
+        return today - timedelta(days=back), cut(m)
     m = re.search(r"\b(?:am\s+|letzten\s+|letzter\s+)?(" + "|".join(WEEKDAYS) + r")\b", line, re.IGNORECASE)
     if m:
         back = (today.weekday() - WEEKDAYS.index(m.group(1).lower())) % 7 or 7
         return today - timedelta(days=back), cut(m)
-    m = (re.search(r"(?:^|\s)am\s+(\d{1,2})\.(\d{1,2})\.?(\d{4})?(?=\s|$)", line, re.IGNORECASE)
+    m = (re.search(r"(?:^|\s)(?:am|on)\s+(\d{1,2})\.(\d{1,2})\.?(\d{4})?(?=\s|$)", line, re.IGNORECASE)
          or re.search(r"(?:^|\s)(\d{1,2})\.(\d{1,2})\.(\d{4})?(?=\s|$)", line))
     if m:
         d, mo, y = int(m.group(1)), int(m.group(2)), m.group(3)

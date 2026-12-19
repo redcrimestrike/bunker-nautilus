@@ -73,7 +73,7 @@ def net_tick(now: Optional[float] = None) -> None:
         start = int(outage)
         length = now - start
         if length >= OUTAGE_MIN_SECONDS:
-            span = f"{datetime.fromtimestamp(start):%H:%M} bis {datetime.fromtimestamp(now):%H:%M}"
+            span = _tr("{v0} bis {v1}", v0=format(datetime.fromtimestamp(start), '%H:%M'), v1=format(datetime.fromtimestamp(now), '%H:%M'))
             notify(_tr("🌐 Internet war {v0} weg", v0=duration(length)),
                    _tr("Ausfall von {span}. Jetzt wieder online ({v1} ms).", span=span, v1=format(ms, '.0f')), priority=NORMAL, tags=["globe_with_meridians"])
     # dauerhaft langsam?
@@ -321,7 +321,7 @@ def ssh_tick() -> None:
             who = f"{name} ({ip})" if name != ip else ip
             record("ssh_ok", f"{user} von {who} ({method})")
             if config.SSH_LOGIN_PUSH:
-                notify(_tr("🔑 SSH-Anmeldung am Pi"), f"{user} von {who}.", priority=NORMAL, tags=["key"])
+                notify(_tr("🔑 SSH-Anmeldung am Pi"), _tr("{v0} von {v1}.", v0=user, v1=who), priority=NORMAL, tags=["key"])
             continue
         m = SSH_FAIL.search(line)
         if m:

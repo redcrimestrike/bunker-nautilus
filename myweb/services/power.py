@@ -443,9 +443,9 @@ def status() -> Dict[str, Any]:
     active = next((name for name, g in GOVERNORS.items() if g == gov), None)
     return {
         "mode": mode,
-        "mode_label": MODES[mode]["label"],
+        "mode_label": _tr(MODES[mode]["label"]),
         "active": active,
-        "active_label": MODES[active]["label"] if active else (gov or "unbekannt"),
+        "active_label": _tr(MODES[active]["label"]) if active else (gov or _tr("unbekannt")),
         "governor": gov,
         "clock_mhz": clock_mhz(),
         "temp": temp,

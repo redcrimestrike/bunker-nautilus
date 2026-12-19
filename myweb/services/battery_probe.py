@@ -20,6 +20,7 @@ from database import get_db, meta_get, meta_set
 from services import battery_stats
 from services.notify import NORMAL, notify
 from services.i18n import t as _tr
+from utils import num
 
 log = logging.getLogger("myweb")
 
@@ -134,9 +135,9 @@ def probe_message(device: str, state: Optional[Dict[str, Any]], now: datetime) -
         lines.append(_tr("Zuletzt gemeldet: {v0} % um {v1} (vor {v2}).", v0=state['reported'], v1=format(since, '%H:%M'), v2=_hm(state.get('age_hours') or 0)))
     rate = state.get("rate")
     if state.get("charging"):
-        lines.append(f"Lädt gerade, etwa +{rate:.1f} % pro Stunde.".replace(".", ",", 1) if rate else _tr("Lädt gerade."))
+        lines.append(_tr("Lädt gerade, etwa +{v0} % pro Stunde.", v0=num(rate)) if rate else _tr("Lädt gerade."))
     elif rate:
-        lines.append(f"Verbrauch: etwa {abs(rate):.1f} % pro Stunde".replace(".", ",") + ".")
+        lines.append(_tr("Verbrauch: etwa {v0} % pro Stunde", v0=num(abs(rate))) + ".")
     acc = accuracy(device)
     if acc["mean_error"] is not None:
         lines.append(f"Bisher im Schnitt {acc['mean_error']:.1f} % daneben ".replace(".", ",", 1)
@@ -251,7 +252,7 @@ def extra_value(device: str, state: Dict[str, Any], now: datetime) -> Dict[str, 
     reach = (by_hand + 1) / (len(here) + 2)                         # antwortest Du um diese Zeit?
     score = (0.45 * unsure + 0.30 * novelty + 0.25 * wrong) * (0.5 + 0.5 * reach)
     if wrong >= 0.6 and len(errors) >= 2:
-        reason = f"{name} lag die Schätzung zuletzt im Schnitt {mean_err:.1f} % daneben".replace(".", ",")
+        reason = _tr("{name} lag die Schätzung zuletzt im Schnitt {v1} % daneben", name=name, v1=num(mean_err))
     elif novelty >= 0.5:
         reason = _tr("{name} gibt es ", name=name) + (_tr("noch keine Probe") if not answered else
                                        f"erst {len(answered)} {'Probe' if len(answered) == 1 else 'Proben'}")

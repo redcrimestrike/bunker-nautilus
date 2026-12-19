@@ -39,7 +39,7 @@
     <div class="intro-badge"><i class="intro-radar"></i>
       <img class="intro-logo" src="{{ asset('logo.svg') }}" alt="" width="76" height="76"></div>
     <div class="intro-title">{{ _("Bunker:") }} <span>Nautilus</span></div>
-    <div class="intro-sub">{{ _("abgetaucht &amp; sicher") }}</div>
+    <div class="intro-sub">{{ _("abgetaucht &amp; sicher")|safe }}</div>
     <div class="intro-hello">{{ greeting }}{% if owner %}, {{ owner }}{% endif %}</div>
     <div class="intro-log"><span>{{ _("🚪 Bunkertor öffnet") }}</span><span>{{ _("💧 Tauchtanks fluten") }}</span><span>{{ _("📡 Sonar aktiv") }}</span><span>{{ _("⬇️ 300 m – Tiefseegraben") }}</span><span>{{ _("✅ BunkerOS") }} {{ bunkeros.version }} {{ _("bereit") }}</span></div>
     <div class="intro-skip"><span class="t-touch">{{ _("Antippen") }}</span><span class="t-mouse">{{ _("Klicken") }}</span> {{ _("zum Überspringen") }}</div>
@@ -160,7 +160,7 @@
         <path d="M0 40 Q60 30 120 40 T240 40 T360 40 T480 40 T600 40 V60 H0 Z"/>
       </svg>
       <div class="hero-text">
-        <span class="hero-kicker"><span class="k-part">BunkerOS {{ bunkeros.version }}</span><span class="k-sep">{{ _("&nbsp;·") }} </span>{% if power.temp is not none %}<span class="k-part">{{ num(power.temp) }} °C</span><span class="k-sep">{{ _("&nbsp;·") }} </span>{% endif %}<span class="k-part">{{ _("alle Systeme ruhig") if not system.warnings else _("bitte prüfen") }}</span></span>
+        <span class="hero-kicker"><span class="k-part">BunkerOS {{ bunkeros.version }}</span><span class="k-sep">&nbsp;· </span>{% if power.temp is not none %}<span class="k-part">{{ num(power.temp) }} °C</span><span class="k-sep">&nbsp;· </span>{% endif %}<span class="k-part">{{ _("alle Systeme ruhig") if not system.warnings else _("bitte prüfen") }}</span></span>
         <h1>{{ greeting }}{% if owner %}, {{ owner }}{% endif %}</h1>
         <p>{{ _(today) }}</p>
       </div>
@@ -836,7 +836,7 @@
       {# ---------- Zwischenablage ---------- #}
       <section class="card span-6" data-fold id="ablage">
         <div class="card-head"><h2 class="card-title">{{ icon("clipboard") }} {{ _("Zwischenablage") }}</h2>
-          <span class="card-sub">{{ clips|length }} {{ _("Einträge") }}</span></div>
+          <span class="card-sub">{{ clips|length }} {{ _("Eintrag") if clips|length == 1 else _("Einträge") }}</span></div>
         <form class="compose" data-endpoint="/clipboard" data-device="Dashboard">
           <textarea class="input" name="text" placeholder="{{ _("Text einfügen, um ihn auf andere Geräte zu schicken …") }}" required></textarea>
           <button class="btn primary small" type="submit">{{ icon("send", 15) }} {{ _("Senden") }}</button>
@@ -1035,7 +1035,7 @@
       {% set pw = power %}
       <section class="card span-12" data-fold id="temperatur">
         <div class="card-head">
-          <h2 class="card-title">{{ icon("thermo") }} {{ _("Temperatur &amp; Betrieb") }}</h2>
+          <h2 class="card-title">{{ icon("thermo") }} {{ _("Temperatur &amp; Betrieb")|safe }}</h2>
           <span class="card-sub">{% if pw.temp is not none %}<span data-live="temp">{{ num(pw.temp) }}</span> °C · {% endif %}{{ _(pw.mode_label) }} {{ _("· Nautilus") }} {{ "ruht" if pw.resting else "aktiv" }}</span>
         </div>
         <div class="power">
@@ -1046,10 +1046,10 @@
             <div class="power-meta">{{ _("Gerade aktiv:") }} <b>{{ _("Brutales Kühlen") if pw.emergency else pw.active_label }}</b>{% if pw.online_cores and pw.online_cores != "0-3" %} {{ _("· Kerne") }} {{ _(pw.online_cores) }}{% endif %}</div>
             <div class="seg power-modes" role="group" aria-label="{{ _("Betriebsmodus") }}">
               {% for key, m in pw.modes.items() %}
-              <button type="button" data-power="{{ key }}" aria-pressed="{{ 'true' if key == pw.mode else 'false' }}" title="{{ m.hint }}">{{ _(m.label) }}</button>
+              <button type="button" data-power="{{ key }}" aria-pressed="{{ 'true' if key == pw.mode else 'false' }}" title="{{ _(m.hint) }}">{{ _(m.label) }}</button>
               {% endfor %}
             </div>
-            <p class="power-hint" id="power-hint">{{ pw.modes[pw.mode].hint }}</p>
+            <p class="power-hint" id="power-hint">{{ _(pw.modes[pw.mode].hint) }}</p>
             <div class="power-brutal">
               {% if pw.emergency %}
               <button class="btn" type="button" data-power="normal">{{ _("🧊 Brutales Kühlen beenden") }}</button>
@@ -1062,7 +1062,7 @@
             {% if not pw.helper_installed or pw.helper_outdated %}
             <div class="power-setup">
               {{ icon("warning", 15) }}
-              <span>{% if not pw.helper_installed %}{{ _("Zum Umschalten einmalig im Nautilus-Terminal ausführen:") }}{% else %}{{ _("Das Hilfsprogramm ist veraltet – für Brutales Kühlen (Kerne &amp; Dienste) einmal im Nautilus-Terminal ausführen:") }}{% endif %}
+              <span>{% if not pw.helper_installed %}{{ _("Zum Umschalten einmalig im Nautilus-Terminal ausführen:") }}{% else %}{{ _("Das Hilfsprogramm ist veraltet – für Brutales Kühlen (Kerne &amp; Dienste) einmal im Nautilus-Terminal ausführen:")|safe }}{% endif %}
               <code>sudo bash {{ _(base_dir) }}/power/install.sh</code></span>
             </div>
             {% elif pw.error %}

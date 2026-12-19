@@ -42,9 +42,9 @@ DAY_START, DAY_END = 7, 21
 
 def _when(start: datetime, now: datetime) -> str:
     days = (start.date() - now.date()).days
-    hour = f"{start.hour} Uhr"
+    hour = _tr("{v0} Uhr", v0=start.hour)
     if start <= now + timedelta(minutes=59):
-        return "jetzt"
+        return _tr("jetzt")
     if days == 0:
         return _tr("heute ab {hour}", hour=hour) if start.hour < 18 else _tr("heute Abend ab {hour}", hour=hour)
     if days == 1 and start.hour < 6:

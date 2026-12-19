@@ -318,7 +318,7 @@ def _freeze_question() -> str:
     st = habits.state(award=False)
     if not st["rescues"]:
         return _tr("Welche Gewohnheit? (leer = automatisch) – Vorrat {v0}/{v1}, gerade ist keine Serie gerissen", v0=st['freezers'], v1=st['freezer_max'])
-    opts = ", ".join(f"{r['name']} ({r['label']}, {r['streak']} Tage)" for r in st["rescues"])
+    opts = ", ".join(_tr("{v0} ({v1}, {v2} Tage)", v0=r['name'], v1=r['label'], v2=r['streak']) for r in st["rescues"])
     return _tr("Welche Serie retten? {opts} (leer = die längste) – Vorrat {v1}/{v2}", opts=opts, v1=st['freezers'], v2=st['freezer_max'])
 
 
