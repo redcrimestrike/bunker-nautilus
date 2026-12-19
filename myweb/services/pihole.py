@@ -182,7 +182,7 @@ def status_text() -> str:
         return _tr("Der Werbeblocker ist noch nicht eingerichtet (siehe Anleitung, MYWEB_PIHOLE_URL in der .env).")
     if s["state"] == "fehler":
         return _tr("⚠️ Werbeblocker: {v0}", v0=s.get('error') or _tr('nicht erreichbar'))
-    label = {"aktiv": "🛡️ aktiv", "pausiert": "⏸️ pausiert", "aus": "⏹️ aus"}.get(s["state"], s["state"])
+    label = _tr({"aktiv": "🛡️ aktiv", "pausiert": "⏸️ pausiert", "aus": "⏹️ aus"}.get(s["state"], s["state"]))
     lines = [_tr("Werbeblocker {label}", label=label) + (_tr(" (noch {v0} Min)", v0=round((s.get('timer') or 0) / 60)) if s["state"] == "pausiert" else "")]
     lines.append(_tr("Heute: {v0} von {v1} Anfragen geblockt ({v2} %)", v0=_k(s['blocked']), v1=_k(s['queries']), v2=num(s['percent'])))
     lines.append(_tr("{v0} {v1} · Sperrliste mit {v2} Adressen", v0=s['clients'], v1=_tr('Gerät') if s['clients'] == 1 else _tr('Geräte'), v2=_k(s['list_size'])))

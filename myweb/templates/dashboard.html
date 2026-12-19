@@ -208,7 +208,7 @@
           {% set p = d.percent if d.percent is not none else 0 %}
           {% set lv = d.live %}
           <article class="device lvl-{{ d.level }}{% if d.stale %} stale{% endif %}{% if lv.charging %} is-charging{% endif %}{% if lv.estimated %} is-estimated{% endif %}">
-            <div class="gauge" role="img" aria-label="{{ d.device }}: {{ 'etwa ' if lv.estimated }}{{ d.percent }} %{{ ', lädt' if lv.charging }}">
+            <div class="gauge" role="img" aria-label="{{ d.device }}: {{ _('etwa ') if lv.estimated }}{{ d.percent }} %{{ _(', lädt') if lv.charging }}">
               <svg viewBox="0 0 68 68">
                 <circle cx="34" cy="34" r="28" fill="none" stroke="var(--track)" stroke-width="7"/>
                 <circle class="gauge-arc" cx="34" cy="34" r="28" fill="none" stroke="var(--lvl)" stroke-width="7" stroke-linecap="round"
@@ -318,7 +318,7 @@
               <dt>{{ _("Ladezyklen (30 T)") }}</dt><dd>{{ h.cycles_month|num }}</dd>
               {% set cs = charge_summary(h.charge_model) %}
               {% if cs %}
-              <dt title="Gelernt aus {{ cs.sessions }} Ladevorgängen">{{ _("Laden 20→80 %") }}</dt><dd>≈ {{ cs.to80|hours_text }} <span class="muted">· {{ _(cs.fast) }} {{ _("%/Std") }}</span></dd>
+              <dt title="{{ _("Gelernt aus {v0} Ladevorgängen", v0=cs.sessions) }}">{{ _("Laden 20→80 %") }}</dt><dd>≈ {{ cs.to80|hours_text }} <span class="muted">· {{ _(cs.fast) }} {{ _("%/Std") }}</span></dd>
               {% if cs.to100 %}<dt>{{ _("Laden 80→100 %") }}</dt><dd>≈ {{ cs.to100|hours_text }} <span class="muted">· {{ _(cs.slow) }} {{ _("%/Std") }}</span></dd>{% endif %}
               {% if cs.cap %}<dt title="{{ _("Am Gerät ist „Laden bis 80 %“ eingestellt") }}">{{ _("Ladegrenze") }}</dt><dd>{{ _(cs.cap) }} %</dd>{% endif %}
               {% if cs.hold %}<dt title="{{ _("Optimiertes Laden: hält nachts bei 80 % und lädt kurz vor dem Aufstehen fertig") }}">{{ _("Nachts Halt bei 80 %") }}</dt><dd>{{ _("bis ≈") }} {{ charge_clock(cs.hold.release) }}</dd>{% endif %}
@@ -336,9 +336,9 @@
             </dl>
             {% if h.hourly %}
             {% set peak = h.hourly|max %}
-            <div class="dayprofile" role="img" aria-label="Verbrauch nach Tageszeit, am höchsten {{ h.hourly.index(peak) }} Uhr mit {{ peak|num }} %/Std">
+            <div class="dayprofile" role="img" aria-label="{{ _("Verbrauch nach Tageszeit, am höchsten {v0} Uhr mit {v1} %/Std", v0=h.hourly.index(peak), v1=peak|num) }}">
               <div class="dayprofile-bars">
-                {% for r in h.hourly %}<span style="height:{{ '%.0f'|format(8 + 92 * r / peak) if peak else 8 }}%" title="{{ loop.index0 }} Uhr: {{ r|num }} %/Std"></span>{% endfor %}
+                {% for r in h.hourly %}<span style="height:{{ '%.0f'|format(8 + 92 * r / peak) if peak else 8 }}%" title="{{ _("{v0} Uhr: {v1} %/Std", v0=loop.index0, v1=r|num) }}"></span>{% endfor %}
               </div>
               <div class="dayprofile-axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>{{ _("24 Uhr") }}</span></div>
               <small>{{ _("Verbrauch nach Tageszeit – die Prognose rechnet damit Stunde für Stunde.") }}</small>
@@ -358,7 +358,7 @@
             {% for d in devices %}{% set pr = d.probe %}
             <li class="probe-row" data-device="{{ d.device }}">
               <label class="probe-switch"><input type="checkbox"{% if pr and pr.enabled %} checked{% endif %}><span>{{ _(d.kind) }} {{ _(d.device) }}</span></label>
-              <input class="input probe-times" value="{{ pr.times if pr else '09:00, 13:00, 17:00, 21:00' }}" aria-label="Uhrzeiten für {{ d.device }}" placeholder="09:00, 13:00, 17:00">
+              <input class="input probe-times" value="{{ pr.times if pr else '09:00, 13:00, 17:00, 21:00' }}" aria-label="{{ _("Uhrzeiten für {v0}", v0=d.device) }}" placeholder="09:00, 13:00, 17:00">
               <div class="probe-actions">
                 <button class="btn small primary" type="button" data-probe-save>{{ _("Speichern") }}</button>
                 <button class="btn small" type="button" data-probe-test>{{ _("Jetzt testen") }}</button>
@@ -366,13 +366,13 @@
               <div class="probe-stats">
                 {% if pr and (pr.probes or pr.history) %}
                 <div class="probe-chips">
-                  {% if pr.mean_error is not none %}<span class="pchip {{ 'good' if pr.mean_error <= 2 else 'mid' if pr.mean_error <= 5 else 'bad' }}" title="So weit lag die Schätzung im Schnitt daneben{% if pr.probes > pr.recent %} (letzte {{ _(pr.recent) }} Proben){% endif %}"><b>±{{ pr.mean_error|num }} %</b> {{ _("Treffsicherheit") }}</span>{% endif %}
+                  {% if pr.mean_error is not none %}<span class="pchip {{ 'good' if pr.mean_error <= 2 else 'mid' if pr.mean_error <= 5 else 'bad' }}" title="{{ _("So weit lag die Schätzung im Schnitt daneben") }}{% if pr.probes > pr.recent %} {{ _("(letzte {n} Proben)", n=pr.recent) }}{% endif %}"><b>±{{ pr.mean_error|num }} %</b> {{ _("Treffsicherheit") }}</span>{% endif %}
                   {% if pr.by_hand %}<span class="pchip" title="{{ _("Von Dir beantwortet – Du warst am Gerät") }}"><b>✋ {{ _(pr.by_hand) }}</b> {{ _("von Dir") }}</span>{% endif %}
                   {% if pr.by_auto %}<span class="pchip" title="{{ _("Eine automatische Meldung (z. B. alle 2 Std) kam vor Deiner Antwort – der Stand zählt trotzdem zum Vergleich") }}"><b>⏱ {{ _(pr.by_auto) }}</b> {{ _("automatisch") }}</span>{% endif %}
                   {% if pr.extra %}<span class="pchip" title="{{ _("Proben, deren Zeitpunkt der Pi selbst gewählt hat – dann, wenn die Schätzung gerade unsicher war") }}"><b>✨ {{ _(pr.extra) }}</b> {{ _("spontan") }}</span>{% endif %}
                   {% if pr.missed %}<span class="pchip"><b>{{ _(pr.missed) }}</b> {{ _("verpasst") }}</span>{% endif %}
                   {% if pr.disturbed %}<span class="pchip" title="{{ _("Zwischendurch geladen – zählt nicht") }}"><b>{{ _(pr.disturbed) }}</b> {{ _("gestört") }}</span>{% endif %}
-                  {% if pr.factor != 1 %}<span class="pchip" title="Gelernter Korrekturfaktor für den Verbrauch{% for f in pr.parts %}{{ ' – je Tagesabschnitt: ' if loop.first else ', ' }}{{ f.name }} ×{{ f.factor|num(2) }}{% endfor %}"><b>×{{ pr.factor|num(2) }}</b> {{ _("Verbrauch") }}</span>{% endif %}
+                  {% if pr.factor != 1 %}<span class="pchip" title="Gelernter Korrekturfaktor für den Verbrauch{% for f in pr.parts %}{{ _(' – je Tagesabschnitt: ') if loop.first else ', ' }}{{ f.name }} ×{{ f.factor|num(2) }}{% endfor %}"><b>×{{ pr.factor|num(2) }}</b> {{ _("Verbrauch") }}</span>{% endif %}
                 </div>
                 {% if pr.history %}
                 <ol class="probe-history">
@@ -382,7 +382,7 @@
                     {% if h.status == "beantwortet" %}
                     <span class="ph-val num">{% if h.predicted is not none %}≈{{ _(h.predicted) }} % → {% endif %}<b>{{ _(h.actual) }} %</b></span>
                     <span class="ph-err {{ 'good' if h.miss is not none and h.miss < 1.5 else 'mid' if h.miss is not none and h.miss <= 5 else 'bad' if h.miss is not none else '' }}">{% if h.miss is none %}–{% elif h.miss < 1 %}{{ _("🎯 getroffen") }}{% else %}{{ h.miss|num }} {{ _("% daneben") }}{% endif %}</span>
-                    <span class="ph-via" title="{{ 'Automatische Meldung' if h.via == 'auto' else 'Von Dir beantwortet' if h.via == 'hand' else '' }}{% if h.late_min %} nach {{ h.late_min }} Min{% endif %}">{{ _("⏱ automatisch") if h.via == "auto" else _("✋ von Dir") if h.via == "hand" else "" }}</span>
+                    <span class="ph-via" title="{{ _('Automatische Meldung') if h.via == 'auto' else _('Von Dir beantwortet') if h.via == 'hand' else '' }}{% if h.late_min %} {{ _("nach {n} Min", n=h.late_min) }}{% endif %}">{{ _("⏱ automatisch") if h.via == "auto" else _("✋ von Dir") if h.via == "hand" else "" }}</span>
                     {% elif h.status == "offen" %}
                     <span class="ph-val num">{% if h.predicted is not none %}≈{{ _(h.predicted) }} %{% endif %}</span><span class="ph-err">{{ _("wartet auf Antwort") }}</span><span class="ph-via"></span>
                     {% elif h.status == "verpasst" %}
@@ -483,10 +483,10 @@
           {% for h in habits %}
           <li class="habit{% if h.today %} done{% endif %}{% if not h.planned %} free{% endif %}{% if h.at_risk %} risk{% endif %}">
             <button class="habit-check" type="button" data-habit="{{ h.id }}" data-day="{{ h.week[-1].day }}" data-done="{{ 1 if h.today else 0 }}"
-                    aria-pressed="{{ 'true' if h.today else 'false' }}" aria-label="{{ h.name }} heute erledigt">{{ icon("check", 18) }}</button>
+                    aria-pressed="{{ 'true' if h.today else 'false' }}" aria-label="{{ _("{n} heute erledigt", n=h.name) }}">{{ icon("check", 18) }}</button>
             <div class="habit-main">
               <div class="habit-name">{% if h.emoji %}<span class="habit-emoji">{{ _(h.emoji) }}</span>{% endif %}{{ _(h.name) }}
-                {% if h.streak %}<span class="flame lv{{ h.flame }}" title="{{ h.streak }} {{ 'Tag' if h.streak == 1 else 'Tage' }} in Folge">🔥 {{ _(h.streak) }}</span>{% endif %}</div>
+                {% if h.streak %}<span class="flame lv{{ h.flame }}" title="{{ _("{v0} {v1} in Folge", v0=h.streak, v1=_('Tag') if h.streak == 1 else _('Tage')) }}">🔥 {{ _(h.streak) }}</span>{% endif %}</div>
               <div class="habit-meta">
                 <span>{{ _(h.days_label) }}{% if not h.planned %} {{ _("· heute frei 💤") }}{% endif %}</span>
                 {% for t in h.reminder_list %}<span class="chip-time">🔔 {{ _(t) }}</span>{% endfor %}
@@ -505,7 +505,7 @@
                 {% for d in h.week %}
                 <button type="button" class="day{% if d.done %} on{% elif d.frozen %} frozen{% elif not d.planned %} free{% endif %}{% if d.today %} today{% endif %}"
                         data-habit="{{ h.id }}" data-day="{{ d.day }}" data-done="{{ 1 if d.done else 0 }}"{% if not d.editable or d.frozen %} disabled{% endif %}
-                        title="{{ d.label }} {{ d.day[8:10] }}.{{ d.day[5:7] }}. – {{ 'erledigt' if d.done else ('mit Freezer gerettet' if d.frozen else ('frei' if not d.planned else 'offen')) }}" aria-pressed="{{ 'true' if d.done else 'false' }}"><span>{{ "❄" if d.frozen else d.label }}</span></button>
+                        title="{{ _(d.label) }} {{ d.day[8:10] }}.{{ d.day[5:7] }}. – {{ _('erledigt') if d.done else (_('mit Freezer gerettet') if d.frozen else (_('frei') if not d.planned else _('offen'))) }}" aria-pressed="{{ 'true' if d.done else 'false' }}"><span>{{ "❄" if d.frozen else d.label }}</span></button>
                 {% endfor %}
               </div>
               <details class="habit-cal">
@@ -525,14 +525,14 @@
                     <input type="hidden" name="days" value="{{ h.days }}"></div>
                   <div class="hb-field"><span>{{ _("Erinnerungen") }}</span>
                     <div class="time-pick">
-                      <div class="tp-list">{% for t in h.reminder_list %}<span class="tp-chip" data-t="{{ t }}">🔔 {{ _(t) }}<button type="button" aria-label="{{ t }} entfernen">✕</button></span>{% endfor %}</div>
+                      <div class="tp-list">{% for t in h.reminder_list %}<span class="tp-chip" data-t="{{ t }}">🔔 {{ _(t) }}<button type="button" aria-label="{{ _("{v0} entfernen", v0=t) }}">✕</button></span>{% endfor %}</div>
                       <div class="tp-add"><input class="input tp-input" type="time" value="20:00" aria-label="{{ _("Uhrzeit") }}"><button class="btn small" type="button" data-tp-add>{{ _("+ Zeit") }}</button></div>
                       <input type="hidden" name="reminders" value="{{ h.reminder_list|join(',') }}">
                     </div></div>
                   <label>{{ _("Mein Warum") }} <input class="input" name="why" value="{{ h.why }}" maxlength="140" placeholder="{{ _("Wofür machst Du das?") }}"></label>
                   <div class="row">
                     <button class="btn primary small" type="submit">{{ _("Speichern") }}</button>
-                    <button class="btn ghost small" type="button" data-delete="/habits/{{ h.id }}" data-confirm="„{{ h.name }}“ samt Verlauf löschen?">{{ icon("trash", 15) }} {{ _("Löschen") }}</button>
+                    <button class="btn ghost small" type="button" data-delete="/habits/{{ h.id }}" data-confirm="{{ _("„{v0}“ samt Verlauf löschen?", v0=h.name) }}">{{ icon("trash", 15) }} {{ _("Löschen") }}</button>
                   </div>
                 </form>
               </details>
@@ -541,7 +541,7 @@
           {% endfor %}
         </ul>
         <div class="hb-badges" aria-label="{{ _("Abzeichen") }}">
-          {% for b in hb.badges %}<span class="hb-badge{% if b.have %} have{% endif %}" title="{{ b.name }} – {{ b.text }}{% if not b.have %} (noch nicht){% endif %}">{{ b.icon }}</span>{% endfor %}
+          {% for b in hb.badges %}<span class="hb-badge{% if b.have %} have{% endif %}" title="{{ b.name }} – {{ b.text }}{% if not b.have %} {{ _("(noch nicht)") }}{% endif %}">{{ b.icon }}</span>{% endfor %}
           <small>{{ hb.badges|selectattr("have")|list|length }}/{{ hb.badges|length }} {{ _("Abzeichen") }}</small>
         </div>
         <details class="hb-legend">
@@ -557,7 +557,7 @@
           {% for t in tr.tiers %}
           <div class="hbt-tier" style="--tier: {{ t.color }}">
             <b>{{ _(t.name) }}</b>
-            <div class="hbt-items">{% for it in t.list %}<span class="hbt-item{% if it.count %} have{% endif %}" title="{{ it.name if it.count else 'noch nicht gefunden' }}">{{ it.icon if it.count else "❔" }}<small>{{ it.name if it.count else "???" }}{% if it.count > 1 %} ×{{ it.count }}{% endif %}</small></span>{% endfor %}</div>
+            <div class="hbt-items">{% for it in t.list %}<span class="hbt-item{% if it.count %} have{% endif %}" title="{{ it.name if it.count else _('noch nicht gefunden') }}">{{ it.icon if it.count else "❔" }}<small>{{ it.name if it.count else "???" }}{% if it.count > 1 %} ×{{ it.count }}{% endif %}</small></span>{% endfor %}</div>
           </div>
           {% endfor %}
         </details>
@@ -656,7 +656,7 @@
         <div class="ab-gear">
           <div class="hbc-head"><span>{{ _("🛠️ U-Boot-Ausrüstung") }}</span><small>{{ dive.equipment|selectattr("have")|list|length }}/{{ dive.equipment|length }} {{ _("eingebaut") }}</small></div>
           <div class="ab-gear-grid">
-            {% for e in dive.equipment %}<span class="ab-part{% if e.have %} on{% endif %}" title="{{ e.name }} – {{ 'eingebaut' if e.have else e.cond }}"><i>{{ e.icon }}</i>{% if not e.have %}<b style="width: {{ e.progress }}%"></b>{% endif %}</span>{% endfor %}
+            {% for e in dive.equipment %}<span class="ab-part{% if e.have %} on{% endif %}" title="{{ _(e.name) }} – {{ _('eingebaut') if e.have else _(e.cond) }}"><i>{{ e.icon }}</i>{% if not e.have %}<b style="width: {{ e.progress }}%"></b>{% endif %}</span>{% endfor %}
           </div>
           {% set nxt = dive.equipment|rejectattr("have")|first %}
           {% if nxt %}<small class="hbc-prize">{{ _("Als Nächstes:") }} {{ nxt.icon }} <b>{{ _(nxt.name) }}</b> – {{ _(nxt.cond) }} ({{ _(nxt.progress) }} %)</small>{% endif %}
@@ -673,7 +673,7 @@
         <div class="adv-grid">
           {% for d in advent.doors %}
           <button type="button" class="adv-door{% if d.opened %} open{% elif d.can %} ready{% endif %}{% if d.today %} today{% endif %}"
-                  data-door="{{ d.day }}"{% if d.future %} disabled{% endif %} title="{% if d.opened %}{{ d.title }}{% elif d.future %}noch zu{% else %}öffnen{% endif %}">
+                  data-door="{{ d.day }}"{% if d.future %} disabled{% endif %} title="{% if d.opened %}{{ d.title }}{% elif d.future %}{{ _("noch zu") }}{% else %}{{ _("öffnen") }}{% endif %}">
             {% if d.opened %}<span class="adv-num">{{ _(d.day) }}</span><span class="adv-ico">{{ "🎁" if d.chest is not none else "✨" }}</span>
             {% else %}<span class="adv-inside" aria-hidden="true">✨</span><span class="adv-leaf"><span class="adv-num">{{ _(d.day) }}</span>{% if d.chest is not none %}<span class="adv-ico">🎀</span>{% endif %}</span>{% endif %}
           </button>
@@ -723,10 +723,10 @@
           {% for e in b.entries[:6] %}
           <li class="entry">
             <span class="entry-icon">{{ e.icon }}</span>
-            <span class="entry-main"><span class="entry-note">{{ e.note or e.category }}</span>
+            <span class="entry-main"><span class="entry-note">{{ e.note or _(e.category) }}</span>
               <span class="entry-meta">{{ _(e.category) }} · {{ e.day[8:10] }}.{{ e.day[5:7] }}.</span></span>
             <span class="entry-amount num{% if e.kind == 'ein' %} plus{% endif %}">{{ "+" if e.kind == "ein" else "−" }}{{ _(e.euro) }}</span>
-            <button class="btn ghost small" type="button" data-delete="/budget/{{ e.id }}" data-confirm="Eintrag „{{ e.note or e.category }}“ ({{ e.euro }}) löschen?" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button>
+            <button class="btn ghost small" type="button" data-delete="/budget/{{ e.id }}" data-confirm="{{ _("Eintrag „{n}“ ({e}) löschen?", n=e.note or _(e.category), e=e.euro) }}" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button>
           </li>
           {% endfor %}
         </ul>
@@ -877,7 +877,7 @@
             <a class="file-main" href="/files/{{ f.id }}/view"><span class="file-name">{{ _(f.name) }}</span>
               <span class="file-meta">{{ f.human }} · {{ f.created_at[8:10] }}.{{ f.created_at[5:7] }}. {{ f.created_at[11:16] }}{% if f.device %} · {{ _(f.device) }}{% endif %}</span></a>
             <a class="btn ghost small" href="/files/{{ f.id }}?download=1" aria-label="{{ _("Herunterladen") }}">{{ icon("download", 15) }}</a>
-            <button class="btn ghost small" type="button" data-delete="/files/{{ f.id }}" data-confirm="„{{ f.name }}“ löschen?" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button>
+            <button class="btn ghost small" type="button" data-delete="/files/{{ f.id }}" data-confirm="{{ _("„{v0}“ löschen?", v0=f.name) }}" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button>
           </li>
           {% endfor %}
         </ul>
@@ -1139,7 +1139,7 @@
             <ul class="token-list">
               {% for t in api_tokens %}
               <li><span><b>{{ _(t.name) }}</b><small>{{ _("seit") }} {{ _(t.created) }} {{ _("· zuletzt") }} {{ _(t.used) }}</small></span>
-                <button class="btn ghost small danger" type="button" data-delete="/system/tokens/{{ t.id }}" data-confirm="Schlüssel „{{ t.name }}“ widerrufen? Kurzbefehle damit funktionieren dann nicht mehr.">{{ _("Widerrufen") }}</button></li>
+                <button class="btn ghost small danger" type="button" data-delete="/system/tokens/{{ t.id }}" data-confirm="{{ _("Schlüssel „{v0}“ widerrufen? Kurzbefehle damit funktionieren dann nicht mehr.", v0=t.name) }}">{{ _("Widerrufen") }}</button></li>
               {% endfor %}
             </ul>
             {% endif %}

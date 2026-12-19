@@ -531,9 +531,9 @@ def _calendar(h: Dict[str, Any], days: Dict[date, Tuple[str, str]], today: date)
                 st = "miss"
             hit += st in ("done", "freeze")
             miss += st == "miss"
-            label = {"done": "erledigt", "freeze": _tr("mit Freezer gerettet"), "miss": "verpasst", "free": "frei",
+            label = {"done": _tr("erledigt"), "freeze": _tr("mit Freezer gerettet"), "miss": _tr("verpasst"), "free": _tr("frei"),
                      "open": _tr("heute offen"), "future": "", "none": _tr("noch nicht angelegt")}[st]
-            cells.append({"s": st, "t": f"{WEEKDAY_SHORT[i]} {d:%d.%m.}" + (f" – {label}" if label else "")})
+            cells.append({"s": st, "t": f"{_tr(WEEKDAY_SHORT[i])} {d:%d.%m.}" + (f" – {label}" if label else "")})
         month = ""
         for i in range(7):
             d = monday + timedelta(days=i)

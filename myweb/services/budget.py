@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import config
 from database import get_db
 from services.notify import HIGH, NORMAL, notify
-from services.i18n import t as _tr
+from services.i18n import t as _tr, lang
 
 MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli",
           "August", "September", "Oktober", "November", "Dezember"]
@@ -24,31 +24,40 @@ MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli",
 CATEGORIES: List[Tuple[str, str, List[str]]] = [
     ("Lebensmittel", "🛒", ["billa", "spar", "hofer", "lidl", "penny", "merkur", "unimarkt", "mpreis",
                            "rewe", "edeka", "aldi", "netto", "kaufland", "norma", "migros", "coop", "denner",
-                           "supermarkt", "einkauf", "lebensmittel", "bäck", "ströck", "anker", "markt", "obst"]),
+                           "supermarkt", "einkauf", "lebensmittel", "bäck", "ströck", "anker", "markt", "obst",
+                           "grocer", "supermarket", "tesco", "sainsbury", "walmart", "bakery", "fruit"]),
     ("Essen & Trinken", "🍽️", ["essen", "mittag", "frühstück", "jause", "kaffee", "café", "cafe", "restaurant",
                               "pizza", "döner", "kebab", "burger", "mcdonald", "bier", "wein", "bar", "lokal",
-                              "heurig", "mensa", "lieferando", "mjam", "wolt", "eis", "würstel", "schnitzel", "getränk"]),
+                              "heurig", "mensa", "lieferando", "mjam", "wolt", "eis", "würstel", "schnitzel", "getränk",
+                              "lunch", "dinner", "breakfast", "coffee", "food", "drink", "pub", "takeaway", "snack"]),
     ("Mobilität", "🚇", ["öffi", "jahreskarte", "klimaticket", "öbb", "zug", "bahn", "ticket",
                         "fahrschein", "taxi", "uber", "bolt", "tank", "benzin", "diesel", "sprit", "park",
-                        "garage", "vignette", "auto", "rad", "scooter", "westbahn", "flug", "deutschlandticket", "bvg", "mvg", "hvv", "sbb", "flixbus"]),
+                        "garage", "vignette", "auto", "rad", "scooter", "westbahn", "flug", "deutschlandticket", "bvg", "mvg", "hvv", "sbb", "flixbus",
+                        "train", "bus", "fuel", "petrol", "parking", "flight", "metro", "subway"]),
     ("Wohnen", "🏠", ["miete", "strom", "gas", "heizung", "internet", "handy", "magenta", "a1", "telekom", "vodafone", "o2", "swisscom", "gez",
-                     "rundfunk", "orf", "versicherung", "betriebskosten", "möbel", "ikea", "haushalt"]),
+                     "rundfunk", "orf", "versicherung", "betriebskosten", "möbel", "ikea", "haushalt",
+                     "rent", "electricity", "heating", "insurance", "furniture", "phone bill"]),
     ("Freizeit", "🎟️", ["kino", "konzert", "theater", "museum", "netflix", "spotify", "disney", "spiel", "game",
                         "steam", "playstation", "buch", "comic", "taschenbuch", "hobby", "urlaub",
-                        "ausflug", "eintritt", "sport", "fitness", "bad", "therme"]),
+                        "ausflug", "eintritt", "sport", "fitness", "bad", "therme",
+                        "cinema", "movie", "concert", "book", "holiday", "vacation", "gym", "trip"]),
     ("Gesundheit", "💊", ["apotheke", "arzt", "ärztin", "zahn", "medikament", "tablette", "drogerie", "dm",
-                         "bipa", "müller", "rossmann", "friseur"]),
-    ("Kleidung", "👕", ["kleidung", "h&m", "zara", "schuh", "hose", "jacke", "shirt", "pullover", "c&a", "primark"]),
-    ("Geschenke", "🎁", ["geschenk", "geburtstag", "weihnacht", "spende", "trinkgeld"]),
+                         "bipa", "müller", "rossmann", "friseur",
+                         "pharmacy", "doctor", "dentist", "medicine", "haircut"]),
+    ("Kleidung", "👕", ["kleidung", "h&m", "zara", "schuh", "hose", "jacke", "shirt", "pullover", "c&a", "primark",
+                       "clothes", "shoes", "trousers", "jacket", "dress"]),
+    ("Geschenke", "🎁", ["geschenk", "geburtstag", "weihnacht", "spende", "trinkgeld", "gift", "present", "birthday",
+                        "christmas", "donation", "tip"]),
     ("Technik", "💻", ["technik", "kabel", "ladegerät", "raspberry", "pi", "amazon", "mediamarkt", "saturn",
-                      "computer", "laptop", "iphone", "ipad", "akku", "festplatte", "sd-karte"]),
+                      "computer", "laptop", "iphone", "ipad", "akku", "festplatte", "sd-karte", "charger", "cable", "battery"]),
 ]
 OTHER = ("Sonstiges", "📦")
 # Nur eindeutige Wörter – "erhalten", "zurück" & Co. kommen auch in Ausgaben vor ("Paket erhalten").
 INCOME = ("Einnahmen", "💶", ["gehalt", "lohn", "einnahme", "rückzahlung", "taschengeld", "bonus", "prämie",
-                              "zinsen", "überweisung von", "verkauft"])
+                              "zinsen", "überweisung von", "verkauft", "salary", "wage", "income", "refund", "pocket money",
+                              "interest", "sold"])
 # Ausdrücklich angesagt: "Ausgabe 16,99 Kino" / "Einnahme 50 Flohmarkt" – gilt immer und kommt nicht in die Notiz
-EXPLICIT = re.compile(r"^\s*(ausgabe|ausgaben|einnahme|einnahmen)\b\s*[:\-–]?\s*", re.IGNORECASE)
+EXPLICIT = re.compile(r"^\s*(ausgabe|ausgaben|einnahme|einnahmen|expense|income)\b\s*[:\-–]?\s*", re.IGNORECASE)
 ICONS = {name: icon for name, icon, _ in CATEGORIES} | {OTHER[0]: OTHER[1], INCOME[0]: INCOME[1]}
 
 AMOUNT = re.compile(r"(?<![\w.,])([+-]?)\s*(?:€\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
@@ -63,10 +72,12 @@ def euro(cents: int, sign: bool = False) -> str:
     """1234567 → "12.345,67 €", 200000 → "2.000 €"."""
     value = abs(cents)
     whole, rest = divmod(value, 100)
+    prefix = ("−" if cents < 0 else "+") if sign else ("−" if cents < 0 else "")
+    if lang() == "en":                       # englisch: €12.50, €2,000
+        return f"{prefix}€{whole:,}" + (f".{rest:02d}" if rest else "")
     text = f"{whole:,}".replace(",", ".")
     if rest:
         text += f",{rest:02d}"
-    prefix = ("−" if cents < 0 else "+") if sign else ("−" if cents < 0 else "")
     return f"{prefix}{text} €"
 
 
@@ -100,7 +111,8 @@ def _known_category(raw: str) -> str:
     wanted = raw.strip().lower()
     names = [c[0] for c in CATEGORIES] + [OTHER[0], INCOME[0]]
     for name in names:
-        if name.lower() == wanted or name.lower().startswith(wanted):
+        en = _tr(name, _lang="en").lower()     # englische Namen gehen auch („#leisure“ → Freizeit)
+        if name.lower() == wanted or name.lower().startswith(wanted) or en == wanted or en.startswith(wanted):
             return name
     return raw.strip()[:40].capitalize()
 
@@ -240,7 +252,7 @@ def add(text: str = "", amount: Any = None, category: str = "", note: str = "",
              datetime.now().astimezone().isoformat(timespec="seconds")),
         )
     month = summary(entry["day"].strftime("%Y-%m"))
-    what = f"{euro(entry['cents'])} {ICONS.get(entry['category'], '🏷️')} {entry['category']}"
+    what = f"{euro(entry['cents'])} {ICONS.get(entry['category'], '🏷️')} {_tr(entry['category'])}"
     if entry["note"]:
         what += f" ({entry['note']})"
     when = "" if entry["day"] == date.today() else (_tr(" für gestern") if entry["day"] == date.today() - timedelta(days=1)
@@ -335,7 +347,7 @@ def summary_text(month: Optional[str] = None) -> str:
         diff = s["spent"] - s["previous"]
         lines.append(_tr("Vormonat bis heute: {v0} ({v1}).", v0=euro(s['previous']), v1=euro(diff, sign=True)))
     if s["categories"]:
-        top = ", ".join(f"{c['name']} {euro(c['cents'])}" for c in s["categories"][:3])
+        top = ", ".join(f"{_tr(c['name'])} {euro(c['cents'])}" for c in s["categories"][:3])
         lines.append(_tr("Größte Posten: {top}.", top=top))
     return "\n".join(lines)
 
