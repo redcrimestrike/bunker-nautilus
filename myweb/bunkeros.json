@@ -1,7 +1,21 @@
 {
   "name": "BunkerOS",
-  "version": "V1.1.2",
+  "version": "V1.2.1",
   "history": [
+    {
+      "version": "V1.2.1",
+      "date": "2026-12-19",
+      "size": "mittel",
+      "text": "Nautilus spricht jetzt auch Englisch",
+      "details": [
+        "Oberfläche, Einrichtungs-Assistent, Berichte, Mitteilungen und Kurzbefehl-Antworten gibt es jetzt auch auf Englisch – umstellen im Assistenten oder unter Darstellung, gilt für alle Geräte",
+        "Eingaben verstehen beide Sprachen: Erinnerungen („tomorrow 9“), Gewohnheits-Tage („Mon-Fri“), Haushaltsbuch („12.50 lunch“), Akku-Stichwörter und Befehle wie „on/off“",
+        "Beträge, Zahlen und Datumsangaben erscheinen auf Englisch im passenden Format",
+        "Mehr Zeitzonen im Assistenten, z. B. Vereinigtes Königreich, USA und Kanada",
+        "Englische Anleitung mit eigenen Bildschirmfotos und englisches README",
+        "Der Storymodus bleibt vorerst auf Deutsch"
+      ]
+    },
     {
       "version": "V1.1.2",
       "date": "2026-12-18",
