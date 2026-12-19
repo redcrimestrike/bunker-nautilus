@@ -81,7 +81,7 @@
     return data;
   }
 
-  function fail(e) { alert("Das hat nicht geklappt: " + e.message); }
+  function fail(e) { alert(T("Das hat nicht geklappt: ") + e.message); }
 
   // ---- Notizen & Zwischenablage: Formulare ----
   document.querySelectorAll("form.compose").forEach((form) => {
@@ -184,7 +184,7 @@
     tp.querySelector("[data-tp-add]").addEventListener("click", () => {
       const t = (input.value || "").slice(0, 5);
       if (!/^\d\d:\d\d$/.test(t) || list.querySelector(`[data-t="${t}"]`)) return;
-      if (list.querySelectorAll(".tp-chip").length >= 6) { alert("Höchstens 6 Erinnerungen pro Gewohnheit."); return; }
+      if (list.querySelectorAll(".tp-chip").length >= 6) { alert(T("Höchstens 6 Erinnerungen pro Gewohnheit.")); return; }
       const after = [...list.querySelectorAll(".tp-chip")].find((c) => c.dataset.t > t);   // nach Uhrzeit einsortieren
       list.insertBefore(chip(t), after || null); sync();
     });
@@ -308,10 +308,10 @@
     let tap = 0, cur = steps[0];
     const m = document.createElement("div");
     m.className = "chest-modal";
-    m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Schatzkiste öffnen");
+    m.setAttribute("role", "dialog"); m.setAttribute("aria-label", T("Schatzkiste öffnen"));
     m.innerHTML = `<div class="cm-rays"></div>
       <div class="cm-tier"></div>
-      <button type="button" class="cm-chest" aria-label="Kiste antippen">${CHEST_SVG()}</button>
+      <button type="button" class="cm-chest" aria-label=T("Kiste antippen")>${CHEST_SVG()}</button>
       <div class="cm-hint"></div>
       <div class="cm-loot" hidden></div>
       <button type="button" class="btn primary cm-close" hidden>Einsammeln</button>`;
@@ -359,7 +359,7 @@
       if (navigator.vibrate) navigator.vibrate(cur >= 3 ? [60, 50, 60, 50, 120] : 50);
       const loot = m.querySelector(".cm-loot");
       const cards = [`<div class="cm-card"><span>🌊</span><b>+${data.meters.toLocaleString("de-DE")} m</b><small>Tiefe</small></div>`];
-      if (data.item) cards.push(`<div class="cm-card item" style="--c: ${data.item.color}"><span>${data.item.icon}</span><b>${data.item.name}</b><small>${data.new_item ? "Neu in der Schatzkammer!" : "Fundstück · " + data.item.tier_name}</small></div>`);
+      if (data.item) cards.push(`<div class="cm-card item" style="--c: ${data.item.color}"><span>${data.item.icon}</span><b>${data.item.name}</b><small>${data.new_item ? "Neu in der Schatzkammer!" : T("Fundstück · ") + data.item.tier_name}</small></div>`);
       if (data.freezer) cards.push(`<div class="cm-card"><span>🧊</span><b>Streak-Freezer</b><small>rettet einen verpassten Tag</small></div>`);
       loot.innerHTML = cards.join("");
       setTimeout(() => { loot.hidden = false; m.querySelector(".cm-close").hidden = false; }, 450);
@@ -390,7 +390,7 @@
       <h2 class="sm-title">${esc(o.title)}</h2>
       <p class="sm-text">${esc(o.text || "")}</p>
       <div class="cm-loot">${(o.gifts || []).map((g) => `<div class="cm-card"><b>${esc(g)}</b></div>`).join("")}</div>
-      <button type="button" class="btn primary cm-close">${esc(o.button || "Schön!")}</button>`;
+      <button type="button" class="btn primary cm-close">${esc(o.button || T("Schön!"))}</button>`;
     if (o.origin) {
       m.style.setProperty("--ox", (o.origin.left + o.origin.width / 2) + "px");
       m.style.setProperty("--oy", (o.origin.top + o.origin.height / 2) + "px");
@@ -443,8 +443,8 @@
     try {
       const r = await call("POST", "/birthday/open");
       const lines = r.message.split("\n");
-      setTimeout(() => openStoryModal({ icon: "🎂", kicker: "Von der ganzen Mannschaft", origin: bdayOpen.getBoundingClientRect(), title: lines[0].replace(/^🎂\s*/, ""),
-        text: r.already ? lines[0] : "Die Nautilus hat für Dich den Laderaum geschmückt. Hier sind Deine Geschenke:",
+      setTimeout(() => openStoryModal({ icon: "🎂", kicker: T("Von der ganzen Mannschaft"), origin: bdayOpen.getBoundingClientRect(), title: lines[0].replace(/^🎂\s*/, ""),
+        text: r.already ? lines[0] : T("Die Nautilus hat für Dich den Laderaum geschmückt. Hier sind Deine Geschenke:"),
         gifts: r.gifts, color: "#ff3d6e", emojis: ["🎉", "🎈", "✨", "🎂", "💙"], button: "Danke!" }), 500);
     } catch (e) { bdayOpen.disabled = false; bdayOpen.classList.remove("unwrap"); fail(e); }
   });
@@ -470,7 +470,7 @@
     const esc = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const m = document.createElement("div");
     m.className = "fund-modal";
-    m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "Geheimes Abzeichen entdeckt");
+    m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", T("Geheimes Abzeichen entdeckt"));
     m.innerHTML = `<div class="cm-rays"></div>
       <div class="fm-kicker">Geheimes Abzeichen entdeckt</div>
       <div class="fm-symbol">${esc(f.symbol)}</div>
@@ -550,7 +550,7 @@
         }
         btn.textContent = "Kopiert ✓";
         setTimeout(() => (btn.innerHTML = label), 1500);
-      } catch (e) { alert("Kopieren nicht möglich – bitte Text markieren und manuell kopieren."); }
+      } catch (e) { alert(T("Kopieren nicht möglich – bitte Text markieren und manuell kopieren.")); }
     });
   });
 
@@ -593,7 +593,7 @@
       if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(loginUrl.value); ok = true; }
       else ok = document.execCommand("copy");
     } catch (e) {}
-    loginCopy.textContent = ok ? "Kopiert ✓" : "Bitte manuell kopieren";
+    loginCopy.textContent = ok ? "Kopiert ✓" : T("Bitte manuell kopieren");
   });
 
   // ---- Karten zuklappen (pro Gerät gemerkt) ----
@@ -617,7 +617,7 @@
     if (!head) return;
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "fold-btn";
-    btn.setAttribute("aria-label", "Auf- oder zuklappen");
+    btn.setAttribute("aria-label", T("Auf- oder zuklappen"));
     btn.innerHTML = '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>';
     head.appendChild(btn);
     setFold(card, folded.has(card.id));
@@ -697,7 +697,7 @@
         if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(val.value); ok = true; }
         else ok = document.execCommand("copy");
       } catch (e) {}
-      btn.textContent = ok ? "Kopiert ✓" : "Bitte manuell kopieren";
+      btn.textContent = ok ? "Kopiert ✓" : T("Bitte manuell kopieren");
     });
   }
 
@@ -706,10 +706,10 @@
   if (backupBtn) {
     backupBtn.addEventListener("click", async () => {
       const label = backupBtn.innerHTML;
-      backupBtn.disabled = true; backupBtn.textContent = "Sicherung wird erstellt …";
+      backupBtn.disabled = true; backupBtn.textContent = T("Sicherung wird erstellt …");
       try {
         const r = await fetch("/system/sicherung", { headers: { "X-MyWeb": "1" }, credentials: "same-origin" });
-        if (!r.ok) { let msg = "Sicherung fehlgeschlagen (" + r.status + ")"; try { msg = (await r.json()).detail || msg; } catch (e) {} throw new Error(msg); }
+        if (!r.ok) { let msg = T("Sicherung fehlgeschlagen (") + r.status + ")"; try { msg = (await r.json()).detail || msg; } catch (e) {} throw new Error(msg); }
         const blob = await r.blob();
         const name = ((r.headers.get("content-disposition") || "").match(/filename="?([^";]+)"?/) || [])[1] || "nautilus-sicherung.zip";
         const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
@@ -727,7 +727,7 @@
         if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(cmd.textContent.trim()); ok = true; }
         else ok = document.execCommand("copy");
       } catch (e) {}
-      btn.textContent = ok ? "Kopiert ✓" : "Bitte manuell kopieren";
+      btn.textContent = ok ? "Kopiert ✓" : T("Bitte manuell kopieren");
     });
   }
 
@@ -798,7 +798,7 @@
           box.appendChild(li);
         });
         addBtn.disabled = d.gravity.running;
-        st.textContent = d.gravity.running ? "⏳ Pi-hole lädt die Listen gerade neu …" : d.gravity.error ? "⚠️ " + d.gravity.error : d.count + " Sperrlisten insgesamt";
+        st.textContent = d.gravity.running ? "⏳ Pi-hole lädt die Listen gerade neu …" : d.gravity.error ? "⚠️ " + d.gravity.error : d.count + T(" Sperrlisten insgesamt");
         if (d.gravity.running) setTimeout(load, 15000);
       } catch (e) { box.textContent = ""; st.textContent = "⚠️ " + (e.message || e); }
     }
@@ -819,7 +819,7 @@
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       try { await call("POST", "/system/notify-test" + (variant ? "?variant=" + variant : ""));
-            btn.textContent = "Gesendet ✓ – schau aufs Handy"; }
+            btn.textContent = T("Gesendet ✓ – schau aufs Handy"); }
       catch (e) { fail(e); btn.disabled = false; }
     });
   });
@@ -857,7 +857,7 @@
     }
     if (!info.latest) return;
     if (info.update_available) {
-      pill.textContent = "Update verfügbar"; pill.className = "pill new";
+      pill.textContent = T("Update verfügbar"); pill.className = "pill new";
       const os = info.os ? info.os.version : short(info.current && info.current.sha);
       const pend = info.os_pending || [];
       text.textContent = `${os} → ${info.os_latest || short(info.latest.sha)}: ${info.latest.message}` +
@@ -889,7 +889,7 @@
         if (info.job && !info.job.running && (info.job.error || !info.update_available)) { updating = false; return; }
       } catch (e) {
         sawRestart = true;                        // Server startet gerade neu
-        logBox.textContent += "\n… warte auf den Neustart";
+        logBox.textContent += T("\n… warte auf den Neustart");
       }
     }
   }
@@ -897,9 +897,9 @@
   if (checkBtn) {
     checkBtn.addEventListener("click", () => loadUpdate(true));
     runBtn.addEventListener("click", async () => {
-      if (!confirm("Nautilus jetzt aktualisieren? Es ist danach etwa 15 Sekunden nicht erreichbar.")) return;
+      if (!confirm(T("Nautilus jetzt aktualisieren? Es ist danach etwa 15 Sekunden nicht erreichbar."))) return;
       runBtn.hidden = true;
-      logBox.textContent = "Starte Update …";
+      logBox.textContent = T("Starte Update …");
       logBox.classList.add("show");
       try { await call("POST", "/update/run"); follow(); } catch (e) { fail(e); loadUpdate(false); }
     });
@@ -938,7 +938,7 @@
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     if (pts.length < 2) {
       const t = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle" }, svg);
-      t.textContent = "Der Verlauf füllt sich – alle 5 Minuten kommt ein Messpunkt dazu.";
+      t.textContent = T("Der Verlauf füllt sich – alle 5 Minuten kommt ein Messpunkt dazu.");
       return;
     }
     const target = parseFloat(tempBox.dataset.target) || 50;
@@ -950,7 +950,7 @@
     const x = (ts) => m.left + ((ts - min) / (now - min)) * (W - m.left - m.right);
     const y = (v) => m.top + (1 - (v - lo) / (hi - lo)) * (H - m.top - m.bottom);
 
-    // Zeiten mit Modus "Kühl" als helles Band
+    // Zeiten mit Modus T("Kühl") als helles Band
     let start = null;
     pts.forEach((p, i) => {
       const cool = p.governor === "powersave";
@@ -1067,18 +1067,18 @@
   const btn = document.getElementById("exitcheck-btn"), out = document.getElementById("exitcheck-out");
   if (!btn || !out) return;
   btn.addEventListener("click", async () => {
-    btn.disabled = true; out.textContent = "prüfe …";
+    btn.disabled = true; out.textContent = T("prüfe …");
     try {
       const [home, mine] = await Promise.all([
         fetch("/exitcheck/heim", { cache: "no-store" }).then((r) => r.json()),
         fetch("https://api.ipify.org?format=json", { cache: "no-store" }).then((r) => r.json()),
       ]);
-      if (!home.ip) throw new Error(home.detail || "Heim-Adresse unbekannt");
+      if (!home.ip) throw new Error(home.detail || T("Heim-Adresse unbekannt"));
       out.textContent = home.ip === mine.ip
-        ? "✅ Du surfst über den Pi – Deine Adresse ist die von zu Hause (" + mine.ip + "). Zu Hause im WLAN ist das immer so."
-        : "ℹ️ Du surfst direkt, nicht über den Pi (Deine Adresse " + mine.ip + ", zu Hause " + home.ip + ").";
+        ? T("✅ Du surfst über den Pi – Deine Adresse ist die von zu Hause (") + mine.ip + T("). Zu Hause im WLAN ist das immer so.")
+        : T("ℹ️ Du surfst direkt, nicht über den Pi (Deine Adresse ") + mine.ip + T(", zu Hause ") + home.ip + ").";
     } catch (e) {
-      out.textContent = "Check nicht möglich: " + (e && e.message ? e.message : e);
+      out.textContent = T("Check nicht möglich: ") + (e && e.message ? e.message : e);
     }
     btn.disabled = false;
   });

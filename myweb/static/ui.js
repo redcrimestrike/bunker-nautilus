@@ -77,11 +77,11 @@ window.bnReload = function () {
     else if (/Windows/.test(ua)) kind = "Windows-PC";
     else if (/Linux/.test(ua)) kind = "Linux";
     const w = window.innerWidth, h = window.innerHeight;
-    const layout = w < 700 ? "Handy-Ansicht" : w <= 960 ? "Tablet-Ansicht (2 Spalten)" : w >= 1900 ? "Großbild (4 Spalten)"
+    const layout = w < 700 ? "Handy-Ansicht" : w <= 960 ? "Tablet-Ansicht (2 Spalten)" : w >= 1900 ? T("Großbild (4 Spalten)")
       : w >= 1440 ? "Breitbild (3 Spalten)" : "Computer-Ansicht (2 Spalten)";
     const dark = matchMedia("(prefers-color-scheme: dark)").matches;
     const app = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-    return [kind, layout, `${w}×${h}`, touch ? "Touch" : "Maus", dark ? "System: dunkel" : "System: hell", app ? "als App" : null]
+    return [kind, layout, `${w}×${h}`, touch ? "Touch" : "Maus", dark ? "System: dunkel" : T("System: hell"), app ? "als App" : null]
       .filter(Boolean);
   }
   function buildCardToggles() {
@@ -127,7 +127,7 @@ window.bnReload = function () {
   if (dialog) dialog.addEventListener("click", (ev) => { if (ev.target === dialog) closePrefs(); });   // Tipp daneben
   const reset = document.getElementById("prefs-reset");
   if (reset) reset.addEventListener("click", () => {
-    if (!confirm("Darstellung auf diesem Gerät zurücksetzen?")) return;
+    if (!confirm(T("Darstellung auf diesem Gerät zurücksetzen?"))) return;
     prefs = {}; save();
     ["theme", "accent", "size", "density", "nav", "motion", "mottos", "intro"].forEach(applyAttr);
     applyThemeColor(); applyHidden(); syncButtons(); buildCardToggles();
@@ -214,8 +214,8 @@ window.bnReload = function () {
       });
       modeBox.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
       hint.textContent = mode === "smart"
-        ? "Die Karten ordnen sich von selbst: Was Du am häufigsten aufsuchst, rückt nach oben. So sieht es gerade aus."
-        : "Mit ▲ ▼ verschieben, dann speichern. Die Reihenfolge gilt auf allen Geräten.";
+        ? T("Die Karten ordnen sich von selbst: Was Du am häufigsten aufsuchst, rückt nach oben. So sieht es gerade aus.")
+        : T("Mit ▲ ▼ verschieben, dann speichern. Die Reihenfolge gilt auf allen Geräten.");
     }
     if (modeBox) modeBox.addEventListener("click", (ev) => {
       const b = ev.target.closest("[data-mode]");
@@ -229,7 +229,7 @@ window.bnReload = function () {
         const res = await post("/dashboard/layout", { mode, order });
         if (!res.ok) throw new Error("Fehler " + res.status);
         bnReload();
-      } catch (e) { alert("Speichern hat nicht geklappt: " + e.message); saveBtn.disabled = false; }
+      } catch (e) { alert(T("Speichern hat nicht geklappt: ") + e.message); saveBtn.disabled = false; }
     });
     document.querySelectorAll("[data-open-prefs]").forEach((b) => b.addEventListener("click", () => render()));
     render();
@@ -258,13 +258,13 @@ window.bnReload = function () {
   if (document.body && document.body.dataset.offline) {        // zuletzt gesehener Stand, Pi nicht erreichbar
     const bar = document.createElement("div");
     bar.className = "offline-bar";
-    bar.textContent = "📴 Offline – das ist der zuletzt geladene Stand. Antippen zum Neuladen.";
+    bar.textContent = T("📴 Offline – das ist der zuletzt geladene Stand. Antippen zum Neuladen.");
     bar.addEventListener("click", () => bnReload());
     const alt = document.body.dataset.altUrl;
     if (alt && location.protocol === "https:") {                // „Tailscale-DNS verwenden“ aus? → alte Adresse geht trotzdem
       const a = document.createElement("a");
       a.className = "offline-alt"; a.href = alt.replace(/\/$/, "") + location.pathname + location.hash;
-      a.textContent = "Über die alte Adresse öffnen";
+      a.textContent = T("Über die alte Adresse öffnen");
       a.addEventListener("click", (ev) => ev.stopPropagation());
       bar.append(document.createElement("br"), a);
     }

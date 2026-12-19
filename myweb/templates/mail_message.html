@@ -70,9 +70,9 @@
       try {
         await post("/email/{{ account }}/{{ message.uid }}/seen", { seen });
         btn.dataset.seen = String(seen);
-        btn.textContent = seen ? "Als ungelesen markieren" : "Als gelesen markieren";
+        btn.textContent = seen ? "Als ungelesen markieren" : T("Als gelesen markieren");
         document.getElementById("state").textContent = seen ? "gelesen" : "ungelesen";
-      } catch (e) { alert("Das hat nicht geklappt (" + e.message + ")."); }
+      } catch (e) { alert(T("Das hat nicht geklappt (") + e.message + ")."); }
       finally { btn.disabled = false; }
     });
 
@@ -98,7 +98,7 @@
           sendBtn.style.display = "none";
           if (res.note) document.getElementById("sent").title = res.note;
         } catch (e) {
-          alert("Senden fehlgeschlagen: " + e.message);
+          alert(T("Senden fehlgeschlagen: ") + e.message);
           sendBtn.disabled = false;
         }
       });

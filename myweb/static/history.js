@@ -96,7 +96,7 @@
     svg.setAttribute("viewBox", `0 0 ${width} ${HEIGHT}`);
     if (!series.length) {
       const t = el("text", { x: width / 2, y: HEIGHT / 2, "text-anchor": "middle" }, svg);
-      t.textContent = "Keine Akku-Meldungen in diesem Zeitraum.";
+      t.textContent = T("Keine Akku-Meldungen in diesem Zeitraum.");
       state = null;
       return;
     }
@@ -324,7 +324,7 @@
     } catch (e) {
       svg.textContent = "";
       const t = el("text", { x: 20, y: HEIGHT / 2 }, svg);
-      t.textContent = "Verlauf konnte nicht geladen werden.";
+      t.textContent = T("Verlauf konnte nicht geladen werden.");
     } finally {
       wrap.classList.remove("loading");
     }

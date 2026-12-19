@@ -49,7 +49,7 @@
     try {
       await send("PUT", "/modules/" + box.dataset.switch, { on: box.checked });
       card.classList.toggle("off", !box.checked);
-      card.querySelector(".state").textContent = box.checked ? "eingeschaltet" : "ausgeschaltet – Daten bleiben erhalten";
+      card.querySelector(".state").textContent = box.checked ? "eingeschaltet" : T("ausgeschaltet – Daten bleiben erhalten");
       toast((box.checked ? "✅ Eingeschaltet: " : "⏸️ Ausgeschaltet: ") + card.querySelector("h2").textContent);
     } catch (e) { box.checked = !box.checked; toast("⚠️ " + e.message); }
   }));

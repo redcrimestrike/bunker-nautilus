@@ -223,17 +223,17 @@
     p.textContent = ts.locked ? "aktiv & abgesichert" : ts.ip ? "verbunden" : ts.installed ? "installiert, nicht angemeldet" : "nicht installiert";
     p.className = "pill " + (ts.ip ? "ok" : "warn");
     $("#ts-lock").hidden = !ts.ip || ts.locked;
-    if (ts.ip) msg("#ts-msg", "Tailscale-Adresse des Pi: " + ts.ip + (ts.name ? " (" + ts.name + ")" : "") + " → " + ts.url, true);
+    if (ts.ip) msg("#ts-msg", T("Tailscale-Adresse des Pi: ") + ts.ip + (ts.name ? " (" + ts.name + ")" : "") + " → " + ts.url, true);
   }
-  $("#ts-check").addEventListener("click", async () => { try { const s = await api("GET", "/setup/status"); ST.tailscale = s.tailscale; tsRender(s.tailscale); if (!s.tailscale.ip) msg("#ts-msg", "Noch keine Tailscale-Adresse gefunden.", false); } catch (e) { msg("#ts-msg", e.message); } });
+  $("#ts-check").addEventListener("click", async () => { try { const s = await api("GET", "/setup/status"); ST.tailscale = s.tailscale; tsRender(s.tailscale); if (!s.tailscale.ip) msg("#ts-msg", T("Noch keine Tailscale-Adresse gefunden."), false); } catch (e) { msg("#ts-msg", e.message); } });
   $("#ts-lock").addEventListener("click", async () => {
-    if (!confirm("Nach dem Abschließen ist Nautilus nur noch über Tailscale erreichbar (" + ST.tailscale.url + "). Ist die Tailscale-App auf Deinem Handy oder PC schon angemeldet?")) return;
-    try { const d = await api("POST", "/setup/tailscale"); msg("#ts-msg", "Gespeichert. Nach „Abschließen“ ist Nautilus unter " + d.url + " erreichbar.", true); ST.newUrl = d.url; } catch (e) { msg("#ts-msg", e.message); }
+    if (!confirm(T("Nach dem Abschließen ist Nautilus nur noch über Tailscale erreichbar (") + ST.tailscale.url + T("). Ist die Tailscale-App auf Deinem Handy oder PC schon angemeldet?"))) return;
+    try { const d = await api("POST", "/setup/tailscale"); msg("#ts-msg", T("Gespeichert. Nach „Abschließen“ ist Nautilus unter ") + d.url + " erreichbar.", true); ST.newUrl = d.url; } catch (e) { msg("#ts-msg", e.message); }
   });
   // ntfy
   $("#ntfy-new").addEventListener("click", async () => { const d = await api("GET", "/setup/ntfy/topic"); $("#ntfy-topic").textContent = d.topic; });
   $("#ntfy-save").addEventListener("click", async () => {
-    try { await api("POST", "/setup/ntfy", { topic: $("#ntfy-topic").textContent }); msg("#ntfy-msg", "Gesendet! Ist die Testmitteilung angekommen? Dann passt alles.", true); }
+    try { await api("POST", "/setup/ntfy", { topic: $("#ntfy-topic").textContent }); msg("#ntfy-msg", T("Gesendet! Ist die Testmitteilung angekommen? Dann passt alles."), true); }
     catch (e) { msg("#ntfy-msg", e.message); }
   });
   // Wetter
@@ -248,10 +248,10 @@
     const box = $("#place-results"); box.innerHTML = "Suche …";
     try {
       const res = await api("GET", "/setup/places?q=" + encodeURIComponent($("#place-q").value));
-      box.innerHTML = res.length ? "" : "Nichts gefunden.";
+      box.innerHTML = res.length ? "" : T("Nichts gefunden.");
       res.forEach(r => { const b = document.createElement("button"); b.className = "btn"; b.type = "button";
         b.textContent = r.name + (r.region ? " – " + r.region : "");
-        b.onclick = () => { if (places.length >= 4) return msg("#place-msg", "Höchstens vier Orte."); places.push(r); renderPlaces(); box.innerHTML = ""; }; box.appendChild(b); });
+        b.onclick = () => { if (places.length >= 4) return msg("#place-msg", T("Höchstens vier Orte.")); places.push(r); renderPlaces(); box.innerHTML = ""; }; box.appendChild(b); });
     } catch (e) { box.innerHTML = ""; msg("#place-msg", e.message); }
   }
   $("#place-search").addEventListener("click", search);
@@ -266,7 +266,7 @@
   $("#mail-save").addEventListener("click", async () => {
     msg("#mail-msg", "Teste …", true);
     try { const d = await api("POST", "/setup/mail", { slot: 1, preset: $("#mail-preset").value, host: $("#mail-host").value, user: $("#mail-user").value, password: $("#mail-pass").value });
-      $("#mail-pass").value = ""; msg("#mail-msg", "Verbunden ✓ – " + d.unread + " ungelesen. Gespeichert.", true); }
+      $("#mail-pass").value = ""; msg("#mail-msg", "Verbunden ✓ – " + d.unread + T(" ungelesen. Gespeichert."), true); }
     catch (e) { msg("#mail-msg", e.message); }
   });
   // Pi-hole
@@ -290,8 +290,8 @@
         const d = await api("POST", "/setup/finish");
         const url = d.new_url || ST.newUrl;
         $("#done-msg").className = "msg ok";
-        $("#done-msg").textContent = d.restart ? ("Nautilus startet jetzt neu, damit alle Einstellungen gelten (ca. 20 Sekunden)." +
-          (url ? " Danach erreichst Du es unter " + url + " – über Tailscale." : "")) : "";
+        $("#done-msg").textContent = d.restart ? (T("Nautilus startet jetzt neu, damit alle Einstellungen gelten (ca. 20 Sekunden).") +
+          (url ? T(" Danach erreichst Du es unter ") + url + " – über Tailscale." : "")) : "";
         if (url) $("#wz-skip").hidden = true;
         ST.target = url || "/";
       }

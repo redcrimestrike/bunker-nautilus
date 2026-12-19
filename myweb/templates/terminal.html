@@ -570,11 +570,11 @@
     function doPaste(run) {
       let text = pasteText.value.replace(/\r\n/g, "\n");
       if (!text) { closePaste(); return; }
-      if (run) text = text.replace(/\n+$/, "");      // "ausführen" schickt das Enter selbst
+      if (run) text = text.replace(/\n+$/, "");      // T("ausführen") schickt das Enter selbst
       term.paste(text);                                // wie echtes Einfügen (mehrzeilig sicher)
       if (run) send({ type: "input", data: "\r" });
       closePaste();
-      toast(run ? "Ausgeführt ✓" : "Eingefügt ✓");
+      toast(run ? "Ausgeführt ✓" : T("Eingefügt ✓"));
     }
     document.getElementById("paste").addEventListener("click", openPaste);
     document.getElementById("paste-key").addEventListener("click", openPaste);
@@ -632,7 +632,7 @@
       const key = ev.key.toLowerCase();
       const ctrl = ev.ctrlKey || ev.metaKey;
       if (ctrl && key === "c" && (ev.shiftKey || term.hasSelection())) {
-        copyText(term.getSelection()).then((ok) => { toast(ok ? "Kopiert ✓" : "Kopieren nicht möglich"); term.focus(); });
+        copyText(term.getSelection()).then((ok) => { toast(ok ? "Kopiert ✓" : T("Kopieren nicht möglich")); term.focus(); });
         term.clearSelection();
         ev.preventDefault();
         return false;
@@ -648,19 +648,19 @@
       if (term.hasSelection()) {           // Markierung vorhanden → direkt kopieren
         const ok = await copyText(term.getSelection());
         term.clearSelection();
-        toast(ok ? "Kopiert ✓" : "Kopieren nicht möglich");
+        toast(ok ? "Kopiert ✓" : T("Kopieren nicht möglich"));
         term.focus();
         return;
       }
       textArea.value = bufferText();
-      copyAllLabel.textContent = "Alles kopieren";
+      copyAllLabel.textContent = T("Alles kopieren");
       textview.classList.add("open");
       textArea.scrollTop = textArea.scrollHeight;   // zum Ende (neueste Ausgabe)
     });
     document.getElementById("copy-all").addEventListener("click", async () => {
       const part = textArea.value.substring(textArea.selectionStart, textArea.selectionEnd);
       const ok = await copyText(part || textArea.value);
-      toast(ok ? (part ? "Auswahl kopiert ✓" : "Alles kopiert ✓") : "Kopieren nicht möglich");
+      toast(ok ? (part ? "Auswahl kopiert ✓" : T("Alles kopiert ✓")) : T("Kopieren nicht möglich"));
     });
     document.getElementById("textview-close").addEventListener("click", () => {
       textview.classList.remove("open");
@@ -668,7 +668,7 @@
     });
     document.addEventListener("selectionchange", () => {
       if (!textview.classList.contains("open")) return;
-      copyAllLabel.textContent = textArea.selectionEnd > textArea.selectionStart ? "Auswahl kopieren" : "Alles kopieren";
+      copyAllLabel.textContent = textArea.selectionEnd > textArea.selectionStart ? "Auswahl kopieren" : T("Alles kopieren");
     });
 
     // ---------- Sondertasten ----------
@@ -786,7 +786,7 @@
     function editStatus(text, cls) { editState.textContent = text; editState.className = "state" + (cls ? " " + cls : ""); }
     function showDirty() {
       if (!editFile) return;
-      editStatus(dirty() ? "Ungespeicherte Änderungen" : (editFile.new ? "Neue Datei" : "Gespeichert, unverändert"), dirty() ? "dirty" : "");
+      editStatus(dirty() ? "Ungespeicherte Änderungen" : (editFile.new ? "Neue Datei" : T("Gespeichert, unverändert")), dirty() ? "dirty" : "");
     }
     function openEditor() {
       if (menu.classList.contains("open")) toggleMenu(false);
@@ -795,7 +795,7 @@
       if (!editFile) { editPath.value = editPath.value || {{ suggest[0][1]|tojson }}; }
     }
     async function loadFile(path) {
-      if (dirty() && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
+      if (dirty() && !confirm(T("Ungespeicherte Änderungen verwerfen?"))) return;
       editStatus("Lade …");
       try {
         const res = await fetch("/terminal/file?path=" + encodeURIComponent(path), { cache: "no-store" });
@@ -805,7 +805,7 @@
         editPath.value = data.path; editText.disabled = false; editSave.disabled = false;
         editRestart.hidden = true;
         showDirty();
-      } catch (e) { editStatus("Nicht geöffnet: " + e.message, "bad"); }
+      } catch (e) { editStatus(T("Nicht geöffnet: ") + e.message, "bad"); }
     }
     async function saveFile(force) {
       if (!editFile) return;
@@ -817,10 +817,10 @@
         if (res.status === 409 && confirm(data.detail + ". Trotzdem überschreiben? (Die alte Fassung wird als .bak gesichert.)")) return saveFile(true);
         if (!res.ok) throw new Error(data.detail || res.status);
         editFile.mtime = data.mtime; editFile.new = false; editOrig = editText.value;
-        editStatus(data.restart ? "Gespeichert ✓ – Änderungen gelten nach einem Neustart von Nautilus" : "Gespeichert ✓ (alte Fassung: .bak)");
+        editStatus(data.restart ? "Gespeichert ✓ – Änderungen gelten nach einem Neustart von Nautilus" : T("Gespeichert ✓ (alte Fassung: .bak)"));
         editRestart.hidden = !data.restart;
         toast("Gespeichert ✓");
-      } catch (e) { editStatus("Nicht gespeichert: " + e.message, "bad"); }
+      } catch (e) { editStatus(T("Nicht gespeichert: ") + e.message, "bad"); }
     }
     function setWrap(on) {
       editText.setAttribute("wrap", on ? "soft" : "off"); editText.style.whiteSpace = on ? "pre-wrap" : "pre";
@@ -838,13 +838,13 @@
     editSave.addEventListener("click", () => saveFile());
     editWrap.addEventListener("click", () => setWrap(editWrap.getAttribute("aria-pressed") !== "true"));
     editRestart.addEventListener("click", async () => {
-      if (!confirm("Nautilus jetzt neu starten, damit die Änderungen gelten? Das dauert etwa 20 Sekunden.")) return;
+      if (!confirm(T("Nautilus jetzt neu starten, damit die Änderungen gelten? Das dauert etwa 20 Sekunden."))) return;
       await fetch("/terminal/restart-nautilus", { method: "POST", headers: { "X-MyWeb": "1" } });
       editRestart.hidden = true;
-      editStatus("Nautilus startet neu – danach oben im Terminal „Neu verbinden“ tippen.");
+      editStatus(T("Nautilus startet neu – danach oben im Terminal „Neu verbinden“ tippen."));
     });
     document.getElementById("edit-close").addEventListener("click", () => {
-      if (dirty() && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
+      if (dirty() && !confirm(T("Ungespeicherte Änderungen verwerfen?"))) return;
       if (dirty()) { editText.value = editOrig; }
       editView.classList.remove("open"); term.focus();
     });
@@ -852,7 +852,7 @@
 
     document.getElementById("reconnect").addEventListener("click", connect);
     document.getElementById("restart").addEventListener("click", async () => {
-      if (!confirm("Laufende Sitzung beenden und eine neue starten?")) return;
+      if (!confirm(T("Laufende Sitzung beenden und eine neue starten?"))) return;
       await fetch("/terminal/restart", { method: "POST", headers: { "X-MyWeb": "1" } });
       if (ws) ws.close();
       setTimeout(connect, 300);

@@ -116,7 +116,7 @@
     $("fs-map").textContent = mapMode ? "🛰️ Sonar" : "🗺️ Karte";
     $("fs-map").classList.toggle("on", mapMode);
     $("fs-attr").hidden = !mapMode;
-    if (mapMode) toast("🗺️ Satellitenkarte (Esri) – der Kartendienst sieht die Gegend, die Du anschaust.");
+    if (mapMode) toast(T("🗺️ Satellitenkarte (Esri) – der Kartendienst sieht die Gegend, die Du anschaust."));
     updateView();
   }
 
@@ -144,7 +144,7 @@
       <span class="fs-dot"></span>
       <span><span class="fs-name">${esc(p.name)}</span><br><span class="fs-meta">${p.visits} Besuche · ${esc(p.hours)} · seit ${p.first.slice(8, 10)}.${p.first.slice(5, 7)}.${p.first.slice(0, 4)}</span></span>
       <span class="fs-actions"><button class="fs-btn" type="button" data-fly="${i}" title="Hinfliegen">🎯</button>
-        <button class="fs-btn" type="button" data-more="${i}" title="Benennen oder löschen">⋯</button></span></li>`).join("");
+        <button class="fs-btn" type="button" data-more="${i}" title=T("Benennen oder löschen")>⋯</button></span></li>`).join("");
     ul.querySelectorAll("[data-fly]").forEach((b) => b.addEventListener("click", () => { flyTo(data.places[+b.dataset.fly]); sheet.classList.remove("open"); }));
     ul.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => showPlace(data.places[+b.dataset.more])));
   }
@@ -162,7 +162,7 @@
     pop.querySelector('[data-a="close"]').onclick = () => { pop.hidden = true; };
     pop.querySelector('[data-a="fly"]').onclick = () => { flyTo(p); pop.hidden = true; sheet.classList.remove("open"); };
     pop.querySelector('[data-a="name"]').onclick = async () => {
-      const name = prompt("Wie heißt dieser Ort?", p.named ? p.name : "");
+      const name = prompt(T("Wie heißt dieser Ort?"), p.named ? p.name : "");
       if (!name) return;
       try { toast((await call("POST", "/location/name", { name, place: p.key })).message); pop.hidden = true; await load(); } catch (e) { alert(e.message); }
     };
@@ -187,9 +187,9 @@
         <b>${esc(p.time)}</b><span>${esc(p.place)}</span></label></li>`).join("")}</ul>
         <div class="fs-bar"><button class="fs-btn danger" type="button" data-del-day>Ganzen Tag löschen</button>
         <button class="fs-btn danger" type="button" data-del-sel disabled>Ausgewählte löschen</button></div>`;
-      btn.textContent = "Schließen";
+      btn.textContent = T("Schließen");
       const sel = box.querySelector("[data-del-sel]");
-      box.addEventListener("change", () => { const n = box.querySelectorAll("input:checked").length; sel.disabled = !n; sel.textContent = n ? `${n} ausgewählte löschen` : "Ausgewählte löschen"; });
+      box.addEventListener("change", () => { const n = box.querySelectorAll("input:checked").length; sel.disabled = !n; sel.textContent = n ? `${n} ausgewählte löschen` : T("Ausgewählte löschen"); });
       sel.addEventListener("click", async () => {
         const ids = [...box.querySelectorAll("input:checked")].map((i) => +i.value);
         if (!ids.length || !confirm(`${ids.length} ${ids.length === 1 ? "Punkt" : "Punkte"} endgültig löschen?`)) return;
@@ -204,10 +204,10 @@
 
   // ---------- Laden ----------
   async function load() {
-    try { data = await call("GET", "/location/globe"); } catch (e) { toast("Konnte die Fußstapfen nicht laden: " + e.message); return; }
+    try { data = await call("GET", "/location/globe"); } catch (e) { toast(T("Konnte die Fußstapfen nicht laden: ") + e.message); return; }
     placesList();
     render();
-    $("fs-sub").textContent = data.count ? `${data.count.toLocaleString("de-DE")} Punkte · ${data.places.length} Orte` : "noch keine Standorte";
+    $("fs-sub").textContent = data.count ? `${data.count.toLocaleString("de-DE")} Punkte · ${data.places.length} Orte` : T("noch keine Standorte");
   }
   build();
   load().then(() => {
