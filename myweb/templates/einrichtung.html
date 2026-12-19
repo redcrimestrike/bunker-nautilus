@@ -56,46 +56,40 @@
   <section class="wz-page" data-page="0">
     <div class="deep wz-hero">
       <img src="{{ asset('logo.svg') }}" alt="" width="56" height="56">
-      <div><span class="kicker">Schritt 1 von 5 · Einrichtung</span>
-        <h1>Willkommen an Bord!</h1>
-        <p class="lead">Bunker: Nautilus ist Deine Kontrollzentrale auf dem Raspberry Pi – im Look eines alten Forschungs-U-Boots.
-      Dieser Assistent führt Dich in ein paar Minuten durch alles: einen kurzen Rundgang, Deine Auswahl und die Einrichtung.
-      Du kannst jederzeit später weitermachen.</p>
-        <p class="lead"><b>⚠️ Kein Support:</b> Nautilus wird ohne Unterstützung veröffentlicht. Kommst Du nicht weiter, frag
-          <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>.</p></div>
+      <div><span class="kicker">{{ _("Schritt 1 von 5 · Einrichtung") }}</span>
+        <h1>{{ _("Willkommen an Bord!") }}</h1>
+        <p class="lead">{{ _("Bunker: Nautilus ist Deine Kontrollzentrale auf dem Raspberry Pi – im Look eines alten Forschungs-U-Boots. Dieser Assistent führt Dich in ein paar Minuten durch alles: einen kurzen Rundgang, Deine Auswahl und die Einrichtung. Du kannst jederzeit später weitermachen.") }}</p>
+        <p class="lead">{{ _("<b>⚠️ Kein Support:</b> Nautilus wird ohne Unterstützung veröffentlicht. Kommst Du nicht weiter, frag <a href=\"https://claude.ai\" target=\"_blank\" rel=\"noopener\">Claude</a>.")|safe }}</p></div>
     </div>
     <div class="wz-card">
-      <label class="f">Wie dürfen wir Dich nennen? (für Begrüßungen, darf leer bleiben)
-        <input class="in" id="f-name" maxlength="30" autocomplete="given-name" value="{{ st.name }}" placeholder="z. B. Alex"></label>
-      <label class="f">Wo bist Du zu Hause? (Zeitzone)
+      <label class="f">{{ _("Wie dürfen wir Dich nennen? (für Begrüßungen, darf leer bleiben)") }}
+        <input class="in" id="f-name" maxlength="30" autocomplete="given-name" value="{{ st.name }}" placeholder="{{ _("z. B. Alex") }}"></label>
+      <label class="f">{{ _("Wo bist Du zu Hause? (Zeitzone)") }}
         <select class="in" id="f-tz">{% for t in st.timezones %}<option value="{{ t.id }}"{% if t.id == st.timezone %} selected{% endif %}>{{ t.label }}</option>{% endfor %}</select></label>
-      <label class="f">Leitsprüche fürs Dashboard (optional – einer pro Zeile, höchstens drei)
-        <textarea class="in" id="f-mottos" rows="3" maxlength="500" placeholder="z. B. Mobilis in mobili.">{{ st.mottos|join("\n") }}</textarea></label>
+      <label class="f">{{ _("Leitsprüche fürs Dashboard (optional – einer pro Zeile, höchstens drei)") }}
+        <textarea class="in" id="f-mottos" rows="3" maxlength="500" placeholder="{{ _("z. B. Mobilis in mobili.") }}">{{ st.mottos|join("\n") }}</textarea></label>
     </div>
   </section>
 
   {# ---------- 2. Rundgang ---------- #}
   <section class="wz-page" data-page="1" hidden>
-    <span class="kicker">Schritt 2 von 5</span>
-    <h1>🧭 Rundgang</h1>
-    <p class="lead">Das alles kann Nautilus. Im nächsten Schritt entscheidest Du, was Du davon haben willst – alles andere kannst
-      Du abschalten (und später jederzeit wieder einschalten, im Menü unter „Module“).</p>
+    <span class="kicker">{{ _("Schritt 2 von 5") }}</span>
+    <h1>{{ _("🧭 Rundgang") }}</h1>
+    <p class="lead">{{ _("Das alles kann Nautilus. Im nächsten Schritt entscheidest Du, was Du davon haben willst – alles andere kannst Du abschalten (und später jederzeit wieder einschalten, im Menü unter „Module“).") }}</p>
     <div class="tour">
-      <div class="tour-item"><span class="ic">🖥️</span><div><b>Dashboard, Pi-Status & System</b><small>Immer dabei: Temperatur, Speicher,
-        Updates per Knopfdruck und ein Überblick über alles auf einer Seite – im Browser und als App auf dem Home-Bildschirm.</small></div><span class="pill ok">immer an</span></div>
+      <div class="tour-item"><span class="ic">🖥️</span><div><b>{{ _("Dashboard, Pi-Status & System") }}</b><small>{{ _("Immer dabei: Temperatur, Speicher, Updates per Knopfdruck und ein Überblick über alles auf einer Seite – im Browser und als App auf dem Home-Bildschirm.") }}</small></div><span class="pill ok">{{ _("immer an") }}</span></div>
       {% for m in mods %}
-      <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ m.name }}</b><small>{{ m.text }}</small></div><span class="pill">Modul</span></div>
+      <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ m.name }}</b><small>{{ m.text }}</small></div><span class="pill">{{ _("Modul") }}</span></div>
       {% endfor %}
-      <div class="tour-item"><span class="ic">⚡</span><div><b>BIG GET & BIG POST</b><small>Zwei iPhone-Kurzbefehle, über die fast alles
-        erreichbar ist: Akkustand, Aufgaben, Notizen, Ausgaben, Berichte – per Fingertipp oder Siri.</small></div><span class="pill ok">immer an</span></div>
+      <div class="tour-item"><span class="ic">⚡</span><div><b>{{ _("BIG GET & BIG POST") }}</b><small>{{ _("Zwei iPhone-Kurzbefehle, über die fast alles erreichbar ist: Akkustand, Aufgaben, Notizen, Ausgaben, Berichte – per Fingertipp oder Siri.") }}</small></div><span class="pill ok">{{ _("immer an") }}</span></div>
     </div>
   </section>
 
   {# ---------- 3. Auswahl ---------- #}
   <section class="wz-page" data-page="2" hidden>
-    <span class="kicker">Schritt 3 von 5</span>
-    <h1>🧩 Deine Auswahl</h1>
-    <p class="lead">Schalte ein, was Du brauchst. Ausgeschaltetes verschwindet aus Dashboard, Menü, Kurzbefehlen und Berichten.</p>
+    <span class="kicker">{{ _("Schritt 3 von 5") }}</span>
+    <h1>{{ _("🧩 Deine Auswahl") }}</h1>
+    <p class="lead">{{ _("Schalte ein, was Du brauchst. Ausgeschaltetes verschwindet aus Dashboard, Menü, Kurzbefehlen und Berichten.") }}</p>
     <div class="tour" id="mod-list">
       {% for m in st.modules %}
       <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ m.name }}</b><small>{{ m.text }}</small></div>
@@ -106,116 +100,105 @@
 
   {# ---------- 4. Einrichtung ---------- #}
   <section class="wz-page" data-page="3" hidden>
-    <span class="kicker">Schritt 4 von 5</span>
-    <h1>🛠️ Einrichtung</h1>
-    <p class="lead">Schritt für Schritt – nur das, was zu Deiner Auswahl passt. Was Du jetzt überspringst, geht auch später.</p>
+    <span class="kicker">{{ _("Schritt 4 von 5") }}</span>
+    <h1>{{ _("🛠️ Einrichtung") }}</h1>
+    <p class="lead">{{ _("Schritt für Schritt – nur das, was zu Deiner Auswahl passt. Was Du jetzt überspringst, geht auch später.") }}</p>
 
     <div class="wz-card" id="s-tailscale">
-      <h2>🔐 Tailscale – sicherer Zugriff von überall <span class="pill" id="ts-pill">…</span></h2>
-      <p>Tailscale verbindet Dein iPhone, Deinen PC und den Pi zu einem privaten Netz – ohne dass Nautilus im offenen Internet
-        steht. Kostenlos für private Nutzung.</p>
+      <h2>{{ _("🔐 Tailscale – sicherer Zugriff von überall") }} <span class="pill" id="ts-pill">…</span></h2>
+      <p>{{ _("Tailscale verbindet Dein iPhone, Deinen PC und den Pi zu einem privaten Netz – ohne dass Nautilus im offenen Internet steht. Kostenlos für private Nutzung.") }}</p>
       <ol>
-        <li>Auf dem Pi (falls der Installer es nicht schon gemacht hat):</li>
+        <li>{{ _("Auf dem Pi (falls der Installer es nicht schon gemacht hat):") }}</li>
       </ol>
-      <div class="copy"><span>curl -fsSL https://tailscale.com/install.sh | sh &amp;&amp; sudo tailscale up</span><button class="btn small" type="button" data-copy>Kopieren</button></div>
+      <div class="copy"><span>curl -fsSL https://tailscale.com/install.sh | sh &amp;&amp; sudo tailscale up</span><button class="btn small" type="button" data-copy>{{ _("Kopieren") }}</button></div>
       <ol start="2">
-        <li>Den Link, der dann erscheint, im Browser öffnen und mit Deinem Konto anmelden (z. B. mit Google oder Apple).</li>
-        <li>Die <b>Tailscale-App</b> auf iPhone und PC installieren und mit <b>demselben</b> Konto anmelden.</li>
+        <li>{{ _("Den Link, der dann erscheint, im Browser öffnen und mit Deinem Konto anmelden (z. B. mit Google oder Apple).") }}</li>
+        <li>{{ _("Die <b>Tailscale-App</b> auf iPhone und PC installieren und mit <b>demselben</b> Konto anmelden.")|safe }}</li>
       </ol>
-      <div class="wz-row"><button class="btn" type="button" id="ts-check">Prüfen</button>
-        <button class="btn primary" type="button" id="ts-lock" hidden>Nautilus nur noch über Tailscale erreichbar machen</button></div>
+      <div class="wz-row"><button class="btn" type="button" id="ts-check">{{ _("Prüfen") }}</button>
+        <button class="btn primary" type="button" id="ts-lock" hidden>{{ _("Nautilus nur noch über Tailscale erreichbar machen") }}</button></div>
       <p class="msg" id="ts-msg"></p>
     </div>
 
     <div class="wz-card" id="s-ntfy">
-      <h2>🔔 Mitteilungen aufs Handy <span class="pill" id="ntfy-pill">…</span></h2>
-      <p>Warnungen, Erinnerungen und Berichte kommen über die kostenlose App <b>ntfy</b> (iPhone und Android).
-        Dein Kanal hat einen geheimen Namen – wer ihn nicht kennt, sieht nichts.</p>
-      <ol><li>App <b>ntfy</b> installieren.</li><li>In der App „+“ tippen und diesen Kanal abonnieren:</li></ol>
-      <div class="copy"><span id="ntfy-topic"></span><button class="btn small" type="button" data-copy>Kopieren</button></div>
-      <div class="wz-row"><button class="btn" type="button" id="ntfy-new">Neuen Namen erzeugen</button>
-        <button class="btn primary" type="button" id="ntfy-save">Testmitteilung senden & speichern</button></div>
+      <h2>{{ _("🔔 Mitteilungen aufs Handy") }} <span class="pill" id="ntfy-pill">…</span></h2>
+      <p>{{ _("Warnungen, Erinnerungen und Berichte kommen über die kostenlose App <b>ntfy</b> (iPhone und Android). Dein Kanal hat einen geheimen Namen – wer ihn nicht kennt, sieht nichts.")|safe }}</p>
+      <ol><li>{{ _("App <b>ntfy</b> installieren.")|safe }}</li><li>{{ _("In der App „+“ tippen und diesen Kanal abonnieren:") }}</li></ol>
+      <div class="copy"><span id="ntfy-topic"></span><button class="btn small" type="button" data-copy>{{ _("Kopieren") }}</button></div>
+      <div class="wz-row"><button class="btn" type="button" id="ntfy-new">{{ _("Neuen Namen erzeugen") }}</button>
+        <button class="btn primary" type="button" id="ntfy-save">{{ _("Testmitteilung senden & speichern") }}</button></div>
       <p class="msg" id="ntfy-msg"></p>
     </div>
 
     <div class="wz-card" id="s-wetter" data-needs="wetter">
-      <h2>🌤️ Wetter-Orte</h2>
-      <p>Bis zu vier Orte für Wetter, Warnungen und Regen-Radar.</p>
+      <h2>{{ _("🌤️ Wetter-Orte") }}</h2>
+      <p>{{ _("Bis zu vier Orte für Wetter, Warnungen und Regen-Radar.") }}</p>
       <ul class="places" id="places"></ul>
-      <div class="wz-row"><input class="in" id="place-q" placeholder="Ort suchen, z. B. Hamburg" style="flex:1;min-width:0">
-        <button class="btn" type="button" id="place-search">Suchen</button></div>
+      <div class="wz-row"><input class="in" id="place-q" placeholder="{{ _("Ort suchen, z. B. Hamburg") }}" style="flex:1;min-width:0">
+        <button class="btn" type="button" id="place-search">{{ _("Suchen") }}</button></div>
       <div class="results" id="place-results"></div>
-      <div class="wz-row"><button class="btn primary" type="button" id="place-save">Orte speichern</button></div>
+      <div class="wz-row"><button class="btn primary" type="button" id="place-save">{{ _("Orte speichern") }}</button></div>
       <p class="msg" id="place-msg"></p>
     </div>
 
     <div class="wz-card" id="s-mail" data-needs="mail">
-      <h2>📬 E-Mail-Postfach</h2>
-      <p>Nautilus liest nur – es kann keine Mails löschen oder senden (außer Deinen eigenen Berichten an Dich).
-        Statt Deines normalen Passworts brauchst Du ein <b>App-Passwort</b>.</p>
-      <label class="f">Anbieter <select class="in" id="mail-preset">{% for k, p in st.mail.presets.items() %}<option value="{{ k }}">{{ p.name }}</option>{% endfor %}<option value="">Anderer (IMAP-Server eintragen)</option></select></label>
+      <h2>{{ _("📬 E-Mail-Postfach") }}</h2>
+      <p>{{ _("Nautilus liest nur – es kann keine Mails löschen oder senden (außer Deinen eigenen Berichten an Dich). Statt Deines normalen Passworts brauchst Du ein <b>App-Passwort</b>.")|safe }}</p>
+      <label class="f">{{ _("Anbieter") }} <select class="in" id="mail-preset">{% for k, p in st.mail.presets.items() %}<option value="{{ k }}">{{ p.name }}</option>{% endfor %}<option value="">{{ _("Anderer (IMAP-Server eintragen)") }}</option></select></label>
       <p class="msg" id="mail-help"></p>
-      <label class="f" id="mail-host-l" hidden>IMAP-Server <input class="in" id="mail-host" placeholder="imap.beispiel.de"></label>
-      <label class="f">Mailadresse <input class="in" id="mail-user" type="email" autocomplete="off"></label>
-      <label class="f">App-Passwort <input class="in" id="mail-pass" type="password" autocomplete="off"></label>
-      <div class="wz-row"><button class="btn primary" type="button" id="mail-save">Testen & speichern</button></div>
+      <label class="f" id="mail-host-l" hidden>{{ _("IMAP-Server") }} <input class="in" id="mail-host" placeholder="{{ _("imap.beispiel.de") }}"></label>
+      <label class="f">{{ _("Mailadresse") }} <input class="in" id="mail-user" type="email" autocomplete="off"></label>
+      <label class="f">{{ _("App-Passwort") }} <input class="in" id="mail-pass" type="password" autocomplete="off"></label>
+      <div class="wz-row"><button class="btn primary" type="button" id="mail-save">{{ _("Testen & speichern") }}</button></div>
       <p class="msg" id="mail-msg"></p>
     </div>
 
     <div class="wz-card" id="s-pihole" data-needs="werbeblocker">
-      <h2>🛡️ Werbeblocker (Pi-hole) <span class="pill" id="ph-pill">…</span></h2>
-      <p>Pi-hole blockiert Werbung und Tracker für alle Geräte im Heimnetz. Falls noch nicht installiert, auf dem Pi:</p>
-      <div class="copy"><span>curl -sSL https://install.pi-hole.net | bash</span><button class="btn small" type="button" data-copy>Kopieren</button></div>
-      <p>Danach in der Pi-hole-Oberfläche unter <b>Einstellungen → Web interface / API</b> ein <b>App-Passwort</b> erzeugen und hier eintragen.
-        Ausführlich: <code>docs/Werbeblocker-Anleitung.md</code>.</p>
-      <label class="f">Adresse <input class="in" id="ph-url" value="{{ st.pihole.url }}"></label>
-      <label class="f">App-Passwort <input class="in" id="ph-pass" type="password" autocomplete="off"></label>
-      <div class="wz-row"><button class="btn primary" type="button" id="ph-save">Testen & speichern</button></div>
+      <h2>{{ _("🛡️ Werbeblocker (Pi-hole)") }} <span class="pill" id="ph-pill">…</span></h2>
+      <p>{{ _("Pi-hole blockiert Werbung und Tracker für alle Geräte im Heimnetz. Falls noch nicht installiert, auf dem Pi:") }}</p>
+      <div class="copy"><span>curl -sSL https://install.pi-hole.net | bash</span><button class="btn small" type="button" data-copy>{{ _("Kopieren") }}</button></div>
+      <p>{{ _("Danach in der Pi-hole-Oberfläche unter <b>Einstellungen → Web interface / API</b> ein <b>App-Passwort</b> erzeugen und hier eintragen. Ausführlich: <code>docs/Werbeblocker-Anleitung.md</code>.")|safe }}</p>
+      <label class="f">{{ _("Adresse") }} <input class="in" id="ph-url" value="{{ st.pihole.url }}"></label>
+      <label class="f">{{ _("App-Passwort") }} <input class="in" id="ph-pass" type="password" autocomplete="off"></label>
+      <div class="wz-row"><button class="btn primary" type="button" id="ph-save">{{ _("Testen & speichern") }}</button></div>
       <p class="msg" id="ph-msg"></p>
     </div>
 
     <div class="wz-card" id="s-shortcut" data-needs="akku">
-      <h2>📱 iPhone: Akkustand senden</h2>
-      <p>Damit Nautilus Deine Akkus kennt, schickt ein kleiner Kurzbefehl den Akkustand. Zuerst einen <b>Schlüssel</b> erzeugen
-        (er ersetzt im Kurzbefehl Dein Passwort und lässt sich jederzeit widerrufen):</p>
-      <div class="wz-row"><button class="btn primary" type="button" id="tok-new">Schlüssel erzeugen</button></div>
+      <h2>{{ _("📱 iPhone: Akkustand senden") }}</h2>
+      <p>{{ _("Damit Nautilus Deine Akkus kennt, schickt ein kleiner Kurzbefehl den Akkustand. Zuerst einen <b>Schlüssel</b> erzeugen (er ersetzt im Kurzbefehl Dein Passwort und lässt sich jederzeit widerrufen):")|safe }}</p>
+      <div class="wz-row"><button class="btn primary" type="button" id="tok-new">{{ _("Schlüssel erzeugen") }}</button></div>
       <div id="tok-box" hidden>
-        <p><b>Wird nur jetzt angezeigt</b> – gleich kopieren:</p>
-        <div class="copy"><span id="tok-val"></span><button class="btn small" type="button" data-copy>Kopieren</button></div>
+        <p>{{ _("<b>Wird nur jetzt angezeigt</b> – gleich kopieren:")|safe }}</p>
+        <div class="copy"><span id="tok-val"></span><button class="btn small" type="button" data-copy>{{ _("Kopieren") }}</button></div>
       </div>
-      <details class="sub"><summary>So baust Du den Kurzbefehl „Nautilus Akku“</summary>
+      <details class="sub"><summary>{{ _("So baust Du den Kurzbefehl „Nautilus Akku“") }}</summary>
         <ol>
-          <li>App <b>Kurzbefehle</b> → „+“ → Name: <b>Nautilus Akku</b>.</li>
-          <li>Aktion <b>„Batteriestatus abrufen“</b> hinzufügen.</li>
-          <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code id="sc-url"></code>, „Mehr anzeigen“ →
-            Methode <b>POST</b>, Header <code>Authorization</code> = <code>Bearer </code> + Dein Schlüssel,
-            Anfragetext <b>JSON</b> mit <code>device</code> (Text: z. B. <i>iPhone</i>), <code>battery</code> (Zahl: Variable <i>Batteriestatus</i>)
-            und <code>trigger</code> (Text: Variable <i>Kurzbefehleingabe</i> – damit Automationen mitteilen, warum sie melden, z. B. <i>auf Video</i>).</li>
-          <li>Einmal antippen – die Antwort ist „… % gespeichert“.</li>
-          <li>Tab <b>Automation</b> → „Tageszeit“ (z. B. alle 2 Stunden) → „Sofort ausführen“ → Kurzbefehl „Nautilus Akku“.</li>
+          <li>{{ _("App <b>Kurzbefehle</b> → „+“ → Name: <b>Nautilus Akku</b>.")|safe }}</li>
+          <li>{{ _("Aktion <b>„Batteriestatus abrufen“</b> hinzufügen.")|safe }}</li>
+          <li>{{ _("Aktion <b>„Inhalte von URL abrufen“</b>: URL <code id=\"sc-url\"></code>, „Mehr anzeigen“ → Methode <b>POST</b>, Header <code>Authorization</code> = <code>Bearer </code> + Dein Schlüssel, Anfragetext <b>JSON</b> mit <code>device</code> (Text: z. B. <i>iPhone</i>), <code>battery</code> (Zahl: Variable <i>Batteriestatus</i>) und <code>trigger</code> (Text: Variable <i>Kurzbefehleingabe</i> – damit Automationen mitteilen, warum sie melden, z. B. <i>auf Video</i>).")|safe }}</li>
+          <li>{{ _("Einmal antippen – die Antwort ist „… % gespeichert“.") }}</li>
+          <li>{{ _("Tab <b>Automation</b> → „Tageszeit“ (z. B. alle 2 Stunden) → „Sofort ausführen“ → Kurzbefehl „Nautilus Akku“.")|safe }}</li>
         </ol>
-        <p>Mehr (Auslöser wie „App geöffnet“, Stromsparmodus): <code>docs/Akku-Automationen.md</code>. Die großen Kurzbefehle
-          BIG GET / BIG POST sind in der <code>README.md</code> beschrieben.</p>
-        <p>🤖 Nicht sicher, wie das geht? Frag <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a> – gern mit Bildschirmfoto.</p>
+        <p>{{ _("Mehr (Auslöser wie „App geöffnet“, Stromsparmodus): <code>docs/Akku-Automationen.md</code>. Die großen Kurzbefehle BIG GET / BIG POST sind in der <code>README.md</code> beschrieben.")|safe }}</p>
+        <p>{{ _("🤖 Nicht sicher, wie das geht? Frag <a href=\"https://claude.ai\" target=\"_blank\" rel=\"noopener\">Claude</a> – gern mit Bildschirmfoto.")|safe }}</p>
       </details>
     </div>
   </section>
 
   {# ---------- 5. Fertig ---------- #}
   <section class="wz-page" data-page="4" hidden>
-    <span class="kicker">Schritt 5 von 5</span>
-    <h1>⚓ Fertig!</h1>
-    <p class="lead" id="done-text">Alles bereit. Ein Tipp: Öffne Nautilus auf dem iPhone in Safari und wähle „Zum Home-Bildschirm“ –
-      dann fühlt es sich an wie eine App.</p>
-    <div class="wz-card"><p>Alles lässt sich später ändern: Module im Menü unter <b>Module</b>, Einstellungen in der Datei
-      <code>.env</code> im Ordner von Nautilus, und diesen Assistenten erreichst Du jederzeit unter <code>/einrichtung</code>.</p></div>
+    <span class="kicker">{{ _("Schritt 5 von 5") }}</span>
+    <h1>{{ _("⚓ Fertig!") }}</h1>
+    <p class="lead" id="done-text">{{ _("Alles bereit. Ein Tipp: Öffne Nautilus auf dem iPhone in Safari und wähle „Zum Home-Bildschirm“ – dann fühlt es sich an wie eine App.") }}</p>
+    <div class="wz-card"><p>{{ _("Alles lässt sich später ändern: Module im Menü unter <b>Module</b>, Einstellungen in der Datei <code>.env</code> im Ordner von Nautilus, und diesen Assistenten erreichst Du jederzeit unter <code>/einrichtung</code>.")|safe }}</p></div>
     <p class="msg" id="done-msg"></p>
   </section>
 
   <div class="wz-nav">
-    <button class="btn" type="button" id="wz-back">Zurück</button>
-    <a class="btn ghost" href="/?skip=1" id="wz-skip">Später</a>
-    <button class="btn primary" type="button" id="wz-next">Weiter</button>
+    <button class="btn" type="button" id="wz-back">{{ _("Zurück") }}</button>
+    <a class="btn ghost" href="/?skip=1" id="wz-skip">{{ _("Später") }}</a>
+    <button class="btn primary" type="button" id="wz-next">{{ _("Weiter") }}</button>
   </div>
 </div>
 {% endblock %}

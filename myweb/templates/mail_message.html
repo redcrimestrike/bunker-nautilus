@@ -24,17 +24,17 @@
 {% block content %}
     <a class="back" href="/mail?account={{ account }}">{{ icon("back", 16) }} Posteingang</a>
     {% if error %}
-    <h1>Mail</h1>
+    <h1>{{ _("Mail") }}</h1>
     <p class="notice error">{{ error }}</p>
     {% else %}
     <h1>{{ message.subject }}</h1>
     <article class="card">
       <div class="head">
         <dl class="meta">
-          <dt>Von</dt><dd>{{ message.from_name }}{% if message.from_name %} &lt;{{ message.from_address }}&gt;{% else %}{{ message.from_address }}{% endif %}</dd>
-          {% if message.to %}<dt>An</dt><dd>{{ message.to }}</dd>{% endif %}
-          {% if message.date %}<dt>Datum</dt><dd>{{ message.date|readable_time }}</dd>{% endif %}
-          <dt>Postfach</dt><dd>{{ message.account }} · <span class="muted" id="state">{{ "gelesen" if message.seen else "ungelesen" }}</span></dd>
+          <dt>{{ _("Von") }}</dt><dd>{{ message.from_name }}{% if message.from_name %} &lt;{{ message.from_address }}&gt;{% else %}{{ message.from_address }}{% endif %}</dd>
+          {% if message.to %}<dt>{{ _("An") }}</dt><dd>{{ message.to }}</dd>{% endif %}
+          {% if message.date %}<dt>{{ _("Datum") }}</dt><dd>{{ message.date|readable_time }}</dd>{% endif %}
+          <dt>{{ _("Postfach") }}</dt><dd>{{ message.account }} · <span class="muted" id="state">{{ "gelesen" if message.seen else "ungelesen" }}</span></dd>
         </dl>
         <div class="actions">
           {% if message.can_reply %}
@@ -48,9 +48,9 @@
       <div class="body">{{ message.body|urlize(70, true, target="_blank") if message.body else "(Diese Mail enthält keinen Text.)" }}</div>
       {% if message.attachments or message.truncated %}
       <div class="attachments">
-        {% if message.truncated %}<p class="notice">Die Mail ist sehr groß – es wurde nur der Anfang geladen.</p>{% endif %}
+        {% if message.truncated %}<p class="notice">{{ _("Die Mail ist sehr groß – es wurde nur der Anfang geladen.") }}</p>{% endif %}
         {% if message.attachments %}
-        <strong>Anhänge</strong> <span class="notice">(öffnen in der Mail-App)</span>
+        <strong>{{ _("Anhänge") }}</strong> <span class="notice">{{ _("(öffnen in der Mail-App)") }}</span>
         <ul>{% for a in message.attachments %}<li>{{ a.name }} <span class="notice">({{ (a.size / 1024)|round|int }} KB)</span></li>{% endfor %}</ul>
         {% endif %}
       </div>
@@ -61,9 +61,9 @@
     <form class="card" id="reply" autocomplete="off">
       <h2>{{ icon("reply", 17) }} Antwort an {{ message.from_name or message.reply_to }}</h2>
       <p class="notice" style="margin:0">An {{ message.reply_to }} · gesendet von {{ message.sender }}</p>
-      <textarea class="input" name="text" placeholder="Deine Antwort …" required></textarea>
+      <textarea class="input" name="text" placeholder="{{ _("Deine Antwort …") }}" required></textarea>
       <div class="reply-foot">
-        <label class="check"><input type="checkbox" name="quote" checked> Ursprüngliche Mail zitieren</label>
+        <label class="check"><input type="checkbox" name="quote" checked> {{ _("Ursprüngliche Mail zitieren") }}</label>
         <span class="sent" id="sent">{{ icon("check", 16) }} Gesendet</span>
         <button class="btn primary" type="submit">{{ icon("send", 15) }} Senden</button>
       </div>

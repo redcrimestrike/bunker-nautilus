@@ -28,8 +28,8 @@
         <div class="fv-meta">{{ f.human }} · {{ f.created_at[8:10] }}.{{ f.created_at[5:7] }}.{{ f.created_at[0:4] }} {{ f.created_at[11:16] }}{% if f.device %} · {{ f.device }}{% endif %}</div>
       </div>
       <div class="fv-actions">
-        {% if kind in ("image", "video", "audio", "pdf") %}<a class="btn small" href="/files/{{ f.id }}" target="_blank" rel="noopener">Vollbild</a>{% endif %}
-        <a class="btn small primary" href="/files/{{ f.id }}?download=true">Herunterladen</a>
+        {% if kind in ("image", "video", "audio", "pdf") %}<a class="btn small" href="/files/{{ f.id }}" target="_blank" rel="noopener">{{ _("Vollbild") }}</a>{% endif %}
+        <a class="btn small primary" href="/files/{{ f.id }}?download=true">{{ _("Herunterladen") }}</a>
       </div>
     </div>
     <div class="fv-stage">
@@ -46,7 +46,7 @@
 
 … (gekürzt – die ganze Datei gibt es über „Herunterladen“){% endif %}</pre>
       {% else %}
-      <div class="fv-none"><span class="big">{{ f.icon }}</span>Diese Art Datei kann der Browser nicht direkt anzeigen.<br>Über „Herunterladen“ öffnet sie die passende App.</div>
+      <div class="fv-none"><span class="big">{{ f.icon }}</span>{{ _("Diese Art Datei kann der Browser nicht direkt anzeigen.") }}<br>{{ _("Über „Herunterladen“ öffnet sie die passende App.") }}</div>
       {% endif %}
     </div>
     <div class="fv-nav">

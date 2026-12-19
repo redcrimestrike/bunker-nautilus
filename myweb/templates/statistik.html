@@ -18,7 +18,7 @@
   {%- endfor %}
   {%- if ref is not none %}<line x1="0" x2="{{ n * 10 }}" y1="{{ 60 - (ref - lo) / ((top - lo) or 1) * 56 }}" y2="{{ 60 - (ref - lo) / ((top - lo) or 1) * 56 }}" stroke="var(--good)" stroke-width=".6" stroke-dasharray="2 1.5" vector-effect="non-scaling-stroke"/>{% endif %}
 </svg>
-<div class="axis"><span>{{ series[0].label }}</span><span>{{ series[(n / 2)|int].label }}</span><span>heute</span></div>
+<div class="axis"><span>{{ series[0].label }}</span><span>{{ series[(n / 2)|int].label }}</span><span>{{ _("heute") }}</span></div>
 {%- endmacro %}
 
 {% block style %}
@@ -61,22 +61,22 @@
 {% block content %}
 <div class="stat-page">
   <a class="back" href="/">{{ icon("back", 16) }} Dashboard</a>
-  <h1>📊 Statistik</h1>
-  <p class="lead">Rückblick über die letzten 30 Tage (Internet 14 Tage). Balken antippen zeigt den Wert; Wochenenden etwas heller.</p>
+  <h1>{{ _("📊 Statistik") }}</h1>
+  <p class="lead">{{ _("Rückblick über die letzten 30 Tage (Internet 14 Tage). Balken antippen zeigt den Wert; Wochenenden etwas heller.") }}</p>
   <div class="sgrid">
 
     {# ---------- Geld ---------- #}
     <section class="card wide">
-      <h2>💶 Haushaltsbuch</h2>
+      <h2>{{ _("💶 Haushaltsbuch") }}</h2>
       <div class="kpis">
-        <div class="kpi"><b>{{ money.euro((money.total * 100)|round|int) }}</b><span>ausgegeben (30 Tage)</span></div>
-        <div class="kpi"><b>{{ money.euro((money.total * 100 / 30)|round|int) }}</b><span>pro Tag im Schnitt</span></div>
+        <div class="kpi"><b>{{ money.euro((money.total * 100)|round|int) }}</b><span>{{ _("ausgegeben (30 Tage)") }}</span></div>
+        <div class="kpi"><b>{{ money.euro((money.total * 100 / 30)|round|int) }}</b><span>{{ _("pro Tag im Schnitt") }}</span></div>
         {% set m = money.months[-1] %}<div class="kpi"><b>{{ money.euro((m.value * 100)|round|int) }}</b><span>{{ m.full }}</span></div>
       </div>
       {{ bars(money.daily, "var(--accent)", " €", 2) }}
       <div class="sgrid" style="margin-top:6px">
         <div>
-          <div class="sub">Letzte 6 Monate</div>
+          <div class="sub">{{ _("Letzte 6 Monate") }}</div>
           {% set mtop = (money.months|map(attribute="value")|max) or 1 %}
           <div class="months">{% for mo in money.months %}<div><b>{{ "%.0f"|format(mo.value) }} €</b><i style="height:{{ (mo.value / mtop * 80)|round }}%" title="{{ mo.full }}"></i>{{ mo.label }}</div>{% endfor %}</div>
         </div>
@@ -84,74 +84,74 @@
           <div class="sub">{{ money.month_label }} nach Kategorie</div>
           {% if money.categories %}
           <ul class="cats">{% for c in money.categories[:7] %}<li><span>{{ c.icon }}</span><span>{{ c.name }}</span><span class="bar"><i style="width:{{ c.percent }}%"></i></span><span class="num">{{ money.euro(c.cents) }}</span></li>{% endfor %}</ul>
-          {% else %}<div class="empty">Diesen Monat noch keine Ausgaben.</div>{% endif %}
+          {% else %}<div class="empty">{{ _("Diesen Monat noch keine Ausgaben.") }}</div>{% endif %}
         </div>
       </div>
     </section>
 
     {# ---------- Gewohnheiten ---------- #}
     <section class="card wide">
-      <h2>🎯 Gewohnheiten</h2>
+      <h2>{{ _("🎯 Gewohnheiten") }}</h2>
       {% if habits.habits %}
-      <div class="sub" style="margin-top:6px">Letzte 14 Tage</div>
+      <div class="sub" style="margin-top:6px">{{ _("Letzte 14 Tage") }}</div>
       {% for h in habits.habits %}
       <div class="hab"><span class="hab-name">{{ h.emoji }} {{ h.name }}</span>
         <span class="cells">{% for c in h.cells %}<i class="{{ 'on' if c }}"></i>{% endfor %}</span>
         <span class="hab-pct">{{ h.percent }} %{% if h.streak > 1 %} · 🔥{{ h.streak }}{% endif %}</span></div>
       {% endfor %}
-      <div class="sub">Erledigt pro Tag (30 Tage)</div>
+      <div class="sub">{{ _("Erledigt pro Tag (30 Tage)") }}</div>
       {{ bars(habits.daily, "var(--good)", "", 0, none, 0, habits.count or 1) }}
-      {% else %}<div class="empty">Noch keine Gewohnheiten angelegt.</div>{% endif %}
+      {% else %}<div class="empty">{{ _("Noch keine Gewohnheiten angelegt.") }}</div>{% endif %}
     </section>
 
     {# ---------- Akku ---------- #}
     <section class="card wide">
-      <h2>🔋 Akku</h2>
+      <h2>{{ _("🔋 Akku") }}</h2>
       <div class="devs">
       {% for d in battery %}
       <div class="dev">
         <div class="kpis">
           <div class="kpi"><b>{{ d.device }}</b><span>{{ d.reports }} Meldungen</span></div>
-          <div class="kpi"><b>{{ d.avg_low if d.avg_low is not none else "–" }} %</b><span>Ø tiefster Stand am Tag</span></div>
-          <div class="kpi"><b>{{ d.min if d.min is not none else "–" }} %</b><span>tiefster Stand</span></div>
-          <div class="kpi"><b>{{ d.charges }}×</b><span>geladen</span></div>
+          <div class="kpi"><b>{{ d.avg_low if d.avg_low is not none else "–" }} %</b><span>{{ _("Ø tiefster Stand am Tag") }}</span></div>
+          <div class="kpi"><b>{{ d.min if d.min is not none else "–" }} %</b><span>{{ _("tiefster Stand") }}</span></div>
+          <div class="kpi"><b>{{ d.charges }}×</b><span>{{ _("geladen") }}</span></div>
         </div>
         {{ bars(d.low, "var(--series-2, var(--accent))", " %", 0, 20, 0, 100) }}
       </div>
-      {% else %}<div class="empty">Noch keine Akku-Meldungen.</div>{% endfor %}
+      {% else %}<div class="empty">{{ _("Noch keine Akku-Meldungen.") }}</div>{% endfor %}
       </div>
     </section>
 
     {# ---------- Pi-Temperatur ---------- #}
     <section class="card">
-      <h2>🌡️ Pi-Temperatur</h2>
+      <h2>{{ _("🌡️ Pi-Temperatur") }}</h2>
       <div class="kpis">
-        <div class="kpi"><b>{{ temp.mean|num if temp.mean is not none else "–" }} °C</b><span>Durchschnitt</span></div>
-        <div class="kpi"><b>{{ temp.max|num if temp.max is not none else "–" }} °C</b><span>Höchstwert</span></div>
+        <div class="kpi"><b>{{ temp.mean|num if temp.mean is not none else "–" }} °C</b><span>{{ _("Durchschnitt") }}</span></div>
+        <div class="kpi"><b>{{ temp.max|num if temp.max is not none else "–" }} °C</b><span>{{ _("Höchstwert") }}</span></div>
       </div>
       {{ bars(temp.avg, "var(--gold)", " °C", 1, none, 35, 70) }}
     </section>
 
     {# ---------- Internet ---------- #}
     <section class="card">
-      <h2>📶 Internet</h2>
+      <h2>{{ _("📶 Internet") }}</h2>
       <div class="kpis">
-        <div class="kpi"><b>{{ net.uptime|num(2) if net.uptime is not none else "–" }} %</b><span>erreichbar (14 Tage)</span></div>
+        <div class="kpi"><b>{{ net.uptime|num(2) if net.uptime is not none else "–" }} %</b><span>{{ _("erreichbar (14 Tage)") }}</span></div>
       </div>
-      <div class="sub" style="margin-top:0">Antwortzeit je Tag</div>
+      <div class="sub" style="margin-top:0">{{ _("Antwortzeit je Tag") }}</div>
       {{ bars(net.ms, "var(--accent)", " ms") }}
     </section>
 
     {# ---------- Werbeblocker ---------- #}
     {% if pihole_on %}
     <section class="card wide">
-      <h2>🛡️ Werbeblocker</h2>
+      <h2>{{ _("🛡️ Werbeblocker") }}</h2>
       {% if adblock.has %}
       <div class="kpis">
-        <div class="kpi"><b>{{ "{:,}".format(adblock.total).replace(",", ".") }}</b><span>geblockt (30 Tage)</span></div>
+        <div class="kpi"><b>{{ "{:,}".format(adblock.total).replace(",", ".") }}</b><span>{{ _("geblockt (30 Tage)") }}</span></div>
       </div>
       {{ bars(adblock.blocked, "var(--bad, #e5484d)", " geblockt") }}
-      {% else %}<div class="empty">Die Statistik sammelt sich ab heute – morgen gibt es den ersten Balken.</div>{% endif %}
+      {% else %}<div class="empty">{{ _("Die Statistik sammelt sich ab heute – morgen gibt es den ersten Balken.") }}</div>{% endif %}
     </section>
     {% endif %}
   </div>

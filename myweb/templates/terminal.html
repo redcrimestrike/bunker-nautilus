@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#050c18">
-  <title>Nautilus-Terminal · Bunker: Nautilus</title>
+  <title>{{ _("Nautilus-Terminal · Bunker: Nautilus") }}</title>
   <link rel="icon" type="image/svg+xml" href="{{ asset('logo.svg') }}">
   <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset('xterm/xterm.css') }}">
@@ -212,40 +212,40 @@
 </head>
 <body data-state="verbinde">
   <header class="bar">
-    <a class="iconbtn" href="/" title="Zurück zum Dashboard" aria-label="Zurück zum Dashboard">{{ icon("back", 19) }}</a>
+    <a class="iconbtn" href="/" title="{{ _("Zurück zum Dashboard") }}" aria-label="{{ _("Zurück zum Dashboard") }}">{{ icon("back", 19) }}</a>
     <div class="title">
       <img class="logo" src="{{ asset('logo.svg') }}" alt="" width="28" height="28">
       <div class="title-text">
-        <strong><span class="dot" aria-hidden="true"></span> <span class="t-pre">Nautilus-</span>Terminal</strong>
+        <strong><span class="dot" aria-hidden="true"></span> <span class="t-pre">{{ _("Nautilus-") }}</span>{{ _("Terminal") }}</strong>
         <span class="host" id="status-text">{{ host }}</span>
       </div>
     </div>
-    <button class="iconbtn" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu" title="Schnellbefehle">{{ icon("bolt", 18) }}<span class="label">Befehle</span></button>
-    <button class="iconbtn" type="button" id="copy" title="Kopieren – markierten Text oder die ganze Ausgabe (Strg+C kopiert Markiertes)">{{ icon("copy", 18) }}<span class="label">Kopieren</span></button>
-    <button class="iconbtn" type="button" id="edit-btn" title="Datei bearbeiten – mit normalem Textfeld (ideal am Handy)">{{ icon("edit", 18) }}<span class="label">Datei</span></button>
-    <button class="iconbtn" type="button" id="paste" title="Text einfügen – z. B. einen Befehl vom iPhone">{{ icon("clipboard", 18) }}<span class="label">Einfügen</span></button>
-    <button class="iconbtn" type="button" id="restart" title="Laufende Shell beenden und neu starten">{{ icon("refresh", 18) }}<span class="label">Neu</span></button>
+    <button class="iconbtn" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu" title="{{ _("Schnellbefehle") }}">{{ icon("bolt", 18) }}<span class="label">{{ _("Befehle") }}</span></button>
+    <button class="iconbtn" type="button" id="copy" title="{{ _("Kopieren – markierten Text oder die ganze Ausgabe (Strg+C kopiert Markiertes)") }}">{{ icon("copy", 18) }}<span class="label">{{ _("Kopieren") }}</span></button>
+    <button class="iconbtn" type="button" id="edit-btn" title="{{ _("Datei bearbeiten – mit normalem Textfeld (ideal am Handy)") }}">{{ icon("edit", 18) }}<span class="label">{{ _("Datei") }}</span></button>
+    <button class="iconbtn" type="button" id="paste" title="{{ _("Text einfügen – z. B. einen Befehl vom iPhone") }}">{{ icon("clipboard", 18) }}<span class="label">{{ _("Einfügen") }}</span></button>
+    <button class="iconbtn" type="button" id="restart" title="{{ _("Laufende Shell beenden und neu starten") }}">{{ icon("refresh", 18) }}<span class="label">{{ _("Neu") }}</span></button>
   </header>
 
   <div class="scrim" id="scrim"></div>
-  <div class="menu" id="menu" role="menu" aria-label="Schnellbefehle">
-    <h3>Darstellung</h3>
+  <div class="menu" id="menu" role="menu" aria-label="{{ _("Schnellbefehle") }}">
+    <h3>{{ _("Darstellung") }}</h3>
     <div class="look" id="look">
-      <button type="button" data-look="tiefsee">Tiefsee</button>
-      <button type="button" data-look="klassisch">Klassisch</button>
-      <button type="button" data-look="sonar">Sonar</button>
+      <button type="button" data-look="tiefsee">{{ _("Tiefsee") }}</button>
+      <button type="button" data-look="klassisch">{{ _("Klassisch") }}</button>
+      <button type="button" data-look="sonar">{{ _("Sonar") }}</button>
     </div>
     <div class="look">
-      <button type="button" class="fs" data-fs="-1" aria-label="Schrift kleiner">A−</button>
-      <output id="fs-out">14 px</output>
-      <button type="button" class="fs" data-fs="1" aria-label="Schrift größer">A+</button>
-      <button type="button" class="fs" data-fs="0" title="Standardgröße">Standard</button>
+      <button type="button" class="fs" data-fs="-1" aria-label="{{ _("Schrift kleiner") }}">A−</button>
+      <output id="fs-out">{{ _("14 px") }}</output>
+      <button type="button" class="fs" data-fs="1" aria-label="{{ _("Schrift größer") }}">A+</button>
+      <button type="button" class="fs" data-fs="0" title="{{ _("Standardgröße") }}">{{ _("Standard") }}</button>
     </div>
-    <h3>Anzeigen</h3>
+    <h3>{{ _("Anzeigen") }}</h3>
     {% for key, c in commands.items() if not c[2] %}
     <button type="button" role="menuitem" data-key="{{ key }}"><span>{{ c[0] }}</span><span class="cmd">{{ c[1] }}</span></button>
     {% endfor %}
-    <h3>Aktionen</h3>
+    <h3>{{ _("Aktionen") }}</h3>
     {% for key, c in commands.items() if c[2] %}
     <button type="button" role="menuitem" class="danger" data-key="{{ key }}" data-confirm="{{ c[2] }}"><span>{{ c[0] }}</span><span class="cmd">{{ c[1] }}</span></button>
     {% endfor %}
@@ -258,24 +258,24 @@
       <div class="nano-hint" aria-hidden="true">nano · Wischen bewegt den Cursor</div>
       <div class="offline">
         <div class="offline-card">
-          <p>Verbindung getrennt</p>
+          <p>{{ _("Verbindung getrennt") }}</p>
           <button class="btn primary" type="button" id="reconnect">{{ icon("refresh", 16) }} Neu verbinden</button>
         </div>
       </div>
     </div>
   </main>
 
-  <nav class="keys" aria-label="Sondertasten">
+  <nav class="keys" aria-label="{{ _("Sondertasten") }}">
     <div class="keyrow main">
-      <button type="button" data-seq="\x1b">Esc</button>
-      <button type="button" data-seq="\t">Tab</button>
-      <button type="button" class="mod" data-mod="ctrl" aria-pressed="false" title="Strg: einmal antippen, dann eine Taste">Strg</button>
-      <button type="button" class="mod" data-mod="alt" aria-pressed="false" title="Alt: einmal antippen, dann eine Taste">Alt</button>
-      <button type="button" data-arrow="D" aria-label="Links">←</button>
-      <button type="button" data-arrow="A" aria-label="Hoch">↑</button>
-      <button type="button" data-arrow="B" aria-label="Runter">↓</button>
-      <button type="button" data-arrow="C" aria-label="Rechts">→</button>
-      <button type="button" data-seq="\r" aria-label="Eingabe">⏎</button>
+      <button type="button" data-seq="\x1b">{{ _("Esc") }}</button>
+      <button type="button" data-seq="\t">{{ _("Tab") }}</button>
+      <button type="button" class="mod" data-mod="ctrl" aria-pressed="false" title="{{ _("Strg: einmal antippen, dann eine Taste") }}">{{ _("Strg") }}</button>
+      <button type="button" class="mod" data-mod="alt" aria-pressed="false" title="{{ _("Alt: einmal antippen, dann eine Taste") }}">{{ _("Alt") }}</button>
+      <button type="button" data-arrow="D" aria-label="{{ _("Links") }}">←</button>
+      <button type="button" data-arrow="A" aria-label="{{ _("Hoch") }}">↑</button>
+      <button type="button" data-arrow="B" aria-label="{{ _("Runter") }}">↓</button>
+      <button type="button" data-arrow="C" aria-label="{{ _("Rechts") }}">→</button>
+      <button type="button" data-seq="\r" aria-label="{{ _("Eingabe") }}">⏎</button>
     </div>
     <div class="keyrow scroll sym">
       <button type="button" class="mod" data-seq="\x03">^C</button>
@@ -284,79 +284,79 @@
       <button type="button" data-seq="~">~</button>
       <button type="button" data-seq="-">-</button>
       <button type="button" data-seq="_">_</button>
-      <button type="button" data-seq="&gt;">&gt;</button>
-      <button type="button" data-seq="&amp;">&amp;</button>
+      <button type="button" data-seq="&gt;">{{ _("&gt;") }}</button>
+      <button type="button" data-seq="&amp;">{{ _("&amp;") }}</button>
       <button type="button" data-seq="$">$</button>
       <button type="button" data-seq="*">*</button>
       <span class="sep"></span>
-      <button type="button" data-seq="\x1b[H">Pos1</button>
-      <button type="button" data-seq="\x1b[F">Ende</button>
-      <button type="button" data-seq="\x1b[5~">Bild↑</button>
-      <button type="button" data-seq="\x1b[6~">Bild↓</button>
+      <button type="button" data-seq="\x1b[H">{{ _("Pos1") }}</button>
+      <button type="button" data-seq="\x1b[F">{{ _("Ende") }}</button>
+      <button type="button" data-seq="\x1b[5~">{{ _("Bild↑") }}</button>
+      <button type="button" data-seq="\x1b[6~">{{ _("Bild↓") }}</button>
       <button type="button" class="mod" data-seq="\x04">^D</button>
       <button type="button" data-seq="q">q</button>
       <span class="sep"></span>
-      <button type="button" class="act" id="paste-key">Einfügen</button>
-      <button type="button" class="act" data-open-editor>📝 Datei</button>
+      <button type="button" class="act" id="paste-key">{{ _("Einfügen") }}</button>
+      <button type="button" class="act" data-open-editor>{{ _("📝 Datei") }}</button>
     </div>
     <div class="keyrow scroll nano">
-      <button type="button" class="act save" data-nano="save">💾 Speichern</button>
-      <button type="button" class="act" data-nano="exit">✕ Beenden</button>
-      <button type="button" class="act" data-nano="yes">Ja</button>
-      <button type="button" class="act" data-nano="no">Nein</button>
-      <button type="button" class="act" data-seq="\x03">Abbrechen</button>
+      <button type="button" class="act save" data-nano="save">{{ _("💾 Speichern") }}</button>
+      <button type="button" class="act" data-nano="exit">{{ _("✕ Beenden") }}</button>
+      <button type="button" class="act" data-nano="yes">{{ _("Ja") }}</button>
+      <button type="button" class="act" data-nano="no">{{ _("Nein") }}</button>
+      <button type="button" class="act" data-seq="\x03">{{ _("Abbrechen") }}</button>
       <span class="sep"></span>
-      <button type="button" class="act" data-seq="\x17">🔍 Suchen</button>
-      <button type="button" class="act" data-seq="\x0b">✂ Zeile</button>
-      <button type="button" class="act" data-seq="\x15">📋 Zeile einfügen</button>
-      <button type="button" class="act" data-seq="\x1b[H">Zeilenanfang</button>
-      <button type="button" class="act" data-seq="\x1b[F">Zeilenende</button>
+      <button type="button" class="act" data-seq="\x17">{{ _("🔍 Suchen") }}</button>
+      <button type="button" class="act" data-seq="\x0b">{{ _("✂ Zeile") }}</button>
+      <button type="button" class="act" data-seq="\x15">{{ _("📋 Zeile einfügen") }}</button>
+      <button type="button" class="act" data-seq="\x1b[H">{{ _("Zeilenanfang") }}</button>
+      <button type="button" class="act" data-seq="\x1b[F">{{ _("Zeilenende") }}</button>
     </div>
   </nav>
 
-  <div class="textview" id="textview" role="dialog" aria-label="Terminal-Ausgabe als Text">
+  <div class="textview" id="textview" role="dialog" aria-label="{{ _("Terminal-Ausgabe als Text") }}">
     <div class="bar">
-      <div class="title"><div class="title-text"><strong>Ausgabe als Text</strong><span class="host">markieren oder alles kopieren</span></div></div>
-      <button class="btn primary" type="button" id="copy-all">{{ icon("copy", 15) }} <span id="copy-all-label">Alles kopieren</span></button>
-      <button class="iconbtn" type="button" id="textview-close" aria-label="Schließen" title="Schließen">✕</button>
+      <div class="title"><div class="title-text"><strong>{{ _("Ausgabe als Text") }}</strong><span class="host">{{ _("markieren oder alles kopieren") }}</span></div></div>
+      <button class="btn primary" type="button" id="copy-all">{{ icon("copy", 15) }} <span id="copy-all-label">{{ _("Alles kopieren") }}</span></button>
+      <button class="iconbtn" type="button" id="textview-close" aria-label="{{ _("Schließen") }}" title="{{ _("Schließen") }}">✕</button>
     </div>
     <textarea id="textview-text" readonly spellcheck="false" wrap="off"></textarea>
   </div>
-  <div class="textview" id="pasteview" role="dialog" aria-label="Text einfügen">
+  <div class="textview" id="pasteview" role="dialog" aria-label="{{ _("Text einfügen") }}">
     <div class="bar">
-      <div class="title"><div class="title-text"><strong>Einfügen</strong><span class="host">ins Feld tippen → gedrückt halten → „Einsetzen“</span></div></div>
-      <button class="iconbtn" type="button" id="paste-close" aria-label="Schließen" title="Schließen">✕</button>
+      <div class="title"><div class="title-text"><strong>{{ _("Einfügen") }}</strong><span class="host">{{ _("ins Feld tippen → gedrückt halten → „Einsetzen“") }}</span></div></div>
+      <button class="iconbtn" type="button" id="paste-close" aria-label="{{ _("Schließen") }}" title="{{ _("Schließen") }}">✕</button>
     </div>
     <textarea id="paste-text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
-              placeholder="Befehl hier einsetzen, z. B. sudo systemctl restart myweb"></textarea>
+              placeholder="{{ _("Befehl hier einsetzen, z. B. sudo systemctl restart myweb") }}"></textarea>
     <div class="paste-actions">
       <button class="btn" type="button" id="paste-send">{{ icon("send", 15) }} Einfügen</button>
       <button class="btn primary" type="button" id="paste-run">{{ icon("terminal", 15) }} Einfügen &amp; ausführen</button>
     </div>
   </div>
-  <div class="textview" id="editview" role="dialog" aria-label="Datei bearbeiten">
+  <div class="textview" id="editview" role="dialog" aria-label="{{ _("Datei bearbeiten") }}">
     <div class="bar">
-      <div class="title"><div class="title-text"><strong>Datei bearbeiten</strong><span class="host">normales Textfeld – Einsetzen, Markieren, Lupe wie gewohnt</span></div></div>
-      <button class="iconbtn" type="button" id="edit-close" aria-label="Schließen" title="Schließen">✕</button>
+      <div class="title"><div class="title-text"><strong>{{ _("Datei bearbeiten") }}</strong><span class="host">{{ _("normales Textfeld – Einsetzen, Markieren, Lupe wie gewohnt") }}</span></div></div>
+      <button class="iconbtn" type="button" id="edit-close" aria-label="{{ _("Schließen") }}" title="{{ _("Schließen") }}">✕</button>
     </div>
     <form class="edit-open" id="edit-form">
       <input id="edit-path" type="text" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"
-             placeholder="{{ suggest[0][1] }}" aria-label="Dateipfad">
-      <button class="btn" type="submit">Öffnen</button>
+             placeholder="{{ suggest[0][1] }}" aria-label="{{ _("Dateipfad") }}">
+      <button class="btn" type="submit">{{ _("Öffnen") }}</button>
     </form>
     <div class="chips">
       {% for label, path in suggest %}<button type="button" data-path="{{ path }}">{{ label }}<small>{{ path }}</small></button>{% endfor %}
     </div>
     <textarea id="edit-text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" disabled
-              placeholder="Erst oben eine Datei öffnen …"></textarea>
+              placeholder="{{ _("Erst oben eine Datei öffnen …") }}"></textarea>
     <div class="edit-foot">
-      <span class="state" id="edit-state">Noch keine Datei geöffnet</span>
-      <button class="btn" type="button" id="edit-wrap" aria-pressed="true">Umbruch</button>
+      <span class="state" id="edit-state">{{ _("Noch keine Datei geöffnet") }}</span>
+      <button class="btn" type="button" id="edit-wrap" aria-pressed="true">{{ _("Umbruch") }}</button>
       <button class="btn" type="button" id="edit-restart" hidden>{{ icon("refresh", 15) }} Nautilus neu starten</button>
       <button class="btn primary" type="button" id="edit-save" disabled>{{ icon("check", 15) }} Speichern</button>
     </div>
   </div>
-  <div class="toast" id="toast">Kopiert ✓</div>
+  <div class="toast" id="toast">{{ _("Kopiert ✓") }}</div>
 
   <script src="{{ asset('xterm/xterm.js') }}"></script>
   <script src="{{ asset('xterm/addon-fit.js') }}"></script>

@@ -28,9 +28,8 @@
 {% block content %}
 <div class="mod-page">
   <a class="back" href="/">{{ icon("back", 16) }} Dashboard</a>
-  <h1>🧩 Module</h1>
-  <p class="lead">Schalte ein, was Du brauchst, und aus, was Du nicht brauchst. Ausgeschaltete Module verschwinden aus
-    Dashboard, Menü, Kurzbefehlen und Berichten und arbeiten nicht mehr im Hintergrund – ihre Daten bleiben aber erhalten.</p>
+  <h1>{{ _("🧩 Module") }}</h1>
+  <p class="lead">{{ _("Schalte ein, was Du brauchst, und aus, was Du nicht brauchst. Ausgeschaltete Module verschwinden aus Dashboard, Menü, Kurzbefehlen und Berichten und arbeiten nicht mehr im Hintergrund – ihre Daten bleiben aber erhalten.") }}</p>
 
   <div class="mod-list">
     {% for m in mods %}
@@ -40,7 +39,7 @@
         <h2>{{ m.name }}</h2>
         <p>{{ m.text }}</p>
         <div class="state">{% if m.on %}eingeschaltet{% elif m.removed %}entfernt – Daten gelöscht{% else %}ausgeschaltet – Daten bleiben erhalten{% endif %}</div>
-        {% if m.has_data and not m.removed %}<button class="remove" type="button" data-remove="{{ m.key }}" data-name="{{ m.name }}">Entfernen und Daten löschen …</button>{% endif %}
+        {% if m.has_data and not m.removed %}<button class="remove" type="button" data-remove="{{ m.key }}" data-name="{{ m.name }}">{{ _("Entfernen und Daten löschen …") }}</button>{% endif %}
       </div>
       <label class="switch" title="{{ m.name }} ein- oder ausschalten">
         <input type="checkbox" data-switch="{{ m.key }}"{% if m.on %} checked{% endif %} aria-label="{{ m.name }}">
@@ -49,9 +48,7 @@
     </div>
     {% endfor %}
   </div>
-  <p class="mod-note">Immer an bleiben: Dashboard, Pi-Status, Temperatur und System – ohne sie läuft Bunker: Nautilus nicht.<br>
-    „Entfernen“ löscht die gespeicherten Daten des Moduls endgültig. Die Programmdateien bleiben liegen, damit Updates weiter
-    funktionieren; einschalten kannst Du das Modul jederzeit wieder (dann startet es leer).</p>
+  <p class="mod-note">{{ _("Immer an bleiben: Dashboard, Pi-Status, Temperatur und System – ohne sie läuft Bunker: Nautilus nicht.<br> „Entfernen“ löscht die gespeicherten Daten des Moduls endgültig. Die Programmdateien bleiben liegen, damit Updates weiter funktionieren; einschalten kannst Du das Modul jederzeit wieder (dann startet es leer).")|safe }}</p>
 </div>
 {% endblock %}
 {% block script %}

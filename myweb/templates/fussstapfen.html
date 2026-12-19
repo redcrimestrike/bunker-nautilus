@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% include "_prefs_head.html" %}
   <meta name="theme-color" content="#02060f">
-  <title>Fußstapfen · Bunker: Nautilus</title>
+  <title>{{ _("Fußstapfen · Bunker: Nautilus") }}</title>
   <link rel="icon" type="image/svg+xml" href="{{ asset('logo.svg') }}">
   <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -90,59 +90,49 @@
   </style>
 </head>
 <body>
-  <div id="globe" aria-label="Weltkugel mit Deinen Fußstapfen"></div>
+  <div id="globe" aria-label="{{ _("Weltkugel mit Deinen Fußstapfen") }}"></div>
   <div class="fs-top">
-    <a class="fs-back" href="/#geraete">← Dashboard</a>
-    <button class="fs-back fs-mapbtn" type="button" id="fs-map" title="Echte Satellitenkarte ein/aus">🗺️ Karte</button>
-    <div class="fs-title"><b>🌍 Fußstapfen</b>
+    <a class="fs-back" href="/#geraete">{{ _("← Dashboard") }}</a>
+    <button class="fs-back fs-mapbtn" type="button" id="fs-map" title="{{ _("Echte Satellitenkarte ein/aus") }}">{{ _("🗺️ Karte") }}</button>
+    <div class="fs-title"><b>{{ _("🌍 Fußstapfen") }}</b>
       <small id="fs-sub">{% if st.configured %}{{ "{:,}".format(st.count).replace(",", ".") }} Punkte · {{ st.place_count }} Orte{% else %}noch keine Standorte{% endif %}</small></div>
   </div>
   <div class="fs-pop" id="fs-pop" hidden></div>
-  <div class="fs-attr" id="fs-attr" hidden>Bilder © Esri, Maxar, Earthstar Geographics</div>
+  <div class="fs-attr" id="fs-attr" hidden>{{ _("Bilder © Esri, Maxar, Earthstar Geographics") }}</div>
 
   <section class="fs-sheet{% if not st.configured %} open{% endif %}" id="fs-sheet">
     <button class="fs-grab" type="button" id="fs-grab"><i></i><span id="fs-grab-text">{% if st.configured %}Zuletzt: {{ st.last.place }} · {{ st.last.ago }}{% else %}So richtest Du es ein{% endif %}</span></button>
     <div class="fs-tabs">
-      <button type="button" data-tab="orte" class="{{ 'on' if st.configured }}">📍 Orte</button>
-      <button type="button" data-tab="verlauf">🗓️ Verlauf</button>
-      <button type="button" data-tab="hilfe" class="{{ 'on' if not st.configured }}">⚙️ Einrichten</button>
+      <button type="button" data-tab="orte" class="{{ 'on' if st.configured }}">{{ _("📍 Orte") }}</button>
+      <button type="button" data-tab="verlauf">{{ _("🗓️ Verlauf") }}</button>
+      <button type="button" data-tab="hilfe" class="{{ 'on' if not st.configured }}">{{ _("⚙️ Einrichten") }}</button>
     </div>
     <div class="fs-body">
       <div data-pane="orte"{% if not st.configured %} hidden{% endif %}>
-        <ul class="fs-list" id="fs-places"><li class="fs-empty">Lädt …</li></ul>
+        <ul class="fs-list" id="fs-places"><li class="fs-empty">{{ _("Lädt …") }}</li></ul>
       </div>
       <div data-pane="verlauf" hidden>
-        <p class="fs-meta" style="margin: 0 0 8px">Tag antippen, Punkte auswählen und löschen – oder einen ganzen Tag auf einmal.</p>
+        <p class="fs-meta" style="margin: 0 0 8px">{{ _("Tag antippen, Punkte auswählen und löschen – oder einen ganzen Tag auf einmal.") }}</p>
         <ul class="fs-list" id="fs-days">
           {% for d in days %}
           <li class="fs-item" style="grid-template-columns: minmax(0, 1fr)" data-day="{{ d.day }}">
             <div class="fs-day"><span><b>{{ d.day[8:10] }}.{{ d.day[5:7] }}.{{ d.day[:4] }}</b> <span class="fs-meta">· {{ d.points }} {{ "Punkt" if d.points == 1 else "Punkte" }}</span></span>
-              <button class="fs-btn" type="button" data-open-day="{{ d.day }}">Anzeigen</button></div>
+              <button class="fs-btn" type="button" data-open-day="{{ d.day }}">{{ _("Anzeigen") }}</button></div>
             <div class="fs-day-pts"></div>
           </li>
-          {% else %}<li class="fs-empty">Noch keine Fußstapfen.</li>{% endfor %}
+          {% else %}<li class="fs-empty">{{ _("Noch keine Fußstapfen.") }}</li>{% endfor %}
         </ul>
       </div>
       <div data-pane="hilfe"{% if st.configured %} hidden{% endif %}>
         <div class="fs-help">
-          <p><b>Einmal am iPhone einrichten</b> (Kurzbefehle-App):</p>
+          <p>{{ _("<b>Einmal am iPhone einrichten</b> (Kurzbefehle-App):")|safe }}</p>
           <ol>
-            <li>Neuer Kurzbefehl „<b>Standort an den Pi</b>“ mit nur <b>zwei</b> Aktionen:
-              <br>① <b>Aktuellen Ort abrufen</b> (Genauigkeit: „Nächsten zehn Meter“)
-              <br>② <b>Inhalte von URL abrufen</b>: URL <code id="fs-url"></code>, auf „Mehr anzeigen“ tippen →
-                 Methode <b>POST</b>, Header <code>Authorization</code> = <code>Bearer …</code> (Dein Kurzbefehl-Schlüssel wie bei BIG GET),
-                 Anfragetext <b>JSON</b> mit diesen Feldern (Typ jeweils „Text“):
-                 <br><code>lat</code> · <code>lon</code> · <code>address</code> · <code>city</code> · <code>country</code>
-                 <br>Als Wert jeweils die Variable <b>„Aktueller Ort“</b> einsetzen, sie dann <b>antippen</b> und das Detail wählen:
-                 <b>Breitengrad</b> → lat, <b>Längengrad</b> → lon, <b>Straße</b> → address, <b>Ort</b> → city, <b>Region</b> → country.
-                 <br><small>(Eigene „Details von Orten abrufen“-Aktionen gehen auch, sind aber nicht nötig. Nur lat und lon sind Pflicht.)</small></li>
-            <li>Tab <b>Automation</b> → <b>Neue Automation</b>: z. B. <b>Tageszeit</b> (mehrere: 8, 10, 12, 14, 16, 18, 20, 22 Uhr) oder
-              <b>App → wird geöffnet</b> (für Apps, die Du oft nutzt) → „Sofort ausführen“ → Kurzbefehl „Standort an den Pi“.</li>
-            <li>Einmal von Hand starten und prüfen: Die Antwort ist „📍 Gespeichert“. Dann ist jeder Aufruf ein Fußstapfen – wo Du oft bist, wachsen Kugeln.</li>
+            <li>{{ _("Neuer Kurzbefehl „<b>Standort an den Pi</b>“ mit nur <b>zwei</b> Aktionen: <br>① <b>Aktuellen Ort abrufen</b> (Genauigkeit: „Nächsten zehn Meter“) <br>② <b>Inhalte von URL abrufen</b>: URL <code id=\"fs-url\"></code>, auf „Mehr anzeigen“ tippen → Methode <b>POST</b>, Header <code>Authorization</code> = <code>Bearer …</code> (Dein Kurzbefehl-Schlüssel wie bei BIG GET), Anfragetext <b>JSON</b> mit diesen Feldern (Typ jeweils „Text“): <br><code>lat</code> · <code>lon</code> · <code>address</code> · <code>city</code> · <code>country</code> <br>Als Wert jeweils die Variable <b>„Aktueller Ort“</b> einsetzen, sie dann <b>antippen</b> und das Detail wählen: <b>Breitengrad</b> → lat, <b>Längengrad</b> → lon, <b>Straße</b> → address, <b>Ort</b> → city, <b>Region</b> → country. <br><small>(Eigene „Details von Orten abrufen“-Aktionen gehen auch, sind aber nicht nötig. Nur lat und lon sind Pflicht.)</small>")|safe }}</li>
+            <li>{{ _("Tab <b>Automation</b> → <b>Neue Automation</b>: z. B. <b>Tageszeit</b> (mehrere: 8, 10, 12, 14, 16, 18, 20, 22 Uhr) oder <b>App → wird geöffnet</b> (für Apps, die Du oft nutzt) → „Sofort ausführen“ → Kurzbefehl „Standort an den Pi“.")|safe }}</li>
+            <li>{{ _("Einmal von Hand starten und prüfen: Die Antwort ist „📍 Gespeichert“. Dann ist jeder Aufruf ein Fußstapfen – wo Du oft bist, wachsen Kugeln.") }}</li>
           </ol>
-          <p>🔒 Die Standorte bleiben nur auf Deinem Pi. Die Adresse ermittelt das iPhone selbst; es geht nichts an fremde Dienste.
-             Löschen kannst Du jederzeit gezielt (Verlauf, oder bei einem Ort „alle Punkte hier“).</p>
-          <p>Per Kurzbefehl: BIG GET „📍 Wo war ich?“, BIG POST „📍 Ort benennen“ (benennt den Ort, an dem Du gerade bist).</p>
+          <p>{{ _("🔒 Die Standorte bleiben nur auf Deinem Pi. Die Adresse ermittelt das iPhone selbst; es geht nichts an fremde Dienste. Löschen kannst Du jederzeit gezielt (Verlauf, oder bei einem Ort „alle Punkte hier“).") }}</p>
+          <p>{{ _("Per Kurzbefehl: BIG GET „📍 Wo war ich?“, BIG POST „📍 Ort benennen“ (benennt den Ort, an dem Du gerade bist).") }}</p>
         </div>
       </div>
     </div>

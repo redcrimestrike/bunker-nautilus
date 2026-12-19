@@ -345,9 +345,9 @@
 
     <div id="title" hidden>
       <div class="t-head">
-        <h1>NAUTILUS</h1>
-        <div class="sub">Deeper than ever</div>
-        <div class="tag">A story</div>
+        <h1>{{ _("NAUTILUS") }}</h1>
+        <div class="sub">{{ _("Deeper than ever") }}</div>
+        <div class="tag">{{ _("A story") }}</div>
       </div>
       <div class="t-foot">
         <div id="title-btns"></div>
@@ -367,17 +367,17 @@
   </div>
 
   <div class="tb">
-    <a href="/#anbord" aria-label="Zurück zu Nautilus">‹</a>
+    <a href="/#anbord" aria-label="{{ _("Zurück zu Nautilus") }}">‹</a>
     <div class="chap" id="chap"></div>
-    <span id="savedot" title="Speichern fehlgeschlagen – wird wiederholt"></span>
-    <div id="energy" aria-label="Energie"></div>
-    <button id="snd" type="button" aria-label="Ton an oder aus">🔊</button>
-    <button id="menu" type="button" aria-label="Menü">☰</button>
+    <span id="savedot" title="{{ _("Speichern fehlgeschlagen – wird wiederholt") }}"></span>
+    <div id="energy" aria-label="{{ _("Energie") }}"></div>
+    <button id="snd" type="button" aria-label="{{ _("Ton an oder aus") }}">🔊</button>
+    <button id="menu" type="button" aria-label="{{ _("Menü") }}">☰</button>
   </div>
 
   <div id="panel" class="panel" hidden>
     <div class="panel-in">
-      <div class="panel-head"><b id="panel-title"></b><button id="panel-close" type="button" aria-label="Schließen">✕</button></div>
+      <div class="panel-head"><b id="panel-title"></b><button id="panel-close" type="button" aria-label="{{ _("Schließen") }}">✕</button></div>
       <div class="panel-body" id="panel-body"></div>
     </div>
   </div>
@@ -385,7 +385,7 @@
   <div id="toasts"></div>
   <div id="card" hidden></div>
   <div id="gameover" hidden></div>
-  <div id="loading">Tauche ab …</div>
+  <div id="loading">{{ _("Tauche ab …") }}</div>
 
   <script src="{{ asset('story/art.js') }}"></script>
   <script src="{{ asset('story/audio.js') }}"></script>

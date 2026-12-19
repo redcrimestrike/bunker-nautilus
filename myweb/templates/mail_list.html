@@ -16,18 +16,18 @@
 {% endblock %}
 {% block content %}
     <a class="back" href="/#mail">{{ icon("back", 16) }} Dashboard</a>
-    <h1>Posteingang</h1>
+    <h1>{{ _("Posteingang") }}</h1>
     <div class="bar">
       {% if accounts|length > 1 %}
-      <div class="seg" role="group" aria-label="Postfach">
+      <div class="seg" role="group" aria-label="{{ _("Postfach") }}">
         {% for a in accounts %}<a href="/mail?account={{ a.index }}&filter={{ filter }}" class="{{ 'on' if a.index == account }}">{{ a.name }}</a>{% endfor %}
       </div>
       {% else %}
       <span class="muted">{{ accounts[0].name if accounts else "" }}</span>
       {% endif %}
-      <div class="seg" role="group" aria-label="Filter">
-        <a href="/mail?account={{ account }}&filter=alle" class="{{ 'on' if filter == 'alle' }}">Alle</a>
-        <a href="/mail?account={{ account }}&filter=ungelesen" class="{{ 'on' if filter == 'ungelesen' }}">Ungelesen</a>
+      <div class="seg" role="group" aria-label="{{ _("Filter") }}">
+        <a href="/mail?account={{ account }}&filter=alle" class="{{ 'on' if filter == 'alle' }}">{{ _("Alle") }}</a>
+        <a href="/mail?account={{ account }}&filter=ungelesen" class="{{ 'on' if filter == 'ungelesen' }}">{{ _("Ungelesen") }}</a>
       </div>
     </div>
     {% if error %}
@@ -40,7 +40,7 @@
       <li class="{{ 'unread' if not m.seen }}">
         <a href="/mail/{{ account }}/{{ m.uid }}">
           <span class="dot" aria-hidden="true"></span>
-          <span class="from">{{ m.from }}{% if not m.seen %}<span class="sr"> (ungelesen)</span>{% endif %}</span>
+          <span class="from">{{ m.from }}{% if not m.seen %}<span class="sr"> {{ _("(ungelesen)") }}</span>{% endif %}</span>
           <span class="time">{{ m.date|short_time }}</span>
           <span class="subject">{{ m.subject }}</span>
         </a>
