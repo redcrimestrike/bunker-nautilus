@@ -26,7 +26,7 @@
       <label class="f">{{ _("Wie dürfen wir Dich nennen? (für Begrüßungen, darf leer bleiben)") }}
         <input class="in" id="f-name" maxlength="30" autocomplete="given-name" value="{{ st.name }}" placeholder="{{ _("z. B. Alex") }}"></label>
       <label class="f">{{ _("Wo bist Du zu Hause? (Zeitzone)") }}
-        <select class="in" id="f-tz">{% for t in st.timezones %}<option value="{{ t.id }}"{% if t.id == st.timezone %} selected{% endif %}>{{ t.label }}</option>{% endfor %}</select></label>
+        <select class="in" id="f-tz">{% for t in st.timezones %}<option value="{{ t.id }}"{% if t.id == st.timezone %} selected{% endif %}>{{ _(t.label) }}</option>{% endfor %}</select></label>
       <label class="f">{{ _("Leitsprüche fürs Dashboard (optional – einer pro Zeile, höchstens drei)") }}
         <textarea class="in" id="f-mottos" rows="3" maxlength="500" placeholder="{{ _("z. B. Mobilis in mobili.") }}">{{ st.mottos|join("\n") }}</textarea></label>
     </div>
@@ -105,7 +105,7 @@
     <div class="wz-card" id="s-mail" data-needs="mail">
       <h2>{{ _("📬 E-Mail-Postfach") }}</h2>
       <p>{{ _("Nautilus liest nur – es kann keine Mails löschen oder senden (außer Deinen eigenen Berichten an Dich). Statt Deines normalen Passworts brauchst Du ein <b>App-Passwort</b>.")|safe }}</p>
-      <label class="f">{{ _("Anbieter") }} <select class="in" id="mail-preset">{% for k, p in st.mail.presets.items() %}<option value="{{ k }}">{{ p.name }}</option>{% endfor %}<option value="">{{ _("Anderer (IMAP-Server eintragen)") }}</option></select></label>
+      <label class="f">{{ _("Anbieter") }} <select class="in" id="mail-preset">{% for k, p in st.mail.presets.items() %}<option value="{{ k }}">{{ _(p.name) }}</option>{% endfor %}<option value="">{{ _("Anderer (IMAP-Server eintragen)") }}</option></select></label>
       <p class="msg" id="mail-help"></p>
       <label class="f" id="mail-host-l" hidden>{{ _("IMAP-Server") }} <input class="in" id="mail-host" placeholder="{{ _("imap.beispiel.de") }}"></label>
       <label class="f">{{ _("Mailadresse") }} <input class="in" id="mail-user" type="email" autocomplete="off"></label>

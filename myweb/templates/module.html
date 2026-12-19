@@ -15,8 +15,8 @@
     <div class="mod{% if not m.on %} off{% endif %}" data-key="{{ m.key }}">
       <div class="mod-icon" aria-hidden="true">{{ m.icon }}</div>
       <div>
-        <h2>{{ m.name }}</h2>
-        <p>{{ m.text }}</p>
+        <h2>{{ _(m.name) }}</h2>
+        <p>{{ _(m.text) }}</p>
         <div class="state">{% if m.on %}{{ _("eingeschaltet") }}{% elif m.removed %}{{ _("entfernt – Daten gelöscht") }}{% else %}{{ _("ausgeschaltet – Daten bleiben erhalten") }}{% endif %}</div>
         {% if m.has_data and not m.removed %}<button class="remove" type="button" data-remove="{{ m.key }}" data-name="{{ m.name }}">{{ _("Entfernen und Daten löschen …") }}</button>{% endif %}
       </div>

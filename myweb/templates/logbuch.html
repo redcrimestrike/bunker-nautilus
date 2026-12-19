@@ -13,20 +13,20 @@
   <p class="lead">{{ _("Jeder Tag ein Eintrag: wie tief die Nautilus getaucht ist, welche Gewohnheiten und Tagesaufgaben geschafft wurden und was gefunden wurde.") }}</p>
 
   <div class="lb-box">
-    <b>{{ _("🤿 Heute:") }} {% if dive.complete %}{{ _("Tauchgang geschafft ✓") }}{% else %}{{ dive.done }}/{{ dive.total }} {{ _("Tagesaufgaben") }}{% endif %}</b>
-    <small style="color: var(--muted)"> {{ _("· Serie") }} {{ dive.streak.current }} {{ _("· Rekord") }} {{ dive.streak.best }}</small>
+    <b>{{ _("🤿 Heute:") }} {% if dive.complete %}{{ _("Tauchgang geschafft ✓") }}{% else %}{{ _(dive.done) }}/{{ _(dive.total) }} {{ _("Tagesaufgaben") }}{% endif %}</b>
+    <small style="color: var(--muted)"> {{ _("· Serie") }} {{ _(dive.streak.current) }} {{ _("· Rekord") }} {{ _(dive.streak.best) }}</small>
     <ul class="lb-quests" style="margin-top: 8px">
-      {% for q in dive.quests %}<li class="{{ 'done' if q.done }}">{{ "✅" if q.done else q.icon }} {{ q.label }} <small>+{{ q.bonus }} m</small></li>{% endfor %}
+      {% for q in dive.quests %}<li class="{{ 'done' if q.done }}">{{ "✅" if q.done else q.icon }} {{ _(q.label) }} <small>+{{ _(q.bonus) }} m</small></li>{% endfor %}
     </ul>
     {% if game.challenge %}{% set c = game.challenge %}
-    <p class="lb-story"><b>{{ _("🧭 Expedition der Woche –") }} {{ c.icon }} {{ c.title }}</b> ({{ c.cur }}/{{ c.target }}){% if c.story %}<br>{{ c.story }}{% endif %}</p>
+    <p class="lb-story"><b>{{ _("🧭 Expedition der Woche –") }} {{ c.icon }} {{ _(c.title) }}</b> ({{ _(c.cur) }}/{{ _(c.target) }}){% if c.story %}<br>{{ _(c.story) }}{% endif %}</p>
     {% endif %}
   </div>
 
   <h2>{{ _("🏆 Rekorde") }}</h2>
   <div class="lb-records">
     {% for ico, label, val in log.records %}
-    <div class="lb-box lb-rec"><span>{{ ico }}</span><small>{{ label }}</small><b>{{ val }}</b></div>
+    <div class="lb-box lb-rec"><span>{{ _(ico) }}</span><small>{{ _(label) }}</small><b>{{ _(val) }}</b></div>
     {% endfor %}
   </div>
 
@@ -38,11 +38,11 @@
       <tbody>
         {% for r in log.rows %}
         <tr class="{{ 'today' if r.today }}">
-          <td style="white-space: nowrap"><b>{{ r.label }}</b>{% if r.today %}<br><small style="color: var(--muted)">{{ _("heute") }}</small>{% endif %}</td>
+          <td style="white-space: nowrap"><b>{{ _(r.label) }}</b>{% if r.today %}<br><small style="color: var(--muted)">{{ _("heute") }}</small>{% endif %}</td>
           <td class="num">{% if r.gained > 0 %}+{{ "{:,}".format(r.gained).replace(",", ".") }} m{% else %}–{% endif %}</td>
           <td class="opt"><div class="lb-bar"><i style="width: {{ [r.gained, 0]|max * 100 // [maxg, 1]|max }}%"></i></div></td>
-          <td>{% if r.planned %}{{ r.done }}/{{ r.planned }}{% if r.done >= r.planned %} 🌟{% endif %}{% else %}<small style="color: var(--muted)">{{ _("frei") }}</small>{% endif %}</td>
-          <td><span class="lb-tags">{% if r.dive %}<span title="{{ _("Tauchgang") }}">🤿</span>{% endif %}{% if r.quests %}<span title="{{ _("Tagesaufgaben") }}">🎯×{{ r.quests }}</span>{% endif %}{% if r.chests %}<span title="{{ _("Schatzkisten") }}">🎁×{{ r.chests }}</span>{% endif %}{% if r.tasks %}<span title="{{ _("Aufgaben erledigt") }}">✅×{{ r.tasks }}</span>{% endif %}{% if r.notes %}<span title="{{ _("Notizen") }}">📝×{{ r.notes }}</span>{% endif %}</span></td>
+          <td>{% if r.planned %}{{ _(r.done) }}/{{ _(r.planned) }}{% if r.done >= r.planned %} 🌟{% endif %}{% else %}<small style="color: var(--muted)">{{ _("frei") }}</small>{% endif %}</td>
+          <td><span class="lb-tags">{% if r.dive %}<span title="{{ _("Tauchgang") }}">🤿</span>{% endif %}{% if r.quests %}<span title="{{ _("Tagesaufgaben") }}">🎯×{{ r.quests }}</span>{% endif %}{% if r.chests %}<span title="{{ _("Schatzkisten") }}">🎁×{{ r.chests }}</span>{% endif %}{% if r.tasks %}<span title="{{ _("Aufgaben erledigt") }}">✅×{{ _(r.tasks) }}</span>{% endif %}{% if r.notes %}<span title="{{ _("Notizen") }}">📝×{{ _(r.notes) }}</span>{% endif %}</span></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -53,10 +53,10 @@
   <h2>{{ _("🗓️ Monatsbilanz") }}</h2>
   <div class="lb-months">
     {% for m in log.months %}
-    <div class="lb-box lb-month"><b>{{ m.label }}</b>
+    <div class="lb-box lb-month"><b>{{ _(m.label) }}</b>
       <p>🌊 +{{ "{:,}".format(m.gained).replace(",", ".") }} {{ _("m getaucht") }}<br>
-         🎯 {% if m.quote is not none %}{{ m.quote }} {{ _("% der Gewohnheiten geschafft (") }}{{ m.hit }}/{{ m.planned }}){% else %}{{ _("keine Gewohnheiten geplant") }}{% endif %}<br>
-         🤿 {{ m.dives }} {{ "Tauchgang" if m.dives == 1 else "Tauchgänge" }}</p></div>
+         🎯 {% if m.quote is not none %}{{ _(m.quote) }} {{ _("% der Gewohnheiten geschafft (") }}{{ _(m.hit) }}/{{ _(m.planned) }}){% else %}{{ _("keine Gewohnheiten geplant") }}{% endif %}<br>
+         🤿 {{ _(m.dives) }} {{ "Tauchgang" if m.dives == 1 else "Tauchgänge" }}</p></div>
     {% endfor %}
   </div>
   {% endif %}
@@ -65,7 +65,7 @@
   <div class="lb-gear">
     {% for e in dive.equipment %}
     <div class="lb-box lb-item{% if e.have %} have{% endif %}">
-      <span>{{ e.icon }}</span><b>{{ e.name }}</b><small>{{ "Eingebaut ✓" if e.have else e.cond }}</small>
+      <span>{{ e.icon }}</span><b>{{ _(e.name) }}</b><small>{{ "Eingebaut ✓" if e.have else e.cond }}</small>
       {% if not e.have %}<div class="meter"><i style="width: {{ e.progress }}%"></i></div>{% endif %}
     </div>
     {% endfor %}

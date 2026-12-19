@@ -21,8 +21,14 @@ templates.env.globals["asset"] = asset
 
 
 def _t(text, **values):
+    """Übersetzen; Nicht-Texte (Zahlen, None, …) kommen unverändert zurück, ebenso Texte ohne Übersetzung."""
     from services import i18n   # hier importiert: vermeidet Zirkelbezug
-    return i18n.t(text, **values)
+    if not isinstance(text, str):
+        return text
+    out = i18n.t(text, **values)
+    if out is text or out == text:
+        return text                  # gleiches Objekt zurück (z. B. Markup bleibt Markup)
+    return out
 
 
 def _lang():

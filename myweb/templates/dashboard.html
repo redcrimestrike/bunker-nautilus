@@ -25,7 +25,7 @@
       {% if on("mail") and inbox.configured %}{% set _x = boot.append(("Funkverkehr", unread ~ " neu", "ok")) %}{% endif %}
       {% if on("aufgaben") %}{% set _x = boot.append(("Navigation", (open_tasks ~ " Aufgaben") if open_tasks else "frei", "ok")) %}{% endif %}
       {% for label, value, st in boot[:6] %}
-      <div class="boot-line" style="--i:{{ loop.index0 }}"><span>{{ label }}</span><i></i><b class="{{ st }}">{{ value }}</b></div>
+      <div class="boot-line" style="--i:{{ loop.index0 }}"><span>{{ _(label) }}</span><i></i><b class="{{ st }}">{{ _(value) }}</b></div>
       {% endfor %}
       <div class="boot-go" style="--i:{{ [boot|length, 6]|min }}">{{ _("▸ Abtauchen eingeleitet") }}</div>
     </div>
@@ -104,13 +104,13 @@
       <a class="brand" href="/"><img class="brand-logo" src="{{ asset('logo.svg') }}" alt="" width="32" height="32"><span class="brand-name">Bunker: Nautilus</span></a>
       {# Menüs ordnen sich nach Nutzung (services/layout.py → NAV): oben die ersten fünf, unten die ersten drei, der Rest im „Mehr“ #}
       <nav aria-label="{{ _("Bereiche") }}">
-        {% for n in nav[:5] %}<a href="{{ n.href }}" data-nav="{{ n.key }}"{% if loop.index == 5 %} class="wide-only"{% endif %}>{{ n.short }}</a>
+        {% for n in nav[:5] %}<a href="{{ n.href }}" data-nav="{{ n.key }}"{% if loop.index == 5 %} class="wide-only"{% endif %}>{{ _(n.short) }}</a>
         {% endfor %}
       </nav>
       <details class="more">
         <summary>{{ _("Mehr") }}</summary>
         <div class="more-menu">
-          {% for n in nav[3:] %}<a href="{{ n.href }}" data-nav="{{ n.key }}"{% if loop.index0 < 2 %} class="phone-only"{% endif %}>{{ icon(n.icon, 15) }} {{ n.name }}</a>
+          {% for n in nav[3:] %}<a href="{{ n.href }}" data-nav="{{ n.key }}"{% if loop.index0 < 2 %} class="phone-only"{% endif %}>{{ icon(n.icon, 15) }} {{ _(n.name) }}</a>
           {% endfor %}
           <a href="#darstellung" data-open-prefs>{{ icon("palette", 15) }} {{ _("Darstellung") }}</a>
         </div>
@@ -137,7 +137,7 @@
     {# ---------- Leitsprüche ---------- #}
     {% if mottos %}
     <section class="mottos" aria-label="{{ _("Leitsprüche") }}">
-      {% for m in mottos %}<blockquote class="motto">{{ m }}</blockquote>{% endfor %}
+      {% for m in mottos %}<blockquote class="motto">{{ _(m) }}</blockquote>{% endfor %}
     </section>
     {% endif %}
 
@@ -162,19 +162,19 @@
       <div class="hero-text">
         <span class="hero-kicker"><span class="k-part">BunkerOS {{ bunkeros.version }}</span><span class="k-sep">{{ _("&nbsp;·") }} </span>{% if power.temp is not none %}<span class="k-part">{{ num(power.temp) }} °C</span><span class="k-sep">{{ _("&nbsp;·") }} </span>{% endif %}<span class="k-part">{{ "alle Systeme ruhig" if not system.warnings else "bitte prüfen" }}</span></span>
         <h1>{{ greeting }}{% if owner %}, {{ owner }}{% endif %}</h1>
-        <p>{{ today }}</p>
+        <p>{{ _(today) }}</p>
       </div>
       <div class="chips">
         {% set low = devices|selectattr("level", "equalto", "low")|list %}
         <a class="chip{% if low %} alert{% endif %}" href="#geraete">{{ icon("battery", 16) }}
           {% if low %}<b>{{ low|length }}</b> {{ _("Akku niedrig") }}{% else %}<b>{{ devices|length }}</b> {{ _("Geräte") }}{% endif %}</a>
-        <a class="chip" href="#aufgaben">{{ icon("tasks", 16) }}<b>{{ open_tasks }}</b> {{ _("offen") }}</a>
-        <a class="chip chip-depth" href="#anbord" data-nav="anbord">🌊 <b>{{ hb.depth_label }}</b> {{ _("Tiefe") }}</a>
-        {% if habits %}<a class="chip" href="#gewohnheiten">{{ icon("target", 16) }}<b>{{ habits_done }}/{{ habits|length }}</b> {{ _("Gewohnheiten") }}</a>{% endif %}
-        {% for w in warnings[:1] %}<a class="chip alert" href="#wetter">{{ w.icon }} {{ w.short }} · {{ w.location }}</a>{% endfor %}
-        {% for r in rain if r.state == "coming" and r.minutes <= 60 %}{% if loop.first %}<a class="chip" href="#wetter">{{ _("🌂 Regen in") }} {{ r.minutes }} {{ _("min") }}</a>{% endif %}{% endfor %}
+        <a class="chip" href="#aufgaben">{{ icon("tasks", 16) }}<b>{{ _(open_tasks) }}</b> {{ _("offen") }}</a>
+        <a class="chip chip-depth" href="#anbord" data-nav="anbord">🌊 <b>{{ _(hb.depth_label) }}</b> {{ _("Tiefe") }}</a>
+        {% if habits %}<a class="chip" href="#gewohnheiten">{{ icon("target", 16) }}<b>{{ _(habits_done) }}/{{ habits|length }}</b> {{ _("Gewohnheiten") }}</a>{% endif %}
+        {% for w in warnings[:1] %}<a class="chip alert" href="#wetter">{{ w.icon }} {{ _(w.short) }} · {{ w.location }}</a>{% endfor %}
+        {% for r in rain if r.state == "coming" and r.minutes <= 60 %}{% if loop.first %}<a class="chip" href="#wetter">{{ _("🌂 Regen in") }} {{ _(r.minutes) }} {{ _("min") }}</a>{% endif %}{% endfor %}
         {% if watch.net.online == false %}<a class="chip alert" href="#waechter">{{ icon("offline", 16) }} {{ _("Internet weg") }}</a>{% endif %}
-        <a class="chip" href="#mail">{{ icon("mail", 16) }}<b>{{ unread }}</b> {{ _("ungelesen") }}</a>
+        <a class="chip" href="#mail">{{ icon("mail", 16) }}<b>{{ _(unread) }}</b> {{ _("ungelesen") }}</a>
         {% if pihole.configured %}{% if pihole.state == "fehler" %}<a class="chip alert" href="#werbeblocker">{{ icon("shield", 16) }} {{ _("Werbeblocker weg") }}</a>{% elif pihole.blocked is defined %}<a class="chip" href="#werbeblocker">{{ icon("shield", 16) }}<b>{{ "{:,}".format(pihole.blocked).replace(",", ".") }}</b> {{ _("geblockt") }}</a>{% endif %}{% endif %}
         {% if weather.locations %}
         <a class="chip" href="#wetter">{{ weather_icon(weather.locations[0].kind, weather.locations[0].is_day, 18) }}<b>{{ (weather.locations[0].temperature|round|int) }} °</b> {{ weather.locations[0].location }}</a>
@@ -188,7 +188,7 @@
       <div class="bday-confetti" aria-hidden="true">{% for i in range(18) %}<i style="--i: {{ i }}"></i>{% endfor %}</div>
       <button type="button" class="bday-gift" id="bday-open"{% if bday.opened %} disabled{% endif %} aria-label="{{ _("Geschenke auspacken") }}">🎁</button>
       <div class="bday-text">
-        <b>{{ _("🎂 Alles Gute zum") }} {% if bday.age %}{{ bday.age }}. {% endif %}{{ _("Geburtstag") }}{% if owner %}, {{ owner }}{% endif %}!</b>
+        <b>{{ _("🎂 Alles Gute zum") }} {% if bday.age %}{{ _(bday.age) }}. {% endif %}{{ _("Geburtstag") }}{% if owner %}, {{ owner }}{% endif %}!</b>
         <span>{% if bday.opened %}{{ _("Die Mannschaft der Nautilus wünscht Dir einen wunderschönen Tag. Deine Geschenke liegen bei den Gewohnheiten. 💙") }}{% else %}{{ _("Die ganze Mannschaft hat etwas für Dich vorbereitet – tipp auf das Geschenk!") }}{% endif %}</span>
       </div>
     </section>
@@ -200,7 +200,7 @@
       <section class="card span-12" data-fold id="geraete">
         <div class="card-head">
           <h2 class="card-title">{{ icon("battery") }} {{ _("Geräte") }}</h2>
-          <span class="card-sub">{% set charging_n = devices|selectattr("live.charging")|list|length %}{% if charging_n %}{{ charging_n }} {{ _("lädt ·") }} {% endif %}{{ _("Warnung ab") }} {{ threshold }} %</span>
+          <span class="card-sub">{% set charging_n = devices|selectattr("live.charging")|list|length %}{% if charging_n %}{{ charging_n }} {{ _("lädt ·") }} {% endif %}{{ _("Warnung ab") }} {{ _(threshold) }} %</span>
         </div>
         {% if devices %}
         <div class="devices">
@@ -218,22 +218,22 @@
               {% if lv.charging %}<span class="gauge-bolt" title="{{ _("lädt") }}">{{ icon("bolt", 13) }}</span>{% endif %}
             </div>
             <div class="device-body">
-              <div class="device-name"><span class="device-kind" aria-hidden="true">{{ d.kind }}</span><span class="device-title">{{ d.device }}</span>
+              <div class="device-name"><span class="device-kind" aria-hidden="true">{{ _(d.kind) }}</span><span class="device-title">{{ _(d.device) }}</span>
                 {% if d.silent %}<span class="dpill warn">{{ icon("offline", 12) }} {{ _("still") }}</span>
                 {% elif lv.state == "full" %}<span class="dpill good">{{ icon("bolt", 12) }} {{ _("voll") }}</span>
                 {% elif lv.charging %}<span class="dpill good">{{ icon("bolt", 12) }} {{ _("lädt") }}</span>
-                {% elif lv.app and lv.age_hours < 4 %}<span class="dpill busy" title="{{ _("Laut App-Automation läuft diese App (noch)") }}">▶ {{ lv.app }}</span>
+                {% elif lv.app and lv.age_hours < 4 %}<span class="dpill busy" title="{{ _("Laut App-Automation läuft diese App (noch)") }}">▶ {{ _(lv.app) }}</span>
                 {% elif lv.activity == "hand" %}<span class="dpill busy" title="{{ _("Du hast gerade selbst gemeldet – das Gerät war eben in Deiner Hand") }}">{{ _("✋ in der Hand") }}</span>
                 {% elif lv.activity == "eben" %}<span class="dpill busy" title="{{ _("Bis zur letzten Meldung viel verbraucht – wurde eben benutzt") }}">{{ _("● eben benutzt") }}</span>
                 {% elif lv.activity == "ruhend" %}<span class="dpill idle" title="{{ _("Verbraucht kaum etwas – liegt wohl herum") }}">{{ _("◌ liegt") }}</span>{% endif %}
                 {% if d.level == "low" %}<span class="dpill warn">{{ icon("warning", 12) }} {{ _("niedrig") }}</span>{% endif %}
               </div>
-              <div class="device-meta" title="{{ d.timestamp }}">{% if lv.estimated %}{{ _("gemeldet") }} {{ lv.reported }} % · {% endif %}{{ d.ago }}{% if lv.report_label %} · <span class="via via-{{ lv.report_kind }}" title="{{ {'antwort': 'Du hast selbst gemeldet (Antwort auf eine Schätzprobe)', 'hand': 'Kein Auslöser und keine gewohnte Automations-Uhrzeit – vermutlich von Dir', 'zeit': 'Zeit-Automation (z. B. alle 2 Std) – kommt auch, wenn das Gerät nur herumliegt', 'schwelle': 'Automation: Akku unter einen Wert gefallen', 'app': 'Automation: App geöffnet oder geschlossen', 'laden': 'Automation: Ladegerät verbunden oder getrennt', 'auto': 'Automation'}[lv.report_kind] }}">{{ lv.report_label }}</span>{% endif %}</div>
+              <div class="device-meta" title="{{ d.timestamp }}">{% if lv.estimated %}{{ _("gemeldet") }} {{ _(lv.reported) }} % · {% endif %}{{ _(d.ago) }}{% if lv.report_label %} · <span class="via via-{{ lv.report_kind }}" title="{{ {'antwort': 'Du hast selbst gemeldet (Antwort auf eine Schätzprobe)', 'hand': 'Kein Auslöser und keine gewohnte Automations-Uhrzeit – vermutlich von Dir', 'zeit': 'Zeit-Automation (z. B. alle 2 Std) – kommt auch, wenn das Gerät nur herumliegt', 'schwelle': 'Automation: Akku unter einen Wert gefallen', 'app': 'Automation: App geöffnet oder geschlossen', 'laden': 'Automation: Ladegerät verbunden oder getrennt', 'auto': 'Automation'}[lv.report_kind] }}">{{ _(lv.report_label) }}</span>{% endif %}</div>
               {% if d.silent %}
               <div class="device-line warn">{{ icon("offline", 14) }} {{ _("meldet sich nicht") }}</div>
               {% elif lv.text %}
               <div class="device-line strong{% if lv.state in ('charging', 'full') %} charging{% endif %}">
-                {{ icon("bolt" if lv.state in ("charging", "full") else "clock", 14) }} {{ lv.text }}
+                {{ icon("bolt" if lv.state in ("charging", "full") else "clock", 14) }} {{ _(lv.text) }}
               </div>
               {% endif %}
               {% set extra = [] %}
@@ -242,8 +242,8 @@
               {% if extra %}<div class="device-sub" title="{{ _("liegend = wenn das Gerät nur herumliegt · 🎯 = so weit lag die Schätzung zuletzt im Schnitt daneben") }}">{{ extra|join(" · ") }}</div>{% endif %}
             </div>
             {% if d.why.lines %}
-              <details class="why"><summary title="{{ _("Wie rechnet der Pi?") }}"><span class="sr-only">{{ _("Wie rechnet der Pi?") }}</span>{% if d.why.range %} <span class="why-range">{{ d.why.range[0] }}–{{ d.why.range[1] }} %</span>{% endif %}</summary>
-                <ul>{% for l in d.why.lines %}<li>{{ l }}</li>{% endfor %}</ul>
+              <details class="why"><summary title="{{ _("Wie rechnet der Pi?") }}"><span class="sr-only">{{ _("Wie rechnet der Pi?") }}</span>{% if d.why.range %} <span class="why-range">{{ _(d.why.range[0]) }}–{{ _(d.why.range[1]) }} %</span>{% endif %}</summary>
+                <ul>{% for l in d.why.lines %}<li>{{ _(l) }}</li>{% endfor %}</ul>
               </details>
               {% endif %}
           </article>
@@ -255,10 +255,10 @@
         {# Fußstapfen: Standort vom iPhone #}
         <div class="loc-box">
           <div class="loc-main">
-            <div class="loc-title">{{ _("📍 Standort") }} {% if loc.configured %}<small>· {{ loc.last.ago }}</small>{% endif %}</div>
+            <div class="loc-title">{{ _("📍 Standort") }} {% if loc.configured %}<small>· {{ _(loc.last.ago) }}</small>{% endif %}</div>
             {% if loc.configured %}
-            <div class="loc-where"><b>{{ loc.last.place }}</b>{% if loc.today.points %} {{ _("· heute") }} {% for p in loc.today.places[:2] %}{{ p.name }} {{ p.label }}{% if not loop.last %}, {% endif %}{% endfor %}{% if loc.today.km >= 0.5 %} · {{ ("%.1f"|format(loc.today.km)).replace(".", ",") }} {{ _("km") }}{% endif %}{% endif %}</div>
-            {% if loc.places %}<div class="loc-top">{% for p in loc.places[:3] %}<span>{{ "🏠" if p.name.lower().startswith("zuhause") else "📍" }} {{ p.name }} <b>{{ p.visits }}×</b></span>{% endfor %}</div>{% endif %}
+            <div class="loc-where"><b>{{ _(loc.last.place) }}</b>{% if loc.today.points %} {{ _("· heute") }} {% for p in loc.today.places[:2] %}{{ _(p.name) }} {{ _(p.label) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if loc.today.km >= 0.5 %} · {{ ("%.1f"|format(loc.today.km)).replace(".", ",") }} {{ _("km") }}{% endif %}{% endif %}</div>
+            {% if loc.places %}<div class="loc-top">{% for p in loc.places[:3] %}<span>{{ "🏠" if p.name.lower().startswith("zuhause") else "📍" }} {{ _(p.name) }} <b>{{ p.visits }}×</b></span>{% endfor %}</div>{% endif %}
             {% else %}
             <div class="loc-where">{{ _("Noch keine Standorte – Dein iPhone kann sie per Kurzbefehl-Automation schicken.") }}</div>
             {% endif %}
@@ -298,7 +298,7 @@
         <div class="health">
           {% for h in health %}
           <div class="health-item">
-            <h4><i data-series="{{ h.device }}"></i>{{ h.device }}</h4>
+            <h4><i data-series="{{ h.device }}"></i>{{ _(h.device) }}</h4>
             {% if h.rate_week or h.rate_month %}
             <dl class="kv">
               <dt>{{ _("Diese Woche") }}</dt><dd>{{ (h.rate_week|num ~ " %/Std") if h.rate_week else "–" }}</dd>
@@ -318,11 +318,11 @@
               <dt>{{ _("Ladezyklen (30 T)") }}</dt><dd>{{ h.cycles_month|num }}</dd>
               {% set cs = charge_summary(h.charge_model) %}
               {% if cs %}
-              <dt title="Gelernt aus {{ cs.sessions }} Ladevorgängen">{{ _("Laden 20→80 %") }}</dt><dd>≈ {{ cs.to80|hours_text }} <span class="muted">· {{ cs.fast }} {{ _("%/Std") }}</span></dd>
-              {% if cs.to100 %}<dt>{{ _("Laden 80→100 %") }}</dt><dd>≈ {{ cs.to100|hours_text }} <span class="muted">· {{ cs.slow }} {{ _("%/Std") }}</span></dd>{% endif %}
-              {% if cs.cap %}<dt title="{{ _("Am Gerät ist „Laden bis 80 %“ eingestellt") }}">{{ _("Ladegrenze") }}</dt><dd>{{ cs.cap }} %</dd>{% endif %}
+              <dt title="Gelernt aus {{ cs.sessions }} Ladevorgängen">{{ _("Laden 20→80 %") }}</dt><dd>≈ {{ cs.to80|hours_text }} <span class="muted">· {{ _(cs.fast) }} {{ _("%/Std") }}</span></dd>
+              {% if cs.to100 %}<dt>{{ _("Laden 80→100 %") }}</dt><dd>≈ {{ cs.to100|hours_text }} <span class="muted">· {{ _(cs.slow) }} {{ _("%/Std") }}</span></dd>{% endif %}
+              {% if cs.cap %}<dt title="{{ _("Am Gerät ist „Laden bis 80 %“ eingestellt") }}">{{ _("Ladegrenze") }}</dt><dd>{{ _(cs.cap) }} %</dd>{% endif %}
               {% if cs.hold %}<dt title="{{ _("Optimiertes Laden: hält nachts bei 80 % und lädt kurz vor dem Aufstehen fertig") }}">{{ _("Nachts Halt bei 80 %") }}</dt><dd>{{ _("bis ≈") }} {{ charge_clock(cs.hold.release) }}</dd>{% endif %}
-              {% if cs.chargers %}<dt title="{{ _("Gelernt aus dem Tempo der Ladevorgänge") }}">{{ _("Netzteil") }}</dt><dd>{{ cs.chargers }}</dd>{% endif %}
+              {% if cs.chargers %}<dt title="{{ _("Gelernt aus dem Tempo der Ladevorgänge") }}">{{ _("Netzteil") }}</dt><dd>{{ _(cs.chargers) }}</dd>{% endif %}
               {% if cs.accuracy is not none %}<dt title="{{ _("So weit lag die Lade-Schätzung bei früheren Ladevorgängen im Schnitt daneben") }}">{{ _("Lade-Schätzung") }}</dt><dd>±{{ cs.accuracy|num }} %</dd>{% endif %}
               {% endif %}
               {% set rt = charge_routine(h.charge_model) %}
@@ -331,7 +331,7 @@
                 <dd>{{ _("aktiv · Gewicht") }} {{ (h.activity.weight * 100)|round|int }} %<span class="muted"> {{ _("· Selbsttest ±") }}{{ h.activity.err|num }} %{% if h.activity.err_silence is not none %} {{ _("statt ±") }}{{ h.activity.err_silence|num }} %{% endif %}</span></dd>{% endif %}
               {% set ag = battery_age_status(h.device) %}
               <dt title="{{ _("Standby-Verbrauch und Ladetempo im Monatsvergleich – beides hängt kaum von der Nutzung ab") }}">{{ _("Akku-Alterung") }}</dt>
-              <dd>{% if ag.ready %}{{ ag.verdict }}{% if ag.capacity_change is not none %} <span class="muted">{{ _("· Kapazität grob") }} {{ "%+d"|format(ag.capacity_change) }} {{ _("% seit") }} {{ ag.since }}</span>{% endif %}{% else %}<span class="muted">{{ _("sammelt seit") }} {{ ag.since }} {{ _("(ab 2 Monaten)") }}</span>{% endif %}</dd>
+              <dd>{% if ag.ready %}{{ _(ag.verdict) }}{% if ag.capacity_change is not none %} <span class="muted">{{ _("· Kapazität grob") }} {{ "%+d"|format(ag.capacity_change) }} {{ _("% seit") }} {{ _(ag.since) }}</span>{% endif %}{% else %}<span class="muted">{{ _("sammelt seit") }} {{ _(ag.since) }} {{ _("(ab 2 Monaten)") }}</span>{% endif %}</dd>
               {% if h.thresholds %}<dt title="{{ _("Automationen „Batteriestand fällt unter …“") }}">{{ _("Schwellen") }}</dt><dd>{{ h.thresholds|join(" · ") }}</dd>{% endif %}
             </dl>
             {% if h.hourly %}
@@ -353,11 +353,11 @@
         {% if health %}<p class="notice" style="margin:10px 0 0">{{ _("Steigt der Verbrauch über Wochen deutlich, kann das am Akku liegen – oder einfach an mehr Nutzung.") }}</p>{% endif %}
         <details class="probe-panel" id="schaetzung" open>
           <summary>{{ _("🎯 Akkustandschätzung") }} <span class="muted-ink">{{ _("– Schätzproben zu festen Uhrzeiten, damit die Schätzung genauer wird") }}</span></summary>
-          <p class="hint">{{ _("Zur Uhrzeit hält Bunker: Nautilus seine Schätzung fest und schickt Dir die Mitteilung „Akkustandschätzung“. Antippen startet den Kurzbefehl „") }}{{ battery_shortcut }}{{ _("“. Aus der Abweichung lernt der Pi, wie viel das Gerät wirklich verbraucht. Auch über BIG POST → „🎯 Akkustandschätzung: …“ auslösbar.") }}{% if probe_extra %} {{ _("Zusätzlich fragt der Pi bis zu") }} {{ probe_extra }}{{ _("-mal am Tag von selbst (✨) – dann, wenn seine Schätzung gerade unsicher ist oder er zu dieser Tageszeit noch wenig weiß.") }}{% endif %}</p>
+          <p class="hint">{{ _("Zur Uhrzeit hält Bunker: Nautilus seine Schätzung fest und schickt Dir die Mitteilung „Akkustandschätzung“. Antippen startet den Kurzbefehl „") }}{{ _(battery_shortcut) }}{{ _("“. Aus der Abweichung lernt der Pi, wie viel das Gerät wirklich verbraucht. Auch über BIG POST → „🎯 Akkustandschätzung: …“ auslösbar.") }}{% if probe_extra %} {{ _("Zusätzlich fragt der Pi bis zu") }} {{ _(probe_extra) }}{{ _("-mal am Tag von selbst (✨) – dann, wenn seine Schätzung gerade unsicher ist oder er zu dieser Tageszeit noch wenig weiß.") }}{% endif %}</p>
           <ul class="probe-list">
             {% for d in devices %}{% set pr = d.probe %}
             <li class="probe-row" data-device="{{ d.device }}">
-              <label class="probe-switch"><input type="checkbox"{% if pr and pr.enabled %} checked{% endif %}><span>{{ d.kind }} {{ d.device }}</span></label>
+              <label class="probe-switch"><input type="checkbox"{% if pr and pr.enabled %} checked{% endif %}><span>{{ _(d.kind) }} {{ _(d.device) }}</span></label>
               <input class="input probe-times" value="{{ pr.times if pr else '09:00, 13:00, 17:00, 21:00' }}" aria-label="Uhrzeiten für {{ d.device }}" placeholder="09:00, 13:00, 17:00">
               <div class="probe-actions">
                 <button class="btn small primary" type="button" data-probe-save>{{ _("Speichern") }}</button>
@@ -366,12 +366,12 @@
               <div class="probe-stats">
                 {% if pr and (pr.probes or pr.history) %}
                 <div class="probe-chips">
-                  {% if pr.mean_error is not none %}<span class="pchip {{ 'good' if pr.mean_error <= 2 else 'mid' if pr.mean_error <= 5 else 'bad' }}" title="So weit lag die Schätzung im Schnitt daneben{% if pr.probes > pr.recent %} (letzte {{ pr.recent }} Proben){% endif %}"><b>±{{ pr.mean_error|num }} %</b> {{ _("Treffsicherheit") }}</span>{% endif %}
-                  {% if pr.by_hand %}<span class="pchip" title="{{ _("Von Dir beantwortet – Du warst am Gerät") }}"><b>✋ {{ pr.by_hand }}</b> {{ _("von Dir") }}</span>{% endif %}
-                  {% if pr.by_auto %}<span class="pchip" title="{{ _("Eine automatische Meldung (z. B. alle 2 Std) kam vor Deiner Antwort – der Stand zählt trotzdem zum Vergleich") }}"><b>⏱ {{ pr.by_auto }}</b> {{ _("automatisch") }}</span>{% endif %}
-                  {% if pr.extra %}<span class="pchip" title="{{ _("Proben, deren Zeitpunkt der Pi selbst gewählt hat – dann, wenn die Schätzung gerade unsicher war") }}"><b>✨ {{ pr.extra }}</b> {{ _("spontan") }}</span>{% endif %}
-                  {% if pr.missed %}<span class="pchip"><b>{{ pr.missed }}</b> {{ _("verpasst") }}</span>{% endif %}
-                  {% if pr.disturbed %}<span class="pchip" title="{{ _("Zwischendurch geladen – zählt nicht") }}"><b>{{ pr.disturbed }}</b> {{ _("gestört") }}</span>{% endif %}
+                  {% if pr.mean_error is not none %}<span class="pchip {{ 'good' if pr.mean_error <= 2 else 'mid' if pr.mean_error <= 5 else 'bad' }}" title="So weit lag die Schätzung im Schnitt daneben{% if pr.probes > pr.recent %} (letzte {{ _(pr.recent) }} Proben){% endif %}"><b>±{{ pr.mean_error|num }} %</b> {{ _("Treffsicherheit") }}</span>{% endif %}
+                  {% if pr.by_hand %}<span class="pchip" title="{{ _("Von Dir beantwortet – Du warst am Gerät") }}"><b>✋ {{ _(pr.by_hand) }}</b> {{ _("von Dir") }}</span>{% endif %}
+                  {% if pr.by_auto %}<span class="pchip" title="{{ _("Eine automatische Meldung (z. B. alle 2 Std) kam vor Deiner Antwort – der Stand zählt trotzdem zum Vergleich") }}"><b>⏱ {{ _(pr.by_auto) }}</b> {{ _("automatisch") }}</span>{% endif %}
+                  {% if pr.extra %}<span class="pchip" title="{{ _("Proben, deren Zeitpunkt der Pi selbst gewählt hat – dann, wenn die Schätzung gerade unsicher war") }}"><b>✨ {{ _(pr.extra) }}</b> {{ _("spontan") }}</span>{% endif %}
+                  {% if pr.missed %}<span class="pchip"><b>{{ _(pr.missed) }}</b> {{ _("verpasst") }}</span>{% endif %}
+                  {% if pr.disturbed %}<span class="pchip" title="{{ _("Zwischendurch geladen – zählt nicht") }}"><b>{{ _(pr.disturbed) }}</b> {{ _("gestört") }}</span>{% endif %}
                   {% if pr.factor != 1 %}<span class="pchip" title="Gelernter Korrekturfaktor für den Verbrauch{% for f in pr.parts %}{{ ' – je Tagesabschnitt: ' if loop.first else ', ' }}{{ f.name }} ×{{ f.factor|num(2) }}{% endfor %}"><b>×{{ pr.factor|num(2) }}</b> {{ _("Verbrauch") }}</span>{% endif %}
                 </div>
                 {% if pr.history %}
@@ -380,15 +380,15 @@
                   <li class="ph-{{ 'open' if h.status == 'offen' else 'miss' if h.status == 'verpasst' else 'off' if h.status == 'gestört' else 'ok' }}">
                     <span class="ph-when num">{{ h.when }}{% if h.extra %} <i title="{{ _("Zeitpunkt vom Pi selbst gewählt") }}">✨</i>{% endif %}</span>
                     {% if h.status == "beantwortet" %}
-                    <span class="ph-val num">{% if h.predicted is not none %}≈{{ h.predicted }} % → {% endif %}<b>{{ h.actual }} %</b></span>
+                    <span class="ph-val num">{% if h.predicted is not none %}≈{{ _(h.predicted) }} % → {% endif %}<b>{{ _(h.actual) }} %</b></span>
                     <span class="ph-err {{ 'good' if h.miss is not none and h.miss < 1.5 else 'mid' if h.miss is not none and h.miss <= 5 else 'bad' if h.miss is not none else '' }}">{% if h.miss is none %}–{% elif h.miss < 1 %}{{ _("🎯 getroffen") }}{% else %}{{ h.miss|num }} {{ _("% daneben") }}{% endif %}</span>
                     <span class="ph-via" title="{{ 'Automatische Meldung' if h.via == 'auto' else 'Von Dir beantwortet' if h.via == 'hand' else '' }}{% if h.late_min %} nach {{ h.late_min }} Min{% endif %}">{{ "⏱ automatisch" if h.via == "auto" else "✋ von Dir" if h.via == "hand" else "" }}</span>
                     {% elif h.status == "offen" %}
-                    <span class="ph-val num">{% if h.predicted is not none %}≈{{ h.predicted }} %{% endif %}</span><span class="ph-err">{{ _("wartet auf Antwort") }}</span><span class="ph-via"></span>
+                    <span class="ph-val num">{% if h.predicted is not none %}≈{{ _(h.predicted) }} %{% endif %}</span><span class="ph-err">{{ _("wartet auf Antwort") }}</span><span class="ph-via"></span>
                     {% elif h.status == "verpasst" %}
-                    <span class="ph-val num">{% if h.predicted is not none %}≈{{ h.predicted }} %{% endif %}</span><span class="ph-err">{{ _("verpasst") }}</span><span class="ph-via"></span>
+                    <span class="ph-val num">{% if h.predicted is not none %}≈{{ _(h.predicted) }} %{% endif %}</span><span class="ph-err">{{ _("verpasst") }}</span><span class="ph-via"></span>
                     {% else %}
-                    <span class="ph-val num">{% if h.actual is not none %}{{ h.actual }} %{% endif %}</span><span class="ph-err">{{ _("zählt nicht (geladen)") }}</span><span class="ph-via"></span>
+                    <span class="ph-val num">{% if h.actual is not none %}{{ _(h.actual) }} %{% endif %}</span><span class="ph-err">{{ _("zählt nicht (geladen)") }}</span><span class="ph-via"></span>
                     {% endif %}
                   </li>
                   {% endfor %}
@@ -407,7 +407,7 @@
       <section class="card span-6" data-fold id="aufgaben">
         <div class="card-head">
           <h2 class="card-title">{{ icon("tasks") }} {{ _("Aufgaben") }}</h2>
-          <span class="card-sub">{{ open_tasks }} {{ _("offen") }}</span>
+          <span class="card-sub">{{ _(open_tasks) }} {{ _("offen") }}</span>
         </div>
         <form id="task-form" autocomplete="off">
           <div class="row">
@@ -429,8 +429,8 @@
         <ul class="tasks">
           {% for t in tasks %}
           <li class="task{% if t.done %} done{% endif %}">
-            <label><input type="checkbox" data-task="{{ t.id }}"{% if t.done %} checked{% endif %}><span>{{ t.text }}
-              {% if t.remind_label %}<small class="remind{% if t.overdue %} overdue{% elif t.reminded %} sent{% endif %}">{{ icon("bell", 12) }} {{ t.remind_label }}</small>{% endif %}</span></label>
+            <label><input type="checkbox" data-task="{{ t.id }}"{% if t.done %} checked{% endif %}><span>{{ _(t.text) }}
+              {% if t.remind_label %}<small class="remind{% if t.overdue %} overdue{% elif t.reminded %} sent{% endif %}">{{ icon("bell", 12) }} {{ _(t.remind_label) }}</small>{% endif %}</span></label>
             <button class="btn ghost small" type="button" data-delete="/tasks/{{ t.id }}" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button>
           </li>
           {% endfor %}
@@ -448,26 +448,26 @@
       <section class="card span-6" data-fold id="gewohnheiten">
         <div class="card-head">
           <h2 class="card-title">{{ icon("target") }} {{ _("Gewohnheiten") }}</h2>
-          <span class="card-sub">{% if habits %}{% if habits_planned %}{{ habits_done }} {{ _("von") }} {{ habits_planned }} {{ _("heute") }}{% if habits_done == habits_planned %} 🎉{% endif %}{% else %}{{ _("heute frei 💤") }}{% endif %}{% endif %}</span>
+          <span class="card-sub">{% if habits %}{% if habits_planned %}{{ _(habits_done) }} {{ _("von") }} {{ _(habits_planned) }} {{ _("heute") }}{% if habits_done == habits_planned %} 🎉{% endif %}{% else %}{{ _("heute frei 💤") }}{% endif %}{% endif %}</span>
         </div>
         {% if habits %}
         {# Tiefe (gleiche Zahl wie oben und bei „An Bord“) und Freezer-Vorrat – Rang, Tauchgang & Co. stehen bei „An Bord“ #}
         <div class="hb-mini">
-          <a class="hb-mini-depth" href="#anbord" data-nav="anbord">🌊 <b>{{ hb.depth_label }}</b> {{ _("Tiefe") }} <span>· ⚓ {{ hb.rank }}</span></a>
+          <a class="hb-mini-depth" href="#anbord" data-nav="anbord">🌊 <b>{{ _(hb.depth_label) }}</b> {{ _("Tiefe") }} <span>· ⚓ {{ _(hb.rank) }}</span></a>
           <div class="hb-freezers" title="{{ _("Streak-Freezer: retten einen verpassten Tag. Gibt es bei den Meilensteinen 7, 30, 75, 150 und 365 Tage.") }}">
             <div>{% for i in range(hb.freezer_max) %}<span class="fz{% if i < hb.freezers %} on{% endif %}">🧊</span>{% endfor %}</div>
-            <small>{{ hb.freezers }}/{{ hb.freezer_max }} {{ _("Freezer") }}</small>
+            <small>{{ _(hb.freezers) }}/{{ _(hb.freezer_max) }} {{ _("Freezer") }}</small>
           </div>
         </div>
         {% for r in hb.rescues %}
         <div class="hb-rescue">
-          <span>🧊 <b>{{ r.emoji }} {{ r.name }}</b>: {{ r.label }} {{ _("verpasst – Deine") }} <b>{{ r.streak }}{{ _("-Tage-Serie") }}</b> {{ _("ist gerissen.") }}</span>
+          <span>🧊 <b>{{ _(r.emoji) }} {{ _(r.name) }}</b>: {{ _(r.label) }} {{ _("verpasst – Deine") }} <b>{{ _(r.streak) }}{{ _("-Tage-Serie") }}</b> {{ _("ist gerissen.") }}</span>
           <button class="btn small primary" type="button" data-freeze="{{ r.habit_id }}" data-day="{{ r.day }}">{{ _("Mit Freezer retten") }}</button>
         </div>
         {% endfor %}
         {% if hb.missions %}
         <div class="hb-missions" aria-label="{{ _("Missionen heute") }}">
-          {% for m in hb.missions %}<span class="mission{% if m.done %} done{% elif m.lost %} lost{% endif %}">{{ "✅" if m.done else ("✖️" if m.lost else m.icon) }} {{ m.label }} <b>+{{ m.bonus }} m</b></span>{% endfor %}
+          {% for m in hb.missions %}<span class="mission{% if m.done %} done{% elif m.lost %} lost{% endif %}">{{ "✅" if m.done else ("✖️" if m.lost else m.icon) }} {{ _(m.label) }} <b>+{{ _(m.bonus) }} m</b></span>{% endfor %}
         </div>
         {% endif %}
         {% if hb.chests %}
@@ -475,7 +475,7 @@
           <div class="hbc-head"><span>🎁 {{ hb.chests|length }} {{ "Schatzkiste wartet" if hb.chests|length == 1 else "Schatzkisten warten" }}</span><small>{{ _("zum Öffnen antippen") }}</small></div>
           <div class="hb-chest-row">
             {% for c in hb.chests %}<button type="button" class="chest-btn" data-chest="{{ c.id }}" style="--tier: {{ c.color }}" title="{{ c.source_label }} · {{ c.tier_name }}">
-              <span class="chest-mini" aria-hidden="true">🧰</span><small>{{ c.source_label }}</small></button>{% endfor %}
+              <span class="chest-mini" aria-hidden="true">🧰</span><small>{{ _(c.source_label) }}</small></button>{% endfor %}
           </div>
         </div>
         {% endif %}
@@ -485,20 +485,20 @@
             <button class="habit-check" type="button" data-habit="{{ h.id }}" data-day="{{ h.week[-1].day }}" data-done="{{ 1 if h.today else 0 }}"
                     aria-pressed="{{ 'true' if h.today else 'false' }}" aria-label="{{ h.name }} heute erledigt">{{ icon("check", 18) }}</button>
             <div class="habit-main">
-              <div class="habit-name">{% if h.emoji %}<span class="habit-emoji">{{ h.emoji }}</span>{% endif %}{{ h.name }}
-                {% if h.streak %}<span class="flame lv{{ h.flame }}" title="{{ h.streak }} {{ 'Tag' if h.streak == 1 else 'Tage' }} in Folge">🔥 {{ h.streak }}</span>{% endif %}</div>
+              <div class="habit-name">{% if h.emoji %}<span class="habit-emoji">{{ _(h.emoji) }}</span>{% endif %}{{ _(h.name) }}
+                {% if h.streak %}<span class="flame lv{{ h.flame }}" title="{{ h.streak }} {{ 'Tag' if h.streak == 1 else 'Tage' }} in Folge">🔥 {{ _(h.streak) }}</span>{% endif %}</div>
               <div class="habit-meta">
-                <span>{{ h.days_label }}{% if not h.planned %} {{ _("· heute frei 💤") }}{% endif %}</span>
-                {% for t in h.reminder_list %}<span class="chip-time">🔔 {{ t }}</span>{% endfor %}
-                {% if h.best > h.streak %}<span>{{ _("Rekord") }} {{ h.best }}</span>{% elif h.best >= 3 %}<span class="record">{{ _("🏆 Rekord läuft") }}</span>{% endif %}
-                <span>{{ h.last30 }}{{ _("/30 Tage") }}</span>
+                <span>{{ _(h.days_label) }}{% if not h.planned %} {{ _("· heute frei 💤") }}{% endif %}</span>
+                {% for t in h.reminder_list %}<span class="chip-time">🔔 {{ _(t) }}</span>{% endfor %}
+                {% if h.best > h.streak %}<span>{{ _("Rekord") }} {{ _(h.best) }}</span>{% elif h.best >= 3 %}<span class="record">{{ _("🏆 Rekord läuft") }}</span>{% endif %}
+                <span>{{ _(h.last30) }}{{ _("/30 Tage") }}</span>
               </div>
-              {% if h.at_risk %}<div class="habit-warn">{{ _("⚠️ Heute fällig – sonst ist die") }} {{ h.streak }}{{ _("-Tage-Serie weg") }}</div>{% endif %}
-              {% if h.why %}<div class="habit-why">„{{ h.why }}“</div>{% endif %}
+              {% if h.at_risk %}<div class="habit-warn">{{ _("⚠️ Heute fällig – sonst ist die") }} {{ _(h.streak) }}{{ _("-Tage-Serie weg") }}</div>{% endif %}
+              {% if h.why %}<div class="habit-why">„{{ _(h.why) }}“</div>{% endif %}
               {% if h.next_milestone %}
               <div class="hb-ms" title="{{ _("Nächster Meilenstein") }}">
                 <div class="meter"><div style="width: {{ h.ms_progress }}%"></div></div>
-                <small>{{ h.next_milestone }}{{ _("-Tage-Meilenstein in") }} {{ h.to_next }} {{ "Tag" if h.to_next == 1 else "Tagen" }}{% if h.next_milestone in [7, 30, 75, 150, 365] %} 🧊{% else %} 🏅{% endif %}</small>
+                <small>{{ _(h.next_milestone) }}{{ _("-Tage-Meilenstein in") }} {{ _(h.to_next) }} {{ "Tag" if h.to_next == 1 else "Tagen" }}{% if h.next_milestone in [7, 30, 75, 150, 365] %} 🧊{% else %} 🏅{% endif %}</small>
               </div>
               {% endif %}
               <div class="habit-week" aria-label="{{ _("Letzte 7 Tage") }}">
@@ -509,10 +509,10 @@
                 {% endfor %}
               </div>
               <details class="habit-cal">
-                <summary>{{ _("📅 Verlauf") }}{% if h.quote is not none %} · <b>{{ h.quote }} %</b> {{ _("geschafft") }}{% endif %}</summary>
+                <summary>{{ _("📅 Verlauf") }}{% if h.quote is not none %} · <b>{{ _(h.quote) }} %</b> {{ _("geschafft") }}{% endif %}</summary>
                 <div class="cal" role="img" aria-label="{{ _("Verlauf der letzten 12 Wochen") }}">
-                  <div class="cal-days"><span></span>{% for wd in ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] %}<span>{{ wd }}</span>{% endfor %}</div>
-                  {% for w in h.calendar %}<div class="cal-week"><span class="cal-month">{{ w.month }}</span>{% for c in w.cells %}<i class="c-{{ c.s }}" title="{{ c.t }}"></i>{% endfor %}</div>{% endfor %}
+                  <div class="cal-days"><span></span>{% for wd in ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] %}<span>{{ _(wd) }}</span>{% endfor %}</div>
+                  {% for w in h.calendar %}<div class="cal-week"><span class="cal-month">{{ _(w.month) }}</span>{% for c in w.cells %}<i class="c-{{ c.s }}" title="{{ c.t }}"></i>{% endfor %}</div>{% endfor %}
                 </div>
                 <div class="cal-legend"><span>{{ _("<i class=\"c-done\"></i>erledigt")|safe }}</span><span>{{ _("<i class=\"c-freeze\"></i>Freezer")|safe }}</span><span>{{ _("<i class=\"c-miss\"></i>verpasst")|safe }}</span><span>{{ _("<i class=\"c-free\"></i>frei")|safe }}</span><span>{{ _("<i class=\"c-open\"></i>heute offen")|safe }}</span></div>
                 <p class="cal-hint">{{ _("Jede Spalte ist eine Woche (oben Montag, unten Sonntag), ganz rechts die aktuelle. Leere Kästchen: Tage, die noch kommen.") }}</p>
@@ -525,7 +525,7 @@
                     <input type="hidden" name="days" value="{{ h.days }}"></div>
                   <div class="hb-field"><span>{{ _("Erinnerungen") }}</span>
                     <div class="time-pick">
-                      <div class="tp-list">{% for t in h.reminder_list %}<span class="tp-chip" data-t="{{ t }}">🔔 {{ t }}<button type="button" aria-label="{{ t }} entfernen">✕</button></span>{% endfor %}</div>
+                      <div class="tp-list">{% for t in h.reminder_list %}<span class="tp-chip" data-t="{{ t }}">🔔 {{ _(t) }}<button type="button" aria-label="{{ t }} entfernen">✕</button></span>{% endfor %}</div>
                       <div class="tp-add"><input class="input tp-input" type="time" value="20:00" aria-label="{{ _("Uhrzeit") }}"><button class="btn small" type="button" data-tp-add>{{ _("+ Zeit") }}</button></div>
                       <input type="hidden" name="reminders" value="{{ h.reminder_list|join(',') }}">
                     </div></div>
@@ -547,16 +547,16 @@
         <details class="hb-legend">
           <summary>{{ _("Welche Abzeichen gibt es?") }}</summary>
           <ul>
-            {% for b in hb.badges %}<li class="{% if b.have %}have{% endif %}"><span class="hb-legend-icon">{{ b.icon }}</span><span><b>{{ b.name }}</b> {% if b.have %}<em>{{ _("✓ geschafft") }}</em>{% else %}<em>{{ _("noch offen") }}</em>{% endif %}<br><small>{{ b.text }}</small></span></li>{% endfor %}
+            {% for b in hb.badges %}<li class="{% if b.have %}have{% endif %}"><span class="hb-legend-icon">{{ b.icon }}</span><span><b>{{ _(b.name) }}</b> {% if b.have %}<em>{{ _("✓ geschafft") }}</em>{% else %}<em>{{ _("noch offen") }}</em>{% endif %}<br><small>{{ _(b.text) }}</small></span></li>{% endfor %}
           </ul>
         </details>
         {% set tr = hb.treasury %}
         <details class="hb-legend hb-treasury">
-          <summary>{{ _("🏛️ Schatzkammer ·") }} {{ tr.found }}/{{ tr.total }} {{ _("Fundstücke") }}</summary>
+          <summary>{{ _("🏛️ Schatzkammer ·") }} {{ _(tr.found) }}/{{ _(tr.total) }} {{ _("Fundstücke") }}</summary>
           <p class="hbt-info">{{ _("Schatzkisten gibt es manchmal beim Abhaken, bei perfekten Tagen, sicher an jedem Meilenstein, für die Expedition der Woche, manchmal beim Tauchgang und im Adventkalender. Vor dem Öffnen tippst Du dreimal auf die Kiste – jedes Tippen kann die Seltenheit steigern.") }}</p>
           {% for t in tr.tiers %}
           <div class="hbt-tier" style="--tier: {{ t.color }}">
-            <b>{{ t.name }}</b>
+            <b>{{ _(t.name) }}</b>
             <div class="hbt-items">{% for it in t.list %}<span class="hbt-item{% if it.count %} have{% endif %}" title="{{ it.name if it.count else 'noch nicht gefunden' }}">{{ it.icon if it.count else "❔" }}<small>{{ it.name if it.count else "???" }}{% if it.count > 1 %} ×{{ it.count }}{% endif %}</small></span>{% endfor %}</div>
           </div>
           {% endfor %}
@@ -591,27 +591,27 @@
       {# ---------- An Bord: die Welt der Nautilus (Tiefe, Rang, Tauchgang, Expedition, Ausrüstung) ---------- #}
       <section class="card span-6" data-fold id="anbord">
         <div class="card-head"><h2 class="card-title">{{ icon("sub") }} {{ _("An Bord") }}</h2>
-          <span class="card-sub">🌊 {{ hb.depth_label }}{% if dive and dive.streak.current %} · 🔥 {{ dive.streak.current }} {{ _("Tauchg.") }}{% endif %}</span></div>
+          <span class="card-sub">🌊 {{ _(hb.depth_label) }}{% if dive and dive.streak.current %} · 🔥 {{ _(dive.streak.current) }} {{ _("Tauchg.") }}{% endif %}</span></div>
         <div class="hb-hero">
           <div class="hb-gauge" aria-hidden="true"><i style="height: {{ [hb.progress, 4]|max }}%"></i></div>
           <div class="hb-depth">
-            <div class="hb-depth-val">🌊 {{ hb.depth_label }} <small>{{ _("Tiefe") }}</small></div>
-            <div class="hb-rank">⚓ {{ hb.rank }} · {{ hb.zone_icon }} {{ hb.zone }}</div>
-            {% if hb.next_rank %}<div class="hb-next">{{ _("noch") }} {{ "{:,}".format(hb.to_next).replace(",", ".") }} {{ _("m bis") }} <b>{{ hb.next_rank }}</b></div>{% else %}<div class="hb-next">{{ _("Ganz unten angekommen – Großadmiral! 🏆") }}</div>{% endif %}
+            <div class="hb-depth-val">🌊 {{ _(hb.depth_label) }} <small>{{ _("Tiefe") }}</small></div>
+            <div class="hb-rank">⚓ {{ _(hb.rank) }} · {{ hb.zone_icon }} {{ _(hb.zone) }}</div>
+            {% if hb.next_rank %}<div class="hb-next">{{ _("noch") }} {{ "{:,}".format(hb.to_next).replace(",", ".") }} {{ _("m bis") }} <b>{{ _(hb.next_rank) }}</b></div>{% else %}<div class="hb-next">{{ _("Ganz unten angekommen – Großadmiral! 🏆") }}</div>{% endif %}
           </div>
         </div>
         {% if story %}{% set st = story %}
         <div class="ab-story">
-          <div class="hbc-head"><span>📖 {{ st.title }}</span>
-            <small>{% if st.begonnen %}{{ "Prolog" if st.kapitel == 0 else "Kapitel " ~ st.kapitel }}{% if st.kapitel_titel %} · {{ st.kapitel_titel }}{% endif %}{% else %}{{ _("noch nicht begonnen") }}{% endif %}</small></div>
+          <div class="hbc-head"><span>📖 {{ _(st.title) }}</span>
+            <small>{% if st.begonnen %}{{ "Prolog" if st.kapitel == 0 else "Kapitel " ~ st.kapitel }}{% if st.kapitel_titel %} · {{ _(st.kapitel_titel) }}{% endif %}{% else %}{{ _("noch nicht begonnen") }}{% endif %}</small></div>
           <div class="ab-story-row">
-            <span title="{{ _("Spiel-Abzeichen") }}">🏅 {{ st.abzeichen|length }}/{{ st.abzeichen_gesamt }}</span>
-            <span title="{{ _("Kodex-Einträge") }}">📜 {{ st.kodex }}/{{ st.kodex_gesamt }}</span>
-            <span title="{{ _("Freigeschaltete Enden") }}">🌑 {{ st.enden_frei }}/{{ st.enden|length }} {{ _("Enden") }}</span>
+            <span title="{{ _("Spiel-Abzeichen") }}">🏅 {{ st.abzeichen|length }}/{{ _(st.abzeichen_gesamt) }}</span>
+            <span title="{{ _("Kodex-Einträge") }}">📜 {{ _(st.kodex) }}/{{ _(st.kodex_gesamt) }}</span>
+            <span title="{{ _("Freigeschaltete Enden") }}">🌑 {{ _(st.enden_frei) }}/{{ st.enden|length }} {{ _("Enden") }}</span>
           </div>
-          {% if st.abzeichen %}<div class="ab-badges">{% for b in st.abzeichen %}<span title="{{ b.name }} – {{ b.text }}">{{ b.symbol }}</span>{% endfor %}</div>{% endif %}
+          {% if st.abzeichen %}<div class="ab-badges">{% for b in st.abzeichen %}<span title="{{ b.name }} – {{ b.text }}">{{ _(b.symbol) }}</span>{% endfor %}</div>{% endif %}
           <div class="ab-endings">
-            {% for e in st.enden %}<span class="ab-end{% if e.frei %} on{% endif %}" title="{{ e.hinweis }}"><i>{{ "🌑" if e.frei else "?" }}</i><small>{{ e.name }}</small></span>{% endfor %}
+            {% for e in st.enden %}<span class="ab-end{% if e.frei %} on{% endif %}" title="{{ e.hinweis }}"><i>{{ "🌑" if e.frei else "?" }}</i><small>{{ _(e.name) }}</small></span>{% endfor %}
           </div>
           {% if st.geheim and not (funde and funde.gesamt) %}<p class="ab-secret">{{ _("🔒 Es gibt Dinge, die noch niemand gefunden hat.") }}</p>{% endif %}
           <a class="btn primary ab-play" href="/bord">{{ "▶ Weiterspielen" if st.begonnen else "▶ Spielen" }}</a>
@@ -619,14 +619,14 @@
         {% endif %}
         {% if funde and funde.gesamt %}{% set fu = funde %}
         <div class="ab-funde">
-          <div class="hbc-head"><span>{{ _("🗝️ Geheime Abzeichen") }}</span><small>{{ fu.gefunden|length }}/{{ fu.gesamt }} {{ _("entdeckt") }}</small></div>
+          <div class="hbc-head"><span>{{ _("🗝️ Geheime Abzeichen") }}</span><small>{{ fu.gefunden|length }}/{{ _(fu.gesamt) }} {{ _("entdeckt") }}</small></div>
           <div class="ab-badges ab-funde-row">
-            {%- for f in fu.gefunden %}<span title="{{ f.name }} – {{ f.text }}">{{ f.symbol }}</span>{% endfor -%}
+            {%- for f in fu.gefunden %}<span title="{{ f.name }} – {{ f.text }}">{{ _(f.symbol) }}</span>{% endfor -%}
             {%- for i in range(fu.offen) %}<span class="ab-locked" title="{{ _("Noch nicht entdeckt") }}" aria-label="{{ _("Noch nicht entdeckt") }}">🔒</span>{% endfor -%}
           </div>
           {% if fu.gefunden %}
           <details class="ab-funde-more"><summary>{{ _("Entdeckte ansehen") }}</summary>
-            <ul>{% for f in fu.gefunden %}<li><span class="ab-fsym">{{ f.symbol }}</span><span><b>{{ f.name }}</b><small>{{ f.text }}</small></span></li>{% endfor %}</ul>
+            <ul>{% for f in fu.gefunden %}<li><span class="ab-fsym">{{ _(f.symbol) }}</span><span><b>{{ _(f.name) }}</b><small>{{ _(f.text) }}</small></span></li>{% endfor %}</ul>
           </details>
           {% endif %}
           {% if fu.offen or (story and story.geheim) %}<p class="ab-secret">{{ _("🔒 Es gibt Dinge, die noch niemand gefunden hat.") }}</p>{% endif %}
@@ -635,21 +635,21 @@
         {% if dive and dive.quests %}
         <div class="hb-dive{% if dive.complete %} done{% endif %}">
           <div class="hbc-head"><span>{{ _("🤿 Tauchgang heute") }}</span>
-            <small>{% if dive.complete %}{{ _("geschafft ✓") }}{% else %}{{ dive.done }}/{{ dive.total }} {{ _("Tagesaufgaben") }}{% endif %}{% if dive.streak.current %} · 🔥 {{ dive.streak.current }} {{ _("in Folge") }}{% endif %}</small></div>
+            <small>{% if dive.complete %}{{ _("geschafft ✓") }}{% else %}{{ _(dive.done) }}/{{ _(dive.total) }} {{ _("Tagesaufgaben") }}{% endif %}{% if dive.streak.current %} · 🔥 {{ _(dive.streak.current) }} {{ _("in Folge") }}{% endif %}</small></div>
           <ul class="dive-quests">
-            {% for q in dive.quests %}<li class="{{ 'done' if q.done }}"><span class="dq-ico">{{ "✅" if q.done else q.icon }}</span><span>{{ q.label }}</span><b>+{{ q.bonus }} m</b></li>{% endfor %}
+            {% for q in dive.quests %}<li class="{{ 'done' if q.done }}"><span class="dq-ico">{{ "✅" if q.done else q.icon }}</span><span>{{ _(q.label) }}</span><b>+{{ _(q.bonus) }} m</b></li>{% endfor %}
           </ul>
-          <small class="hbc-prize">{% if dive.complete %}{{ _("Aufgetaucht mit +") }}{{ dive.bonus }} {{ _("m Bonus. Morgen gibt es neue Aufgaben.") }}{% else %}{{ _("Alle drei erledigt = Tauchgang: +") }}{{ dive.bonus }} {{ _("m und mit Glück eine Schatzkiste 🎁") }}{% endif %}</small>
+          <small class="hbc-prize">{% if dive.complete %}{{ _("Aufgetaucht mit +") }}{{ _(dive.bonus) }} {{ _("m Bonus. Morgen gibt es neue Aufgaben.") }}{% else %}{{ _("Alle drei erledigt = Tauchgang: +") }}{{ _(dive.bonus) }} {{ _("m und mit Glück eine Schatzkiste 🎁") }}{% endif %}</small>
         </div>
         {% endif %}
         {% if hb.challenge %}{% set c = hb.challenge %}
         <div class="hb-challenge{% if c.done %} done{% elif c.lost %} lost{% endif %}">
           <div class="hbc-head"><span>{{ _("🧭 Expedition der Woche") }}</span>
-            <small>{% if c.done %}{{ _("geschafft ✓") }}{% elif c.lost %}{{ _("diese Woche nicht mehr schaffbar") }}{% else %}{{ _("noch") }} {{ c.days_left }} {{ "Tag" if c.days_left == 1 else "Tage" }}{% endif %}</small></div>
-          <div class="hbc-title"><span class="hbc-icon">{{ c.icon }}</span><span><b>{{ c.title }}</b><br><small>{{ c.text }}</small></span></div>
-          {% if c.story %}<p class="hbc-story">{{ c.story }}</p>{% endif %}
-          <div class="hbc-bar"><i style="width: {{ c.percent }}%"></i><span>{{ c.cur }}/{{ c.target }}</span></div>
-          <small class="hbc-prize">{% if c.done %}{{ _("Belohnung abgeholt: +") }}{{ c.bonus }} {{ _("m und eine epische Schatzkiste 🎁") }}{% else %}{{ _("Belohnung: +") }}{{ c.bonus }} {{ _("m und eine") }} <b style="color: {{ hb.tiers[2].color }}">{{ _("epische") }}</b> {{ _("Schatzkiste 🎁") }}{% endif %}</small>
+            <small>{% if c.done %}{{ _("geschafft ✓") }}{% elif c.lost %}{{ _("diese Woche nicht mehr schaffbar") }}{% else %}{{ _("noch") }} {{ _(c.days_left) }} {{ "Tag" if c.days_left == 1 else "Tage" }}{% endif %}</small></div>
+          <div class="hbc-title"><span class="hbc-icon">{{ c.icon }}</span><span><b>{{ _(c.title) }}</b><br><small>{{ _(c.text) }}</small></span></div>
+          {% if c.story %}<p class="hbc-story">{{ _(c.story) }}</p>{% endif %}
+          <div class="hbc-bar"><i style="width: {{ c.percent }}%"></i><span>{{ _(c.cur) }}/{{ _(c.target) }}</span></div>
+          <small class="hbc-prize">{% if c.done %}{{ _("Belohnung abgeholt: +") }}{{ _(c.bonus) }} {{ _("m und eine epische Schatzkiste 🎁") }}{% else %}{{ _("Belohnung: +") }}{{ _(c.bonus) }} {{ _("m und eine") }} <b style="color: {{ hb.tiers[2].color }}">{{ _("epische") }}</b> {{ _("Schatzkiste 🎁") }}{% endif %}</small>
         </div>
         {% endif %}
         {% if dive %}
@@ -659,7 +659,7 @@
             {% for e in dive.equipment %}<span class="ab-part{% if e.have %} on{% endif %}" title="{{ e.name }} – {{ 'eingebaut' if e.have else e.cond }}"><i>{{ e.icon }}</i>{% if not e.have %}<b style="width: {{ e.progress }}%"></b>{% endif %}</span>{% endfor %}
           </div>
           {% set nxt = dive.equipment|rejectattr("have")|first %}
-          {% if nxt %}<small class="hbc-prize">{{ _("Als Nächstes:") }} {{ nxt.icon }} <b>{{ nxt.name }}</b> – {{ nxt.cond }} ({{ nxt.progress }} %)</small>{% endif %}
+          {% if nxt %}<small class="hbc-prize">{{ _("Als Nächstes:") }} {{ nxt.icon }} <b>{{ _(nxt.name) }}</b> – {{ _(nxt.cond) }} ({{ _(nxt.progress) }} %)</small>{% endif %}
         </div>
         <a class="btn ab-log" href="/logbuch" data-nav="anbord">{{ _("📖 Tauch-Logbuch öffnen") }}</a>
         {% endif %}
@@ -668,14 +668,14 @@
       {% if advent and advent.active %}
       <section class="card span-6" data-fold id="advent">
         <div class="card-head"><h2 class="card-title"><span class="ic-emoji">🎄</span> {{ _("Adventkalender") }}</h2>
-          <span class="card-sub">{{ advent.opened }}{{ _("/24 offen") }}{% if advent.today_open == false %} {{ _("· Türchen") }} {{ advent.day }} {{ _("wartet!") }}{% endif %}</span></div>
+          <span class="card-sub">{{ _(advent.opened) }}{{ _("/24 offen") }}{% if advent.today_open == false %} {{ _("· Türchen") }} {{ _(advent.day) }} {{ _("wartet!") }}{% endif %}</span></div>
         <p class="adv-lead">{{ _("Die Weihnachtsfahrt der Nautilus: jeden Tag ein Türchen mit einem Stück Tiefsee – und Tauchmetern, Kisten und am 24. einem Geschenk.") }}</p>
         <div class="adv-grid">
           {% for d in advent.doors %}
           <button type="button" class="adv-door{% if d.opened %} open{% elif d.can %} ready{% endif %}{% if d.today %} today{% endif %}"
                   data-door="{{ d.day }}"{% if d.future %} disabled{% endif %} title="{% if d.opened %}{{ d.title }}{% elif d.future %}noch zu{% else %}öffnen{% endif %}">
-            {% if d.opened %}<span class="adv-num">{{ d.day }}</span><span class="adv-ico">{{ "🎁" if d.chest is not none else "✨" }}</span>
-            {% else %}<span class="adv-inside" aria-hidden="true">✨</span><span class="adv-leaf"><span class="adv-num">{{ d.day }}</span>{% if d.chest is not none %}<span class="adv-ico">🎀</span>{% endif %}</span>{% endif %}
+            {% if d.opened %}<span class="adv-num">{{ _(d.day) }}</span><span class="adv-ico">{{ "🎁" if d.chest is not none else "✨" }}</span>
+            {% else %}<span class="adv-inside" aria-hidden="true">✨</span><span class="adv-leaf"><span class="adv-num">{{ _(d.day) }}</span>{% if d.chest is not none %}<span class="adv-ico">🎀</span>{% endif %}</span>{% endif %}
           </button>
           {% endfor %}
         </div>
@@ -686,7 +686,7 @@
       <section class="card span-6" data-fold id="haushalt">
         <div class="card-head">
           <h2 class="card-title">{{ icon("wallet") }} {{ _("Haushaltsbuch") }}</h2>
-          <span class="card-sub">{{ b.label }}</span>
+          <span class="card-sub">{{ _(b.label) }}</span>
         </div>
         <form class="row" id="budget-form" autocomplete="off">
           <input class="input" name="text" placeholder="{{ _("12,50 Mittagessen") }}" maxlength="300" required enterkeyhint="done">
@@ -704,7 +704,7 @@
           <div class="stat{% if b.left < 0 %} warn{% endif %}"><div class="stat-label">{{ "Übrig" if b.left >= 0 else "Überzogen" }}</div>
             <div class="stat-value">{{ euro(b.left|abs) }}</div>
             <div class="meter"><div class="{{ 'low' if b.limit_percent >= 100 else 'mid' if b.limit_percent >= 80 else '' }}" style="width: {{ [b.limit_percent, 100]|min }}%"></div></div>
-            <div class="stat-sub">{{ b.limit_percent }} {{ _("% von") }} {{ euro(b.limit) }}</div></div>
+            <div class="stat-sub">{{ _(b.limit_percent) }} {{ _("% von") }} {{ euro(b.limit) }}</div></div>
           {% endif %}
           <div class="stat"><div class="stat-label">{{ _("Einnahmen") }}</div><div class="stat-value">{{ euro(b.income) }}</div>
             {% if b.income %}<div class="stat-sub">{{ _("Bilanz") }} {{ euro(b.balance) }}</div>{% endif %}</div>
@@ -712,7 +712,7 @@
         {% if b.categories %}
         <ul class="cats" aria-label="{{ _("Ausgaben nach Kategorie") }}">
           {% for c in b.categories[:6] %}
-          <li><span class="cat-name">{{ c.icon }} {{ c.name }}</span>
+          <li><span class="cat-name">{{ c.icon }} {{ _(c.name) }}</span>
             <span class="cat-bar"><span style="width: {{ (c.cents * 100 / b.categories[0].cents)|round(1) }}%"></span></span>
             <span class="cat-val num">{{ euro(c.cents) }}</span></li>
           {% endfor %}
@@ -724,8 +724,8 @@
           <li class="entry">
             <span class="entry-icon">{{ e.icon }}</span>
             <span class="entry-main"><span class="entry-note">{{ e.note or e.category }}</span>
-              <span class="entry-meta">{{ e.category }} · {{ e.day[8:10] }}.{{ e.day[5:7] }}.</span></span>
-            <span class="entry-amount num{% if e.kind == 'ein' %} plus{% endif %}">{{ "+" if e.kind == "ein" else "−" }}{{ e.euro }}</span>
+              <span class="entry-meta">{{ _(e.category) }} · {{ e.day[8:10] }}.{{ e.day[5:7] }}.</span></span>
+            <span class="entry-amount num{% if e.kind == 'ein' %} plus{% endif %}">{{ "+" if e.kind == "ein" else "−" }}{{ _(e.euro) }}</span>
             <button class="btn ghost small" type="button" data-delete="/budget/{{ e.id }}" data-confirm="Eintrag „{{ e.note or e.category }}“ ({{ e.euro }}) löschen?" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button>
           </li>
           {% endfor %}
@@ -747,8 +747,8 @@
         <ul class="items">
           {% for n in notes %}
           <li class="item">
-            <div class="item-text">{{ n.text }}</div>
-            <div class="item-meta"><span title="{{ n.created_at }}">{{ n.ago }}</span>
+            <div class="item-text">{{ _(n.text) }}</div>
+            <div class="item-meta"><span title="{{ n.created_at }}">{{ _(n.ago) }}</span>
               <button class="btn ghost small" type="button" data-delete="/notes/{{ n.id }}" data-confirm="{{ _("Notiz löschen?") }}" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button></div>
           </li>
           {% endfor %}
@@ -761,11 +761,11 @@
         <div class="card-head"><h2 class="card-title">{{ icon("drop") }} {{ _("Wetter") }}</h2>
           <span class="card-sub">{{ "Warnungen per Push" if push_enabled else "" }}</span></div>
         {% for r in rain if r.state != "unknown" %}
-        <div class="rain-line{% if r.state != 'dry' %} wet{% endif %}">🌂 <b>{{ r.location }}:</b> {{ r.text }}</div>
+        <div class="rain-line{% if r.state != 'dry' %} wet{% endif %}">🌂 <b>{{ r.location }}:</b> {{ _(r.text) }}</div>
         {% endfor %}
         {% for w in warnings %}
         <div class="wx-warn{% if w.urgent %} urgent{% endif %}"><span class="wx-warn-icon">{{ w.icon }}</span>
-          <div><b>{{ w.title }}</b><span>{{ w.text }}</span></div></div>
+          <div><b>{{ _(w.title) }}</b><span>{{ _(w.text) }}</span></div></div>
         {% endfor %}
         {% if weather.locations %}
         <div class="weather">
@@ -778,7 +778,7 @@
             <div class="wx-temp num">{{ (w.temperature|round|int) }}°</div>
             <div class="wx-facts">
               <span>{{ icon("thermo", 14) }} {{ _("gefühlt") }} {{ (w.feels_like|round|int) }}°</span>
-              <span>{{ icon("drop", 14) }} {{ w.humidity }} %</span>
+              <span>{{ icon("drop", 14) }} {{ _(w.humidity) }} %</span>
               <span>{{ icon("wind", 14) }} {{ "%.0f"|format(w.wind_speed) }} {{ _("km/h") }}</span>
             </div>
             <div class="wx-days">
@@ -786,7 +786,7 @@
               <div>
                 <div class="label">{{ "Heute" if loop.first else "Morgen" }}</div>
                 <div class="num">{{ (day.temp_min|round|int) }}° / <b>{{ (day.temp_max|round|int) }}°</b></div>
-                {% if day.precipitation_probability is not none %}<div class="label">{{ _("Regen") }} {{ day.precipitation_probability }} %</div>{% endif %}
+                {% if day.precipitation_probability is not none %}<div class="label">{{ _("Regen") }} {{ _(day.precipitation_probability) }} %</div>{% endif %}
               </div>
               {% endfor %}
             </div>
@@ -811,13 +811,13 @@
           {% for acc in inbox.accounts %}
           <div>
             <div class="mailbox-head">
-              <span class="card-sub">{{ acc.name }}</span>
+              <span class="card-sub">{{ _(acc.name) }}</span>
               <span><span class="mailbox-count num">{{ acc.unread if acc.unread is not none else "–" }}</span> <span class="card-sub">{{ _("ungelesen") }}</span></span>
             </div>
             {% if acc.latest %}
             <ul class="mail-items">
               {% for m in acc.latest[:4] %}
-              <li><a href="/mail/{{ acc.index }}/{{ m.uid }}"><div class="mail-from">{{ m.from }}</div><div class="mail-subject">{{ m.subject }}</div></a></li>
+              <li><a href="/mail/{{ acc.index }}/{{ m.uid }}"><div class="mail-from">{{ _(m.from) }}</div><div class="mail-subject">{{ _(m.subject) }}</div></a></li>
               {% endfor %}
             </ul>
             {% elif acc.unread == 0 %}<p class="notice">{{ _("Alles gelesen. ✨") }}</p>{% endif %}
@@ -827,9 +827,9 @@
         </div>
         {% set w = inbox.watch %}
         <p class="card-sub mail-watch">{{ _("🔔 Mitteilung bei neuer Mail:") }}
-          {% if not w.on %}{{ _("aus") }}{% elif not w.push %}{{ _("keine Push-Mitteilungen eingerichtet") }}{% else %}{{ _("an") }}{% if w.checked %} {{ _("· zuletzt geprüft") }} {{ w.checked }}{% endif %}{% if w.sent %} {{ _("· letzte Mitteilung") }} {{ w.sent }}{% endif %}{% endif %}
+          {% if not w.on %}{{ _("aus") }}{% elif not w.push %}{{ _("keine Push-Mitteilungen eingerichtet") }}{% else %}{{ _("an") }}{% if w.checked %} {{ _("· zuletzt geprüft") }} {{ _(w.checked) }}{% endif %}{% if w.sent %} {{ _("· letzte Mitteilung") }} {{ _(w.sent) }}{% endif %}{% endif %}
         </p>
-        {% if w.on and w.error %}<p class="notice error">{{ _("Mail-Wächter:") }} {{ w.error }}</p>{% endif %}
+        {% if w.on and w.error %}<p class="notice error">{{ _("Mail-Wächter:") }} {{ _(w.error) }}</p>{% endif %}
         {% endif %}
       </section>
 
@@ -845,10 +845,10 @@
         <ul class="items">
           {% for c in clips %}
           <li class="item clip">
-            <div class="item-text">{{ c.text }}</div>
-            <textarea class="hidden-copy" readonly tabindex="-1" aria-hidden="true">{{ c.text }}</textarea>
+            <div class="item-text">{{ _(c.text) }}</div>
+            <textarea class="hidden-copy" readonly tabindex="-1" aria-hidden="true">{{ _(c.text) }}</textarea>
             <div class="item-meta">
-              <span title="{{ c.created_at }}">{{ c.ago }}{% if c.device %} · {{ c.device }}{% endif %}</span>
+              <span title="{{ c.created_at }}">{{ _(c.ago) }}{% if c.device %} · {{ _(c.device) }}{% endif %}</span>
               <span class="row">
                 <button class="btn ghost small" type="button" data-copy>{{ icon("copy", 15) }} {{ _("Kopieren") }}</button>
                 <button class="btn ghost small" type="button" data-delete="/clipboard/{{ c.id }}" data-confirm="{{ _("Eintrag löschen?") }}" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button>
@@ -874,14 +874,14 @@
           {% for f in file_list %}
           <li class="file">
             <a class="file-thumb" href="/files/{{ f.id }}/view">{% if f.image %}<img src="/files/{{ f.id }}" alt="" loading="lazy">{% else %}<span>{{ f.icon }}</span>{% endif %}</a>
-            <a class="file-main" href="/files/{{ f.id }}/view"><span class="file-name">{{ f.name }}</span>
-              <span class="file-meta">{{ f.human }} · {{ f.created_at[8:10] }}.{{ f.created_at[5:7] }}. {{ f.created_at[11:16] }}{% if f.device %} · {{ f.device }}{% endif %}</span></a>
+            <a class="file-main" href="/files/{{ f.id }}/view"><span class="file-name">{{ _(f.name) }}</span>
+              <span class="file-meta">{{ f.human }} · {{ f.created_at[8:10] }}.{{ f.created_at[5:7] }}. {{ f.created_at[11:16] }}{% if f.device %} · {{ _(f.device) }}{% endif %}</span></a>
             <a class="btn ghost small" href="/files/{{ f.id }}?download=1" aria-label="{{ _("Herunterladen") }}">{{ icon("download", 15) }}</a>
             <button class="btn ghost small" type="button" data-delete="/files/{{ f.id }}" data-confirm="„{{ f.name }}“ löschen?" aria-label="{{ _("Löschen") }}">{{ icon("trash", 15) }}</button>
           </li>
           {% endfor %}
         </ul>
-        <p class="hint">{{ _("Bis") }} {{ file_usage.max_mb }} {{ _("MB pro Datei · noch") }} {{ file_usage.free_human }} {{ _("frei auf der SD-Karte") }}</p>
+        <p class="hint">{{ _("Bis") }} {{ _(file_usage.max_mb) }} {{ _("MB pro Datei · noch") }} {{ file_usage.free_human }} {{ _("frei auf der SD-Karte") }}</p>
         {% else %}
         <p class="empty">{{ _("Noch keine Dateien. Vom iPhone am einfachsten über das Teilen-Menü (Kurzbefehl „Auf den Pi“).") }}</p>
         {% endif %}
@@ -890,7 +890,7 @@
       {# ---------- Pi-Status ---------- #}
       {% set st = system %}
       <section class="card span-6" data-fold id="pi">
-        <div class="card-head"><h2 class="card-title">{{ icon("cpu") }} {{ _("Pi-Status") }}</h2><span class="card-sub">{{ st.hostname }}</span></div>
+        <div class="card-head"><h2 class="card-title">{{ icon("cpu") }} {{ _("Pi-Status") }}</h2><span class="card-sub">{{ _(st.hostname) }}</span></div>
         <div class="stats">
           {% if st.cpu_temp is not none %}
           <div class="stat{% if st.cpu_temp >= 75 %} warn{% endif %}" data-live-stat="temp">
@@ -901,7 +901,7 @@
           {% endif %}
           <div class="stat">
             <div class="stat-label">{{ icon("cpu", 14) }} {{ _("Auslastung") }}</div>
-            <div class="stat-value"><span data-live="load">{{ st.load_percent }}</span> %</div>
+            <div class="stat-value"><span data-live="load">{{ _(st.load_percent) }}</span> %</div>
             <div class="meter"><div class="{{ 'low' if st.load_percent >= 90 else 'mid' if st.load_percent >= 60 else '' }}" style="width: {{ [st.load_percent, 100]|min }}%"></div></div>
           </div>
           {% if st.cpu_load and st.cpu_load.nautilus is not none %}
@@ -914,9 +914,9 @@
           {% if st.memory %}
           <div class="stat{% if st.memory.percent >= 90 %} warn{% endif %}">
             <div class="stat-label">{{ _("Arbeitsspeicher") }}</div>
-            <div class="stat-value">{{ st.memory.percent }} %</div>
-            <div class="stat-sub">{{ st.memory.used_mb }} / {{ st.memory.total_mb }} {{ _("MB") }}</div>
-            <div class="meter"><div class="{{ 'low' if st.memory.percent >= 90 else 'mid' if st.memory.percent >= 75 else '' }}" style="width: {{ st.memory.percent }}%"></div></div>
+            <div class="stat-value">{{ _(st.memory.percent) }} %</div>
+            <div class="stat-sub">{{ _(st.memory.used_mb) }} / {{ _(st.memory.total_mb) }} {{ _("MB") }}</div>
+            <div class="meter"><div class="{{ 'low' if st.memory.percent >= 90 else 'mid' if st.memory.percent >= 75 else '' }}" style="width: {{ _(st.memory.percent) }}%"></div></div>
           </div>
           {% endif %}
           {% set used = 100 - st.disk.free_percent %}
@@ -924,7 +924,7 @@
             <div class="stat-label">{{ _("SD-Karte") }}</div>
             <div class="stat-value">{{ num(st.disk.free_gb) }} {{ _("GB") }}</div>
             <div class="stat-sub">{{ _("frei von") }} {{ num(st.disk.total_gb) }} {{ _("GB") }}</div>
-            <div class="meter"><div class="{{ 'low' if used >= 90 else 'mid' if used >= 75 else '' }}" style="width: {{ used }}%"></div></div>
+            <div class="meter"><div class="{{ 'low' if used >= 90 else 'mid' if used >= 75 else '' }}" style="width: {{ _(used) }}%"></div></div>
           </div>
           <div class="stat">
             <div class="stat-label">{{ icon("clock", 14) }} {{ _("Läuft seit") }}</div>
@@ -939,7 +939,7 @@
           {% endif %}
         </div>
         {% if st.warnings %}
-        <ul class="warnings">{% for w in st.warnings %}<li>{{ icon("warning", 15) }} {{ w }}</li>{% endfor %}</ul>
+        <ul class="warnings">{% for w in st.warnings %}<li>{{ icon("warning", 15) }} {{ _(w) }}</li>{% endfor %}</ul>
         {% endif %}
       </section>
 
@@ -953,23 +953,23 @@
           <div class="watch-row">
             <span class="watch-dot {{ 'ok' if net.online else 'bad' if net.online == false else '' }}"></span>
             <div><b>{{ _("Internet") }}</b>
-              <span>{% if net.checks %}{{ num(net.available) }} {{ _("% erreichbar (24 h) · Ø") }} {{ net.avg_ms }} {{ _("ms") }}{% if watch.net_week.outages %} · {{ watch.net_week.outages|length }} {{ "Ausfall" if watch.net_week.outages|length == 1 else "Ausfälle" }} {{ _("in 7 Tagen") }}{% endif %}{% else %}{{ _("erste Messung läuft …") }}{% endif %}</span>
-              {% for o in watch.net_week.outages[:3] %}<small>{{ _("Ausfall") }} {{ o.label }}</small>{% endfor %}</div>
+              <span>{% if net.checks %}{{ num(net.available) }} {{ _("% erreichbar (24 h) · Ø") }} {{ _(net.avg_ms) }} {{ _("ms") }}{% if watch.net_week.outages %} · {{ watch.net_week.outages|length }} {{ "Ausfall" if watch.net_week.outages|length == 1 else "Ausfälle" }} {{ _("in 7 Tagen") }}{% endif %}{% else %}{{ _("erste Messung läuft …") }}{% endif %}</span>
+              {% for o in watch.net_week.outages[:3] %}<small>{{ _("Ausfall") }} {{ _(o.label) }}</small>{% endfor %}</div>
           </div>
           <div class="watch-row">
             <span class="watch-dot {{ 'bad' if sto.readonly or sto.level == 2 else 'warn' if sto.level == 1 else 'ok' }}"></span>
             <div><b>{{ _("Speicher") }}</b>
-              <span>{{ num(sto.free_gb) }} {{ _("GB frei (") }}{{ sto.free_percent }} %){% if sto.readonly %} · <b class="bad-ink">{{ _("schreibgeschützt!") }}</b>{% endif %}{% if watch.storage_journal == false %} {{ _("· Lesefehler-Prüfung braucht Leserechte (siehe unten)") }}{% endif %}</span></div>
+              <span>{{ num(sto.free_gb) }} {{ _("GB frei (") }}{{ _(sto.free_percent) }} %){% if sto.readonly %} · <b class="bad-ink">{{ _("schreibgeschützt!") }}</b>{% endif %}{% if watch.storage_journal == false %} {{ _("· Lesefehler-Prüfung braucht Leserechte (siehe unten)") }}{% endif %}</span></div>
           </div>
           <div class="watch-row">
             <span class="watch-dot {{ 'warn' if sec.counts.login_fail or sec.counts.ssh_fail else 'ok' }}"></span>
             <div><b>{{ _("Sicherheit") }}</b>
-              <span>{% set c = sec.counts %}{% if c %}{% if c.login_fail %}{{ c.login_fail }} {{ _("falsche Passwörter ·") }} {% endif %}{% if c.ssh_fail %}{{ c.ssh_fail }} {{ _("SSH-Fehlversuche ·") }} {% endif %}{% if c.ssh_ok %}{{ c.ssh_ok }} {{ _("SSH-Anmeldungen ·") }} {% endif %}{% if c.new_device %}{{ c.new_device }} {{ _("neue Geräte ·") }} {% endif %}{{ _("letzte 24 h") }}{% else %}{{ _("Alles ruhig in den letzten 24 h") }}{% endif %}</span>
+              <span>{% set c = sec.counts %}{% if c %}{% if c.login_fail %}{{ _(c.login_fail) }} {{ _("falsche Passwörter ·") }} {% endif %}{% if c.ssh_fail %}{{ _(c.ssh_fail) }} {{ _("SSH-Fehlversuche ·") }} {% endif %}{% if c.ssh_ok %}{{ _(c.ssh_ok) }} {{ _("SSH-Anmeldungen ·") }} {% endif %}{% if c.new_device %}{{ _(c.new_device) }} {{ _("neue Geräte ·") }} {% endif %}{{ _("letzte 24 h") }}{% else %}{{ _("Alles ruhig in den letzten 24 h") }}{% endif %}</span>
               {% if sec.ssh_available == false or watch.storage_journal == false %}<small>{{ _("Für SSH- und Lesefehler-Überwachung einmal im Nautilus-Terminal: <code>sudo usermod -aG systemd-journal $USER</code> – danach Pi neu starten.")|safe }}</small>{% endif %}</div>
           </div>
           {% if sec.events %}
           <ul class="watch-events">
-            {% for e in sec.events[:5] %}<li><span>{{ e.time }}</span> {{ e.label }} <em>{{ e.detail }}</em></li>{% endfor %}
+            {% for e in sec.events[:5] %}<li><span>{{ _(e.time) }}</span> {{ _(e.label) }} <em>{{ _(e.detail) }}</em></li>{% endfor %}
           </ul>
           {% endif %}
         </div>
@@ -1036,17 +1036,17 @@
       <section class="card span-12" data-fold id="temperatur">
         <div class="card-head">
           <h2 class="card-title">{{ icon("thermo") }} {{ _("Temperatur &amp; Betrieb") }}</h2>
-          <span class="card-sub">{% if pw.temp is not none %}<span data-live="temp">{{ num(pw.temp) }}</span> °C · {% endif %}{{ pw.mode_label }} {{ _("· Nautilus") }} {{ "ruht" if pw.resting else "aktiv" }}</span>
+          <span class="card-sub">{% if pw.temp is not none %}<span data-live="temp">{{ num(pw.temp) }}</span> °C · {% endif %}{{ _(pw.mode_label) }} {{ _("· Nautilus") }} {{ "ruht" if pw.resting else "aktiv" }}</span>
         </div>
         <div class="power">
           <div class="power-now">
             <div class="power-temp num{% if pw.temp is not none and pw.temp > pw.target + 2 %} warm{% endif %}" data-live-warm>
               <span data-live="temp">{{ num(pw.temp) if pw.temp is not none else "–" }}</span><small>°C</small></div>
-            <div class="power-meta">{{ _("Ziel") }} {{ "%.0f"|format(pw.target) }} °C{% if pw.target_note %} <span title="{{ _("Oktober bis April gilt ein um 5 °C höheres Ziel – im geheizten Zimmer ist der Pi schon im Leerlauf wärmer") }}">{{ pw.target_note }}</span>{% endif %}{% if pw.clock_mhz %} {{ _("· Takt") }} <span data-live="clock">{{ pw.clock_mhz }}</span> {{ _("MHz") }}{% endif %}</div>
-            <div class="power-meta">{{ _("Gerade aktiv:") }} <b>{{ "Brutales Kühlen" if pw.emergency else pw.active_label }}</b>{% if pw.online_cores and pw.online_cores != "0-3" %} {{ _("· Kerne") }} {{ pw.online_cores }}{% endif %}</div>
+            <div class="power-meta">{{ _("Ziel") }} {{ "%.0f"|format(pw.target) }} °C{% if pw.target_note %} <span title="{{ _("Oktober bis April gilt ein um 5 °C höheres Ziel – im geheizten Zimmer ist der Pi schon im Leerlauf wärmer") }}">{{ _(pw.target_note) }}</span>{% endif %}{% if pw.clock_mhz %} {{ _("· Takt") }} <span data-live="clock">{{ _(pw.clock_mhz) }}</span> {{ _("MHz") }}{% endif %}</div>
+            <div class="power-meta">{{ _("Gerade aktiv:") }} <b>{{ "Brutales Kühlen" if pw.emergency else pw.active_label }}</b>{% if pw.online_cores and pw.online_cores != "0-3" %} {{ _("· Kerne") }} {{ _(pw.online_cores) }}{% endif %}</div>
             <div class="seg power-modes" role="group" aria-label="{{ _("Betriebsmodus") }}">
               {% for key, m in pw.modes.items() %}
-              <button type="button" data-power="{{ key }}" aria-pressed="{{ 'true' if key == pw.mode else 'false' }}" title="{{ m.hint }}">{{ m.label }}</button>
+              <button type="button" data-power="{{ key }}" aria-pressed="{{ 'true' if key == pw.mode else 'false' }}" title="{{ m.hint }}">{{ _(m.label) }}</button>
               {% endfor %}
             </div>
             <p class="power-hint" id="power-hint">{{ pw.modes[pw.mode].hint }}</p>
@@ -1063,10 +1063,10 @@
             <div class="power-setup">
               {{ icon("warning", 15) }}
               <span>{% if not pw.helper_installed %}{{ _("Zum Umschalten einmalig im Nautilus-Terminal ausführen:") }}{% else %}{{ _("Das Hilfsprogramm ist veraltet – für Brutales Kühlen (Kerne &amp; Dienste) einmal im Nautilus-Terminal ausführen:") }}{% endif %}
-              <code>sudo bash {{ base_dir }}/power/install.sh</code></span>
+              <code>sudo bash {{ _(base_dir) }}/power/install.sh</code></span>
             </div>
             {% elif pw.error %}
-            <div class="power-setup">{{ icon("warning", 15) }}<span>{{ pw.error }}</span></div>
+            <div class="power-setup">{{ icon("warning", 15) }}<span>{{ _(pw.error) }}</span></div>
             {% endif %}
           </div>
           <div class="power-chart">
@@ -1094,24 +1094,24 @@
               <a class="btn primary" href="/terminal">{{ icon("terminal", 15) }} {{ _("Nautilus-Terminal") }}</a>
               {% for key, c in commands.items() %}
               <button class="btn small{% if c[2] %} danger{% endif %}" type="button" data-terminal-cmd="{{ key }}"
-                      title="{{ c[1] }}"{% if c[2] %} data-confirm="{{ c[2] }}"{% endif %}>{{ c[0] }}</button>
+                      title="{{ c[1] }}"{% if c[2] %} data-confirm="{{ c[2] }}"{% endif %}>{{ _(c[0]) }}</button>
               {% endfor %}
             </div>
           </div>
           {% endif %}
           <div class="sys-box" id="update-box">
             <h4>{{ icon("download", 16) }} {{ _("Nautilus aktualisieren") }} <span class="pill" id="update-pill">…</span></h4>
-            <p id="update-text" style="white-space:pre-line">{{ _("Installiert:") }} <b>{{ bunkeros.name }} {{ bunkeros.version }}</b>{% if version %} ({{ version.sha[:7] }}){% endif %}</p>
+            <p id="update-text" style="white-space:pre-line">{{ _("Installiert:") }} <b>{{ _(bunkeros.name) }} {{ bunkeros.version }}</b>{% if version %} ({{ version.sha[:7] }}){% endif %}</p>
             {% if bunkeros.history %}
             <details class="os-history"><summary>{{ _("Versionsverlauf") }}</summary>
               <ol class="os-list">{% for h in bunkeros.history[:12] %}
                 <li class="os-item">
                   <details{% if loop.first %} open{% endif %}>
                     <summary>
-                      <span class="os-top"><b class="num">{{ h.version }}</b><span class="os-size os-{{ h.size }}">{{ h.size }}</span><small>{{ h.date[8:10] }}.{{ h.date[5:7] }}.{{ h.date[:4] }}</small></span>
-                      <span class="os-title">{{ h.text }}</span>
+                      <span class="os-top"><b class="num">{{ h.version }}</b><span class="os-size os-{{ h.size }}">{{ _(h.size) }}</span><small>{{ h.date[8:10] }}.{{ h.date[5:7] }}.{{ h.date[:4] }}</small></span>
+                      <span class="os-title">{{ _(h.text) }}</span>
                     </summary>
-                    {% if h.details %}<ul class="os-details">{% for d in h.details %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+                    {% if h.details %}<ul class="os-details">{% for d in h.details %}<li>{{ _(d) }}</li>{% endfor %}</ul>{% endif %}
                   </details>
                 </li>{% endfor %}</ol>
             </details>
@@ -1138,7 +1138,7 @@
             {% if api_tokens %}
             <ul class="token-list">
               {% for t in api_tokens %}
-              <li><span><b>{{ t.name }}</b><small>{{ _("seit") }} {{ t.created }} {{ _("· zuletzt") }} {{ t.used }}</small></span>
+              <li><span><b>{{ _(t.name) }}</b><small>{{ _("seit") }} {{ _(t.created) }} {{ _("· zuletzt") }} {{ _(t.used) }}</small></span>
                 <button class="btn ghost small danger" type="button" data-delete="/system/tokens/{{ t.id }}" data-confirm="Schlüssel „{{ t.name }}“ widerrufen? Kurzbefehle damit funktionieren dann nicht mehr.">{{ _("Widerrufen") }}</button></li>
               {% endfor %}
             </ul>
@@ -1155,7 +1155,7 @@
           </div>
           <div class="sys-box" id="https-box" data-url="{{ https_url or '' }}">
             <h4>{{ _("🔐 Sichere Verbindung (HTTPS)") }} <span class="pill" id="https-pill">…</span></h4>
-            <p id="https-text">{% if https_url %}{{ _("Eingerichtet:") }} <b>{{ https_url }}</b>{% else %}{{ _("Noch nicht eingerichtet – Anleitung:") }} <code>{{ _("docs/HTTPS-Anleitung.md") }}</code>{{ _(", am Pi einmal") }} <code>bash {{ app_dir }}/tools/https.sh</code>.{% endif %}</p>
+            <p id="https-text">{% if https_url %}{{ _("Eingerichtet:") }} <b>{{ https_url }}</b>{% else %}{{ _("Noch nicht eingerichtet – Anleitung:") }} <code>{{ _("docs/HTTPS-Anleitung.md") }}</code>{{ _(", am Pi einmal") }} <code>bash {{ _(app_dir) }}/tools/https.sh</code>.{% endif %}</p>
             <p class="hint" id="https-hint" hidden>{{ _("Du nutzt noch die alte Adresse. Öffne die neue in Safari und füge sie neu zum Home-Bildschirm hinzu – dann läuft die App über HTTPS.") }}</p>
           </div>
           <div class="sys-box" id="bday-box">
@@ -1193,7 +1193,7 @@
             </div>
             <p>{{ _("Dann am Pi eintippen – per SSH, nicht im Bunker-Terminal (das hält beim Entfernen selbst an):") }}</p>
             <div class="login-out">
-              <code class="cmd-line" id="remove-cmd">bash {{ app_dir }}/tools/uninstall.sh</code>
+              <code class="cmd-line" id="remove-cmd">bash {{ _(app_dir) }}/tools/uninstall.sh</code>
               <button class="btn small" type="button" id="remove-copy">{{ icon("copy", 14) }} {{ _("Kopieren") }}</button>
             </div>
             <p class="hint">{{ _("Der Befehl zählt auf, was entfernt wird, fragt nach und legt auf Wunsch noch eine Sicherung im Home-Ordner an. Nur schauen, ohne etwas zu löschen: <code>… uninstall.sh --probe</code>. Tailscale und Pi-hole bleiben, außer Du sagst ausdrücklich Ja.")|safe }}</p>
@@ -1234,7 +1234,7 @@
   </script>
   <nav class="tabbar" aria-label="{{ _("Schnellnavigation") }}">
     <a href="#top" data-tab="top">{{ icon("grid", 22) }}<span>{{ _("Übersicht") }}</span></a>
-    {% for n in nav[:3] %}<a href="{{ n.href }}" data-nav="{{ n.key }}">{{ icon(n.icon, 22) }}<span>{{ n.short }}</span></a>
+    {% for n in nav[:3] %}<a href="{{ n.href }}" data-nav="{{ n.key }}">{{ icon(n.icon, 22) }}<span>{{ _(n.short) }}</span></a>
     {% endfor %}
     <button type="button" data-open-more aria-expanded="false">{{ icon("dots", 22) }}<span>{{ _("Mehr") }}</span></button>
   </nav>
