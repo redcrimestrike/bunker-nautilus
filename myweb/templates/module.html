@@ -20,7 +20,7 @@
         <div class="state">{% if m.on %}{{ _("eingeschaltet") }}{% elif m.removed %}{{ _("entfernt – Daten gelöscht") }}{% else %}{{ _("ausgeschaltet – Daten bleiben erhalten") }}{% endif %}</div>
         {% if m.has_data and not m.removed %}<button class="remove" type="button" data-remove="{{ m.key }}" data-name="{{ m.name }}">{{ _("Entfernen und Daten löschen …") }}</button>{% endif %}
       </div>
-      <label class="switch" title="{{ m.name }} ein- oder ausschalten">
+      <label class="switch" title="{{ _("{name} ein- oder ausschalten", name=m.name) }}">
         <input type="checkbox" data-switch="{{ m.key }}"{% if m.on %} checked{% endif %} aria-label="{{ m.name }}">
         <span></span>
       </label>

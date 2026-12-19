@@ -162,6 +162,8 @@ def nav(available: List[str], labels: Optional[Dict[str, str]] = None) -> List[D
         if k not in available:
             continue
         key, href, icon, name, short = meta[k]
+        from services.i18n import t
+        name, short = t(name), t(short)
         if labels and k in labels:
             name = short = labels[k]
         out.append({"key": key, "href": href, "icon": icon, "name": name, "short": short})

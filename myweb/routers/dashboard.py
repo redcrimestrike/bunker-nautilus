@@ -39,13 +39,14 @@ def _app_dir() -> str:
 
 
 def _greeting(hour: int) -> str:
+    from services.i18n import t
     if 5 <= hour < 11:
-        return "Guten Morgen"
+        return t("Guten Morgen")
     if 11 <= hour < 18:
-        return "Guten Tag"
+        return t("Guten Tag")
     if 18 <= hour < 23:
-        return "Guten Abend"
-    return "Gute Nacht"
+        return t("Guten Abend")
+    return t("Gute Nacht")
 
 
 def _device_kind(name: str) -> str:

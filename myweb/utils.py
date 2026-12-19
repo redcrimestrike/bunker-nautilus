@@ -4,9 +4,26 @@ from datetime import datetime
 WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli",
           "August", "September", "Oktober", "November", "Dezember"]
+WEEKDAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July",
+             "August", "September", "October", "November", "December"]
+
+
+def _en() -> bool:
+    """Englische Oberfläche eingestellt? (Import hier, damit utils ohne Datenbank nutzbar bleibt.)"""
+    try:
+        from services import i18n
+        return i18n.lang() == "en"
+    except Exception:
+        return False
+
+
+_EN_UNITS = {"Minute": "minute", "Minuten": "minutes", "Stunde": "hour", "Stunden": "hours", "Tag": "day", "Tagen": "days"}
 
 
 def _plural(n: int, singular: str, plural: str) -> str:
+    if _en():
+        return f"{n} {_EN_UNITS[singular if n == 1 else plural]} ago"
     return f"vor {n} {singular if n == 1 else plural}"
 
 
@@ -14,7 +31,7 @@ def time_ago(timestamp: str, now: datetime) -> str:
     try:
         then = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00"))
     except ValueError:
-        return "unbekannt"
+        return "unknown" if _en() else "unbekannt"
     # naive und zeitzonenbehaftete Angaben nicht mischen (sonst TypeError und die Seite bricht ab)
     if then.tzinfo is None and now.tzinfo is not None:
         then = then.astimezone()
@@ -22,7 +39,7 @@ def time_ago(timestamp: str, now: datetime) -> str:
         now = now.astimezone()
     seconds = int((now - then).total_seconds())
     if seconds < 60:
-        return "gerade eben"
+        return "just now" if _en() else "gerade eben"
     minutes = seconds // 60
     if minutes < 60:
         return _plural(minutes, "Minute", "Minuten")
@@ -38,6 +55,14 @@ def duration(seconds: float, dative: bool = False) -> str:
     days, minutes = divmod(minutes, 1440)
     hours, minutes = divmod(minutes, 60)
     parts = []
+    if _en():
+        if days:
+            parts.append(f"{days} {'day' if days == 1 else 'days'}")
+        if hours:
+            parts.append(f"{hours} {'hour' if hours == 1 else 'hours'}")
+        if not days and (minutes or not parts):
+            parts.append(f"{minutes} {'minute' if minutes == 1 else 'minutes'}")
+        return ", ".join(parts)
     if days:
         parts.append(f"{days} {'Tag' if days == 1 else ('Tagen' if dative else 'Tage')}")
     if hours:
@@ -48,6 +73,8 @@ def duration(seconds: float, dative: bool = False) -> str:
 
 
 def german_date(day: datetime) -> str:
+    if _en():
+        return f"{WEEKDAYS_EN[day.weekday()]}, {MONTHS_EN[day.month - 1]} {day.day}, {day.year}"
     return f"{WEEKDAYS[day.weekday()]}, {day.day}. {MONTHS[day.month - 1]} {day.year}"
 
 
@@ -59,6 +86,8 @@ def readable_time(timestamp: str) -> str:
         return str(timestamp)
     if moment.tzinfo is not None:
         moment = moment.astimezone()
+    if _en():
+        return f"{german_date(moment)} at {moment:%H:%M}"
     return f"{german_date(moment)} um {moment:%H:%M} Uhr"
 
 
@@ -73,6 +102,8 @@ def short_time(timestamp: str) -> str:
     today = datetime.now().date()
     if moment.date() == today:
         return f"{moment:%H:%M}"
+    if _en():
+        return f"{MONTHS_EN[moment.month - 1][:3]} {moment.day}" + (f", {moment.year}" if moment.year != today.year else "")
     if moment.year == today.year:
         return f"{moment.day}.{moment.month}."
     return f"{moment.day}.{moment.month}.{moment.year}"
@@ -82,4 +113,5 @@ def num(value: float, digits: int = 1) -> str:
     """Zahl mit Dezimalkomma."""
     if value is None:
         return "–"
-    return f"{value:.{digits}f}".replace(".", ",")
+    out = f"{value:.{digits}f}"
+    return out if _en() else out.replace(".", ",")

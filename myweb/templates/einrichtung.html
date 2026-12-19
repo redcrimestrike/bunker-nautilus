@@ -40,7 +40,7 @@
     <div class="tour">
       <div class="tour-item"><span class="ic">🖥️</span><div><b>{{ _("Dashboard, Pi-Status & System") }}</b><small>{{ _("Immer dabei: Temperatur, Speicher, Updates per Knopfdruck und ein Überblick über alles auf einer Seite – im Browser und als App auf dem Home-Bildschirm.") }}</small></div><span class="pill ok">{{ _("immer an") }}</span></div>
       {% for m in mods %}
-      <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ m.name }}</b><small>{{ m.text }}</small></div><span class="pill">{{ _("Modul") }}</span></div>
+      <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ _(m.name) }}</b><small>{{ _(m.text) }}</small></div><span class="pill">{{ _("Modul") }}</span></div>
       {% endfor %}
       <div class="tour-item"><span class="ic">⚡</span><div><b>{{ _("BIG GET & BIG POST") }}</b><small>{{ _("Zwei iPhone-Kurzbefehle, über die fast alles erreichbar ist: Akkustand, Aufgaben, Notizen, Ausgaben, Berichte – per Fingertipp oder Siri.") }}</small></div><span class="pill ok">{{ _("immer an") }}</span></div>
     </div>
@@ -53,8 +53,8 @@
     <p class="lead">{{ _("Schalte ein, was Du brauchst. Ausgeschaltetes verschwindet aus Dashboard, Menü, Kurzbefehlen und Berichten.") }}</p>
     <div class="tour" id="mod-list">
       {% for m in st.modules %}
-      <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ m.name }}</b><small>{{ m.text }}</small></div>
-        <label class="switch"><input type="checkbox" data-mod="{{ m.key }}"{% if m.on %} checked{% endif %} aria-label="{{ m.name }}"><span></span></label></div>
+      <div class="tour-item"><span class="ic">{{ m.icon }}</span><div><b>{{ _(m.name) }}</b><small>{{ _(m.text) }}</small></div>
+        <label class="switch"><input type="checkbox" data-mod="{{ m.key }}"{% if m.on %} checked{% endif %} aria-label="{{ _(m.name) }}"><span></span></label></div>
       {% endfor %}
     </div>
   </section>

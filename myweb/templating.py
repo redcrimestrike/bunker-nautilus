@@ -56,6 +56,13 @@ def hours_text(hours) -> str:
     """12.5 → "12,5 Std", 60 → "2,5 Tage" (für Akku-Anzeigen)."""
     if hours is None:
         return "–"
+    from utils import _en
+    if _en():
+        if hours < 1:
+            return f"{max(5, round(hours * 60 / 5) * 5)} min"
+        if hours < 48:
+            return f"{hours:.0f} h" if hours >= 10 else f"{hours:.1f} h".replace(".0 ", " ")
+        return f"{hours / 24:.1f} days".replace(".0 ", " ")
     if hours < 1:
         return f"{max(5, round(hours * 60 / 5) * 5)} Min"
     if hours < 48:

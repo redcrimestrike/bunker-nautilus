@@ -124,7 +124,8 @@ def state() -> List[Dict[str, Any]]:
     out = []
     for m in MODULES:
         e = stored.get(m["key"], {})
-        out.append({"key": m["key"], "name": m["name"], "icon": m["icon"], "text": m["text"], "on": is_on(m["key"]),
+        from services.i18n import t
+        out.append({"key": m["key"], "name": t(m["name"]), "icon": m["icon"], "text": t(m["text"]), "on": is_on(m["key"]),
                     "removed": bool(e.get("removed")), "has_data": bool(m["tables"] or m.get("folders"))})
     return out
 
