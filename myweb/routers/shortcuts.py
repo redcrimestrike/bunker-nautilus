@@ -302,7 +302,7 @@ def _habit_check(a, _c):
 def _habit_question() -> str:
     left = [h["name"] for h in habits.open_today()]
     if len(left) == 1:
-        return f"„{left[0]}“ abhaken? (leer = ja)"
+        return _tr("„{v0}“ abhaken? (leer = ja)", v0=left[0])
     return _tr("Welche Gewohnheit? (") + (", ".join(left) if left else _tr("heute ist schon alles erledigt")) + ")"
 
 
@@ -381,7 +381,7 @@ def post_items() -> List[Tuple[str, List[str], Callable]]:
     if len(devices) == 1:
         items.append(("🔋 Akkustandschätzung", [], _probe_now(devices[0])))
     elif devices:
-        items.append(("🔋 Akkustandschätzung", [f"Welches Gerät? {' · '.join(devices)} (leer = alle)"], _probe_pick))
+        items.append(("🔋 Akkustandschätzung", [_tr("Welches Gerät? {v0} (leer = alle)", v0=' · '.join(devices))], _probe_pick))
     return modules.keep_items(alpha(items))
 
 
@@ -786,7 +786,7 @@ def _post_action(item, body: ChoiceIn) -> str:
         extra = len(answers) - len(item[1]) + 1
         answers = ["\n".join(answers[:extra])] + answers[extra:]
     # Fragen mit „(leer = …)“ dürfen leer bleiben; fehlt die Antwort auf eine Pflichtfrage, wird abgebrochen
-    required = [i for i, q in enumerate(item[1]) if "(leer" not in q]
+    required = [i for i, q in enumerate(item[1]) if "(leer" not in q and "(empty" not in q]
     if required and not any(_answer(answers, i) for i in required):
         return _tr("Abgebrochen – keine Eingabe.")
     try:
