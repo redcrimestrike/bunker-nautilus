@@ -406,8 +406,8 @@ def _rank(depth: int) -> Dict[str, Any]:
     nxt = RANKS[idx + 1] if idx + 1 < len(RANKS) else None
     zone = [z for z in ZONES if depth >= z[0]][-1]
     progress = 100 if not nxt else round((depth - cur_m) * 100 / (nxt[0] - cur_m))
-    return {"rank": name, "rank_no": idx + 1, "next_rank": nxt[1] if nxt else None, "next_at": nxt[0] if nxt else None,
-            "to_next": (nxt[0] - depth) if nxt else 0, "progress": progress, "zone": zone[1], "zone_icon": zone[2]}
+    return {"rank": _tr(name), "rank_no": idx + 1, "next_rank": _tr(nxt[1]) if nxt else None, "next_at": nxt[0] if nxt else None,
+            "to_next": (nxt[0] - depth) if nxt else 0, "progress": progress, "zone": _tr(zone[1]), "zone_icon": zone[2]}
 
 
 # ---------- Wochen-Herausforderung ----------
@@ -479,10 +479,10 @@ def _challenge(habits: List[Dict[str, Any]], log: Dict[int, Dict[date, Tuple[str
             cur += 1 if got >= need else 0
     cur = min(cur, target)
     done = cur >= target
-    return {"key": key, "week": _week_key(today), "icon": icon, "title": title, "text": text, "cur": cur, "target": target,
-            "story": STORIES.get(key, ""),
+    return {"key": key, "week": _week_key(today), "icon": icon, "title": _tr(title), "text": _tr(text), "cur": cur, "target": target,
+            "story": _tr(STORIES.get(key, "")),
             "percent": round(cur * 100 / target) if target else 100, "done": done, "lost": lost and not done,
-            "days_left": days_left + 1, "bonus": CHALLENGE_BONUS, "tier_name": TIERS[CHALLENGE_TIER][0]}
+            "days_left": days_left + 1, "bonus": CHALLENGE_BONUS, "tier_name": _tr(TIERS[CHALLENGE_TIER][0])}
 
 
 def next_challenge(today: Optional[date] = None) -> Dict[str, str]:
@@ -577,7 +577,7 @@ def maybe_chest(source: str, key: str) -> Optional[str]:
     chance = FIND_CHANCE.get(source)
     if not chance:
         return None
-    rng = random.Random(_tr("fund:{key}", key=key))
+    rng = random.Random(f"fund:{key}")
     if rng.random() >= chance:
         return None
     roll = rng.random()
@@ -592,24 +592,24 @@ def maybe_chest(source: str, key: str) -> Optional[str]:
                 return None
     except Exception:
         return None
-    return _tr("🎁 Glück gehabt – eine Schatzkiste ({v0})! Sie wartet bei den Gewohnheiten.", v0=TIERS[tier][0])
+    return _tr("🎁 Glück gehabt – eine Schatzkiste ({v0})! Sie wartet bei den Gewohnheiten.", v0=_tr(TIERS[tier][0]))
 
 
 def _item(code: str) -> Optional[Dict[str, Any]]:
     try:
         t, i = (int(x) for x in code.split(":"))
         icon, name = ITEMS[t][i]
-        return {"icon": icon, "name": name, "tier": t, "tier_name": TIERS[t][0], "color": TIERS[t][1]}
+        return {"icon": icon, "name": _tr(name), "tier": t, "tier_name": _tr(TIERS[t][0]), "color": TIERS[t][1]}
     except (ValueError, IndexError):
         return None
 
 
 def _chest_view(e: Dict[str, Any]) -> Dict[str, Any]:
     t = e["tier"] if e["tier"] is not None else e["tier_start"]
-    label = SOURCES.get(e["source"], "Fund")
+    label = _tr(SOURCES.get(e["source"], "Fund"))
     if e["source"] == "meilenstein":
         label += " " + e["key"].rsplit(":", 1)[-1]
-    return {"id": e["id"], "tier": t, "tier_name": TIERS[t][0], "color": TIERS[t][1], "source_label": label,
+    return {"id": e["id"], "tier": t, "tier_name": _tr(TIERS[t][0]), "color": TIERS[t][1], "source_label": label,
             "day": e["day"]}
 
 
@@ -620,7 +620,7 @@ def _treasury(events: List[Dict[str, Any]]) -> Dict[str, Any]:
             counts[e["item"]] = counts.get(e["item"], 0) + 1
     tiers = []
     for t, items in enumerate(ITEMS):
-        tiers.append({"name": TIERS[t][0], "color": TIERS[t][1], "tier": t,
+        tiers.append({"name": _tr(TIERS[t][0]), "color": TIERS[t][1], "tier": t,
                       "list": [{"icon": icon, "name": name, "count": counts.get(f"{t}:{i}", 0)} for i, (icon, name) in enumerate(items)]})
     opened = [e for e in events if e["kind"] == "chest" and e["opened_at"]]
     return {"tiers": tiers, "found": len(counts), "total": ITEMS_TOTAL, "opened": len(opened),
@@ -666,13 +666,13 @@ def open_chest(chest_id: int) -> Dict[str, Any]:
             new_item = False
     it = _item(row["item"])
     t = row["tier"]
-    msg = _tr("{v0}! +{v1} Tiefe", v0=CHEST_NAMES[t], v1=_fmt_m(row['reward_m']))
+    msg = _tr("{v0}! +{v1} Tiefe", v0=_tr(CHEST_NAMES[t]), v1=_fmt_m(row['reward_m']))
     if row["freezer"]:
         msg += _tr(" · 🧊 ein Streak-Freezer")
     if it:
         msg += _tr(" · Fundstück: {v0} {v1}", v0=it['icon'], v1=it['name']) + (" (neu!)" if new_item else "")
     return {"status": "ok", "id": chest_id, "steps": [int(x) for x in row["steps"].split(",") if x != ""],
-            "tier": t, "tier_name": TIERS[t][0], "color": TIERS[t][1], "tiers": [{"name": n, "color": c} for n, c in TIERS],
+            "tier": t, "tier_name": _tr(TIERS[t][0]), "color": TIERS[t][1], "tiers": [{"name": _tr(n), "color": c} for n, c in TIERS],
             "meters": row["reward_m"], "freezer": bool(row["freezer"]), "item": it, "new_item": new_item, "message": msg}
 
 
@@ -681,10 +681,10 @@ def _roll_chests(habit_id: int, day: date) -> List[str]:
     news = []
     st = state(award=False)
     with get_db() as conn:
-        if _roll(_tr("zufall:{habit_id}:{day}", habit_id=habit_id, day=day)) < CHEST_CHANCE and _add_chest(conn, _tr("zufall:{habit_id}:{day}", habit_id=habit_id, day=day), "zufall", 0, day):
+        if _roll(f"zufall:{habit_id}:{day}") < CHEST_CHANCE and _add_chest(conn, f"zufall:{habit_id}:{day}", "zufall", 0, day):
             news.append(_tr("🎁 Du hast eine Schatzkiste gefunden! Öffne sie im Dashboard."))
-        if (st["planned"] >= 2 and st["done"] == st["planned"] and _roll(_tr("perfekt:{day}", day=day)) < PERFECT_CHEST_CHANCE
-                and _add_chest(conn, _tr("perfekt:{day}", day=day), "perfekt", 1, day)):
+        if (st["planned"] >= 2 and st["done"] == st["planned"] and _roll(f"perfekt:{day}") < PERFECT_CHEST_CHANCE
+                and _add_chest(conn, f"perfekt:{day}", "perfekt", 1, day)):
             news.append(_tr("🎁 Perfekter Tag – dafür gibt's eine seltene Schatzkiste!"))
     return news
 
@@ -730,8 +730,8 @@ def _award(conn, habits: List[Dict[str, Any]], lines: Dict[int, Dict[str, Any]],
             events.append({"kind": "milestone", "habit_id": h["id"], "detail": str(m), "amount": bonus})
             news.append(_tr("🏅 Meilenstein {m} Tage bei „{v1}“! +{v2}", m=m, v1=h['name'], v2=_fmt_m(bonus)))
             tier = MILESTONE_TIER.get(m, 0)
-            if _add_chest(conn, _tr("meilenstein:{v0}:{m}", v0=h['id'], m=m), "meilenstein", tier, date.today()):
-                news.append(_tr("🎁 Dazu gibt's eine Schatzkiste ({v0}) – öffne sie im Dashboard!", v0=TIERS[tier][0]))
+            if _add_chest(conn, f"meilenstein:{h['id']}:{m}", "meilenstein", tier, date.today()):
+                news.append(_tr("🎁 Dazu gibt's eine Schatzkiste ({v0}) – öffne sie im Dashboard!", v0=_tr(TIERS[tier][0])))
             if m in FREEZE_AT:
                 if stock < FREEZER_MAX:
                     conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'freezer_earned', ?, ?, 0, ?)",
@@ -749,7 +749,7 @@ def _award(conn, habits: List[Dict[str, Any]], lines: Dict[int, Dict[str, Any]],
                      (ts, date.today().isoformat(), CHALLENGE_BONUS, challenge["week"]))
         events.append({"kind": "challenge", "habit_id": None, "detail": challenge["week"], "amount": CHALLENGE_BONUS,
                        "day": date.today().isoformat()})
-        _add_chest(conn, _tr("woche:{v0}", v0=challenge['week']), "woche", CHALLENGE_TIER, date.today())
+        _add_chest(conn, f"woche:{challenge['week']}", "woche", CHALLENGE_TIER, date.today())
         news.append(_tr("🧭 Expedition der Woche „{v0}“ geschafft! +{v1} und eine 🎁 epische Schatzkiste!", v0=challenge['title'], v1=_fmt_m(CHALLENGE_BONUS)))
     return news
 
@@ -860,7 +860,7 @@ def _badges(rows, bonus, depth, events, top_stock, log, treasury) -> List[Dict[s
         best, prev = max(best, run), cur
     if best >= 7:
         have.add("diver")
-    return [{"key": k, "icon": i, "name": n, "text": t, "have": k in have} for k, i, n, t in BADGES]
+    return [{"key": k, "icon": i, "name": _tr(n), "text": _tr(t), "have": k in have} for k, i, n, t in BADGES]
 
 
 def list_habits() -> List[Dict[str, Any]]:
@@ -937,7 +937,7 @@ def check(habit_id: int) -> Dict[str, Any]:
     after = state(award=False)
     h = next(x for x in after["habits"] if x["id"] == habit_id)
     gained = after["depth"] - before["depth"]
-    cheer = CHEERS[(date.today().toordinal() + habit_id + h["streak"]) % len(CHEERS)]
+    cheer = _tr(CHEERS[(date.today().toordinal() + habit_id + h["streak"]) % len(CHEERS)])
     msg = (_tr("{v0}{v1} erledigt! {cheer} 🔥 {v3} {v4} in Folge", v0=h['emoji'] + ' ' if h['emoji'] else '', v1=h['name'], cheer=cheer, v3=h['streak'], v4=_tr('Tag') if h['streak'] == 1 else _tr('Tage')) + (_tr(" · +{v0} Tiefe", v0=_fmt_m(gained)) if gained > 0 else "") + ".")
     extras = list(news)
     hb = next((x for x in before["habits"] if x["id"] == habit_id), h)

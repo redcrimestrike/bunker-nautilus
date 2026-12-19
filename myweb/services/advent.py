@@ -63,9 +63,9 @@ def state(today: Optional[date] = None) -> Dict[str, Any]:
     opened = _opened(year)
     doors = []
     for i, (title, text, meters, chest, freezer) in enumerate(DOORS, start=1):
-        doors.append({"day": i, "title": title, "opened": i in opened, "can": active(today) and i <= min(day, 24) and i not in opened,
+        doors.append({"day": i, "title": _tr(title), "opened": i in opened, "can": active(today) and i <= min(day, 24) and i not in opened,
                       "today": i == day, "future": not active(today) or i > day,
-                      "text": text if i in opened else "", "meters": meters, "chest": chest, "freezer": freezer})
+                      "text": _tr(text) if i in opened else "", "meters": meters, "chest": chest, "freezer": freezer})
     return {"active": active(today), "year": year, "day": day, "doors": doors, "opened": len(opened),
             "today_open": day in opened if 1 <= day <= 24 else None}
 
@@ -80,6 +80,7 @@ def open_door(n: int, today: Optional[date] = None) -> Dict[str, Any]:
     if n > day:
         raise habits.HabitError(_tr("Türchen {n} ist noch zu – Geduld bis zum {n}. Dezember. 🎄", n=n))
     title, text, meters, chest, freezer = DOORS[n - 1]
+    title, text = _tr(title), _tr(text)
     ts = datetime.now().astimezone().isoformat(timespec="seconds")
     gifts = [_tr("🌊 +{meters} m Tiefe", meters=meters)]
     with get_db() as conn:
@@ -89,7 +90,7 @@ def open_door(n: int, today: Optional[date] = None) -> Dict[str, Any]:
                     "message": _tr("🎄 Türchen {n}: {title}\n{text}", n=n, title=title, text=text)}
         conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'advent', NULL, ?, ?, ?)",
                      (ts, today.isoformat(), meters, f"{year}-{n}"))
-        if chest is not None and habits._add_chest(conn, _tr("advent:{year}:{n}", year=year, n=n), "advent", chest, today):
+        if chest is not None and habits._add_chest(conn, f"advent:{year}:{n}", "advent", chest, today):
             gifts.append(_tr("🎁 eine Schatzkiste ({v0}) – sie wartet bei den Gewohnheiten", v0=habits.TIERS[chest][0]))
         if freezer:
             stock = 0

@@ -86,7 +86,7 @@ def _pick(day: date, st: Dict[str, Any], c: Dict[str, Any]) -> List[str]:
         pool.append("book")
     if c["chests_pending"] or c["chests_opened"]:
         pool.append("chest")
-    rng = random.Random(_tr("tauchgang:{v0}", v0=day.isoformat()))
+    rng = random.Random(f"tauchgang:{day.isoformat()}")
     rng.shuffle(pool)
     out: List[str] = []
     for q in ([first] if first else []) + pool:
@@ -169,7 +169,7 @@ def state(award: bool = True, st: Optional[Dict[str, Any]] = None) -> Dict[str, 
         for k in keys:
             done = _quest_done(k, st, c)
             icon, label = QUESTS[k]
-            quests.append({"key": k, "icon": icon, "label": label, "done": done, "bonus": QUEST_BONUS})
+            quests.append({"key": k, "icon": icon, "label": _tr(label), "done": done, "bonus": QUEST_BONUS})
             if award and done and f"q:{k}" not in got:
                 conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'quest', NULL, ?, ?, ?)",
                              (ts, today.isoformat(), QUEST_BONUS, f"q:{k}"))
@@ -180,8 +180,8 @@ def state(award: bool = True, st: Optional[Dict[str, Any]] = None) -> Dict[str, 
             conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'dive', NULL, ?, ?, 'dive')",
                          (ts, today.isoformat(), DIVE_BONUS))
             news.append(_tr("🤿 Tauchgang geschafft – alle Tagesaufgaben erledigt! +{v0} m", v0=DIVE_BONUS))
-            if random.Random(_tr("tauchgang-kiste:{today}", today=today)).random() < DIVE_CHEST_CHANCE and \
-                    habits._add_chest(conn, _tr("tauchgang:{today}", today=today), "tauchgang", 1, today):
+            if random.Random(f"tauchgang-kiste:{today}").random() < DIVE_CHEST_CHANCE and \
+                    habits._add_chest(conn, f"tauchgang:{today}", "tauchgang", 1, today):
                 news.append(_tr("🎁 Beim Auftauchen gefunden: eine seltene Schatzkiste!"))
     streak = _streaks(_dive_days(), today)
     return {"quests": quests, "complete": complete, "done": sum(q["done"] for q in quests), "total": len(quests),
@@ -196,7 +196,7 @@ def equipment(st: Dict[str, Any], streak: Dict[str, int]) -> List[Dict[str, Any]
     for key, icon, name, cond, m, goal in EQUIPMENT:
         val = metric[m]
         have = val >= goal
-        out.append({"key": key, "icon": icon, "name": name, "cond": cond, "have": have,
+        out.append({"key": key, "icon": icon, "name": _tr(name), "cond": _tr(cond), "have": have,
                     "progress": 100 if have else max(0, min(99, round(max(val, 0) * 100 / goal)))})
     return out
 

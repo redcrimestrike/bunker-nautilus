@@ -1082,7 +1082,7 @@ def live(entry: Dict[str, Any]) -> Dict[str, Any]:
     # Eine Zeit-Meldung (alle 2 Std) sagt darüber nichts – sie kommt auch, wenn es nur herumliegt.
     kind = report_kind(device, ts, entry.get("tag"))
     result["report_kind"] = kind
-    result["report_label"] = KIND_LABELS.get(kind)
+    result["report_label"] = _tr(KIND_LABELS[kind]) if kind in KIND_LABELS else None
     if kind in ("antwort", "hand") and age_h < 0.5 and charging is not True:
         result["activity"] = "hand"
     now_level = result["now"]

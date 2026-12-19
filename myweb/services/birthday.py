@@ -102,7 +102,7 @@ def open_gifts() -> Dict[str, Any]:
             return {"status": "ok", "already": True, "gifts": [], "message": _tr("🎁 Die Geschenke sind schon ausgepackt – hab einen schönen Tag!")}
         conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'birthday', NULL, ?, ?, ?)",
                      (ts, today.isoformat(), GIFT_METERS, str(today.year)))
-        if habits._add_chest(conn, _tr("geburtstag:{v0}", v0=today.year), "geburtstag", 3, today):
+        if habits._add_chest(conn, f"geburtstag:{today.year}", "geburtstag", 3, today):
             gifts.append(_tr("🎁 eine legendäre Schatzkiste (dreimal antippen – vielleicht wird sie RAR!)"))
         stock = 0
         for e in conn.execute("SELECT kind FROM habit_events WHERE kind IN ('freezer_earned', 'freezer_used') ORDER BY id"):

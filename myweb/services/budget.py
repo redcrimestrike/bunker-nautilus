@@ -242,7 +242,7 @@ def add(text: str = "", amount: Any = None, category: str = "", note: str = "",
     if entry["kind"] == "ein":
         message = _tr("Einnahme eingetragen{when}: {what}.", when=when, what=what)
     else:
-        message = _tr("Eingetragen{when}: {what}. {v2} bisher: {v3}.", when=when, what=what, v2=MONTHS[entry['day'].month - 1], v3=euro(month['spent']))
+        message = _tr("Eingetragen{when}: {what}. {v2} bisher: {v3}.", when=when, what=what, v2=_tr(MONTHS[entry['day'].month - 1]), v3=euro(month['spent']))
         if month["limit"]:
             message += _tr(" Noch {v0} übrig.", v0=euro(month['left'])) if month["left"] >= 0 else \
                 _tr(" Budget um {v0} überschritten!", v0=euro(-month['left']))
@@ -304,7 +304,7 @@ def summary(month: Optional[str] = None) -> Dict[str, Any]:
     limit = round(config.BUDGET_LIMIT * 100)
     return {
         "month": month,
-        "label": f"{MONTHS[first.month - 1]} {first.year}",
+        "label": f"{_tr(MONTHS[first.month - 1])} {first.year}",
         "spent": spent, "income": income, "balance": income - spent,
         "previous": prev,
         "limit": limit, "left": limit - spent if limit else None,

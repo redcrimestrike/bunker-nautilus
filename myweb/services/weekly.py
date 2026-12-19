@@ -170,11 +170,11 @@ def _batteries(start: date) -> str:
             lines.append(_tr("  Ladetempo: 20→80 % in ≈ {v0}", v0=battery_stats._duration_text(60 / prof['charge_fast']))
                          + (f", 80→100 % in ≈ {battery_stats._duration_text(20 / prof['charge_slow'])}" if prof.get("charge_slow") else ""))
         low_at = w["lowest_at"]
-        lines.append(_tr("  Tiefster Stand: {v0} % ({v1} {v2})", v0=w['lowest'], v1=WD[low_at.weekday()], v2=format(low_at, '%H:%M'))
+        lines.append(_tr("  Tiefster Stand: {v0} % ({v1} {v2})", v0=w['lowest'], v1=_tr(WD[low_at.weekday()]), v2=format(low_at, '%H:%M'))
                      + (_tr(" · {v0}× unter {v1} %", v0=w['below'], v1=config.BATTERY_ALERT_THRESHOLD) if w["below"] else ""))
         if w.get("top_day"):
             d = date.fromisoformat(w["top_day"][0])
-            lines.append(_tr("  Stärkster Tag: {v0} {v1} mit {v2} % Verbrauch", v0=WD[d.weekday()], v1=format(d, '%d.%m.'), v2=w['top_day'][1]))
+            lines.append(_tr("  Stärkster Tag: {v0} {v1} mit {v2} % Verbrauch", v0=_tr(WD[d.weekday()]), v1=format(d, '%d.%m.'), v2=w['top_day'][1]))
         # Tipps
         tips = []
         if w["full_hours"] >= 20:
@@ -212,7 +212,7 @@ def _outlook(today: date) -> str:
     lines.append(_tr("🔔 Erinnerungen:") if reminders else _tr("🔔 Keine Erinnerungen geplant."))
     for r in reminders[:10]:
         d = datetime.fromisoformat(r["remind_at"])
-        lines.append(f"  {WD[d.weekday()]} {d:%d.%m. %H:%M} – {r['text']}")
+        lines.append(f"  {_tr(WD[d.weekday()])} {d:%d.%m. %H:%M} – {r['text']}")
     if open_tasks:
         oldest = open_tasks[0]
         age = (today - date.fromisoformat(oldest["created_at"][:10])).days
@@ -249,7 +249,7 @@ def _outlook(today: date) -> str:
                 if x:
                     rain = f" ☔ {x['precipitation_probability']} %" if (x["precipitation_probability"] or 0) >= 50 else ""
                     parts.append(f"{loc['location'].split()[0]} {x['icon']} {x['temp_min']:.0f}–{x['temp_max']:.0f}°{rain}")
-            lines.append(f"  {WD[day.weekday()]} {day:%d.%m.}: " + " · ".join(parts))
+            lines.append(f"  {_tr(WD[day.weekday()])} {day:%d.%m.}: " + " · ".join(parts))
     return "\n".join(lines)
 
 

@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 from database import get_db
 from services import budget
 from services.alerts import battery_percent
+from services.i18n import t as _tr
 
 WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
@@ -15,7 +16,7 @@ def _days(n: int) -> List[date]:
 
 
 def _label(d: date) -> str:
-    return f"{WEEKDAYS[d.weekday()]} {d.day}.{d.month}."
+    return f"{_tr(WEEKDAYS[d.weekday()])} {d.day}.{d.month}."
 
 
 def _series(days: List[date], values: Dict[str, Optional[float]]) -> List[Dict[str, Any]]:
@@ -64,7 +65,7 @@ def habits(n: int = 30) -> Dict[str, Any]:
         rows.append({"name": h["name"], "emoji": h["emoji"], "percent": round(hits * 100 / len(span)) if span else 0,
                      "streak": streak, "cells": [(h["id"], d.isoformat()) in done for d in days[-14:]]})
     return {"habits": rows, "daily": _series(days, per_day), "count": len(hs),
-            "labels14": [WEEKDAYS[d.weekday()][0] for d in days[-14:]]}
+            "labels14": [_tr(WEEKDAYS[d.weekday()])[0] for d in days[-14:]]}
 
 
 def temperature(n: int = 30) -> Dict[str, Any]:

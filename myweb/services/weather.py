@@ -56,7 +56,7 @@ def kind(code: Any) -> str:
 
 def describe(code: Any) -> Dict[str, str]:
     text, icon = WMO_CODES.get(code, ("Unbekannt", "❔"))
-    return {"description": text, "icon": icon, "kind": kind(code)}
+    return {"description": _tr(text), "icon": icon, "kind": kind(code)}
 
 
 def open_meteo(params: Dict[str, Any], timeout: int = 20) -> Any:

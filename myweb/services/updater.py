@@ -367,7 +367,7 @@ def announce_done() -> None:
     if time.time() - float(info.get("at") or 0) > 6 * 3600:
         return                                     # uralt (z. B. Pi war lange aus) – nicht mehr melden
     pause = max(1, round(time.time() - float(info["at"])))
-    how = SOURCE_TEXT.get(info.get("source") or "", "")
+    how = _tr(SOURCE_TEXT.get(info.get("source") or "", ""))
     footer = _tr("\nNautilus läuft wieder – nach {pause} Sek. Neustart", pause=pause) + (_tr(" · {how} gestartet", how=how) if how else "") + "."
     _push_result(_tr("✅ BunkerOS {v0} ist fertig installiert", v0=info.get('new')), (info.get("text") or "") + footer)
 
