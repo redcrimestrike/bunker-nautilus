@@ -17,6 +17,21 @@ def system() -> Dict[str, Any]:
     return get_status()
 
 
+@router.post("/lang")
+async def set_lang(request: Request) -> Dict[str, Any]:
+    """Sprache der Oberfläche umstellen ("de" oder "en") – gilt sofort für alle Geräte, Berichte und Mitteilungen."""
+    from services import i18n
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    code = str((data or {}).get("lang", "")) if isinstance(data, dict) else ""
+    try:
+        return {"lang": i18n.set_lang(code)}
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Sprache muss \"de\" oder \"en\" sein.")
+
+
 @router.post("/startlog")
 async def startlog(request: Request) -> Dict[str, Any]:
     """Startmessung der App (wann Kopf, Startbild, Seite, erstes Bild zu sehen waren) – die letzten 15 bleiben."""

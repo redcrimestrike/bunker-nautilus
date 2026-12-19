@@ -11,6 +11,8 @@ load_dotenv(BASE_DIR / ".env", interpolate=False)
 USERNAME = os.getenv("MYWEB_USERNAME", "")
 # Dein Vorname für Begrüßungen („Guten Morgen, Alex“). Leer = Begrüßung ohne Namen.
 OWNER_NAME = os.getenv("MYWEB_NAME", "").strip()
+# Sprache der Oberfläche als Vorgabe ("de" oder "en") – umschaltbar im Assistenten und unter „Darstellung“
+LANG = os.getenv("MYWEB_LANG", "de").strip().lower()[:2] or "de"
 # Zeitzone für Wetter und Berichte
 TIMEZONE = os.getenv("MYWEB_TIMEZONE", "Europe/Berlin").strip() or "Europe/Berlin"
 

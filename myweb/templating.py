@@ -20,6 +20,27 @@ def asset(path: str) -> str:
 templates.env.globals["asset"] = asset
 
 
+def _t(text, **values):
+    from services import i18n   # hier importiert: vermeidet Zirkelbezug
+    return i18n.t(text, **values)
+
+
+def _lang():
+    from services import i18n
+    return i18n.lang()
+
+
+def _i18n_js():
+    from services import i18n
+    code = i18n.lang()
+    return f"/i18n.js?l={code}&v={i18n.version(code)}"
+
+
+templates.env.globals["_"] = _t
+templates.env.globals["lang"] = _lang
+templates.env.globals["i18n_js"] = _i18n_js
+
+
 def _on(key: str) -> bool:
     from services import modules   # hier importiert: vermeidet Zirkelbezug
     return modules.is_on(key)

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import config
@@ -129,6 +129,15 @@ MANIFEST = {
 @app.get("/manifest.webmanifest", include_in_schema=False)
 def manifest():
     return JSONResponse(MANIFEST, media_type="application/manifest+json")
+
+
+@app.get("/i18n.js", include_in_schema=False)
+def i18n_js(l: str = ""):
+    """Übersetzungen für die Skripte im Browser – enthält nichts Privates."""
+    from services import i18n
+    code = l if l in i18n.LANGS else i18n.lang()
+    return Response(i18n.js_payload(code), media_type="text/javascript",
+                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @app.get("/sw.js", include_in_schema=False)
