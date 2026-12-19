@@ -1063,7 +1063,7 @@
             <div class="power-setup">
               {{ icon("warning", 15) }}
               <span>{% if not pw.helper_installed %}{{ _("Zum Umschalten einmalig im Nautilus-Terminal ausführen:") }}{% else %}{{ _("Das Hilfsprogramm ist veraltet – für Brutales Kühlen (Kerne &amp; Dienste) einmal im Nautilus-Terminal ausführen:") }}{% endif %}
-              <code>sudo bash {{ base_dir }}{{ _("/power/install.sh") }}</code></span>
+              <code>sudo bash {{ base_dir }}/power/install.sh</code></span>
             </div>
             {% elif pw.error %}
             <div class="power-setup">{{ icon("warning", 15) }}<span>{{ pw.error }}</span></div>
@@ -1155,7 +1155,7 @@
           </div>
           <div class="sys-box" id="https-box" data-url="{{ https_url or '' }}">
             <h4>{{ _("🔐 Sichere Verbindung (HTTPS)") }} <span class="pill" id="https-pill">…</span></h4>
-            <p id="https-text">{% if https_url %}{{ _("Eingerichtet:") }} <b>{{ https_url }}</b>{% else %}{{ _("Noch nicht eingerichtet – Anleitung:") }} <code>{{ _("docs/HTTPS-Anleitung.md") }}</code>{{ _(", am Pi einmal") }} <code>bash {{ app_dir }}{{ _("/tools/https.sh") }}</code>.{% endif %}</p>
+            <p id="https-text">{% if https_url %}{{ _("Eingerichtet:") }} <b>{{ https_url }}</b>{% else %}{{ _("Noch nicht eingerichtet – Anleitung:") }} <code>{{ _("docs/HTTPS-Anleitung.md") }}</code>{{ _(", am Pi einmal") }} <code>bash {{ app_dir }}/tools/https.sh</code>.{% endif %}</p>
             <p class="hint" id="https-hint" hidden>{{ _("Du nutzt noch die alte Adresse. Öffne die neue in Safari und füge sie neu zum Home-Bildschirm hinzu – dann läuft die App über HTTPS.") }}</p>
           </div>
           <div class="sys-box" id="bday-box">
@@ -1193,7 +1193,7 @@
             </div>
             <p>{{ _("Dann am Pi eintippen – per SSH, nicht im Bunker-Terminal (das hält beim Entfernen selbst an):") }}</p>
             <div class="login-out">
-              <code class="cmd-line" id="remove-cmd">bash {{ app_dir }}{{ _("/tools/uninstall.sh") }}</code>
+              <code class="cmd-line" id="remove-cmd">bash {{ app_dir }}/tools/uninstall.sh</code>
               <button class="btn small" type="button" id="remove-copy">{{ icon("copy", 14) }} {{ _("Kopieren") }}</button>
             </div>
             <p class="hint">{{ _("Der Befehl zählt auf, was entfernt wird, fragt nach und legt auf Wunsch noch eine Sicherung im Home-Ordner an. Nur schauen, ohne etwas zu löschen: <code>… uninstall.sh --probe</code>. Tailscale und Pi-hole bleiben, außer Du sagst ausdrücklich Ja.")|safe }}</p>
