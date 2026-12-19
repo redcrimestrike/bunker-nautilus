@@ -574,7 +574,7 @@
       term.paste(text);                                // wie echtes Einfügen (mehrzeilig sicher)
       if (run) send({ type: "input", data: "\r" });
       closePaste();
-      toast(run ? "Ausgeführt ✓" : T("Eingefügt ✓"));
+      toast(run ? T("Ausgeführt ✓") : T("Eingefügt ✓"));
     }
     document.getElementById("paste").addEventListener("click", openPaste);
     document.getElementById("paste-key").addEventListener("click", openPaste);
@@ -727,7 +727,7 @@
         if (what === "save") {                       // ^O, Dateiname bestätigen
           keyInput("\x0f");
           if (await waitFor(/File Name|Dateiname|Write|Speichern/i)) keyInput("\r");
-          toast("Gespeichert ✓");
+          toast(T("Gespeichert ✓"));
         } else if (what === "exit") {                // ^X – fragt nano nach dem Speichern, kommen Ja/Nein
           keyInput("\x18");
         } else if (what === "yes") {
@@ -814,12 +814,12 @@
         const res = await fetch("/terminal/file", { method: "POST", headers: { "Content-Type": "application/json", "X-MyWeb": "1" },
           body: JSON.stringify({ path: editFile.path, content: editText.value, mtime: editFile.mtime, force: !!force }) });
         const data = await res.json();
-        if (res.status === 409 && confirm(data.detail + ". Trotzdem überschreiben? (Die alte Fassung wird als .bak gesichert.)")) return saveFile(true);
+        if (res.status === 409 && confirm(data.detail + T(". Trotzdem überschreiben? (Die alte Fassung wird als .bak gesichert.)"))) return saveFile(true);
         if (!res.ok) throw new Error(data.detail || res.status);
         editFile.mtime = data.mtime; editFile.new = false; editOrig = editText.value;
-        editStatus(data.restart ? "Gespeichert ✓ – Änderungen gelten nach einem Neustart von Nautilus" : T("Gespeichert ✓ (alte Fassung: .bak)"));
+        editStatus(data.restart ? T("Gespeichert ✓ – Änderungen gelten nach einem Neustart von Nautilus") : T("Gespeichert ✓ (alte Fassung: .bak)"));
         editRestart.hidden = !data.restart;
-        toast("Gespeichert ✓");
+        toast(T("Gespeichert ✓"));
       } catch (e) { editStatus(T("Nicht gespeichert: ") + e.message, "bad"); }
     }
     function setWrap(on) {

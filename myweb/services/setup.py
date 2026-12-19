@@ -21,7 +21,10 @@ from services.i18n import t as _tr
 
 DONE_KEY = "setup_done"
 TIMEZONES = [("Europe/Berlin", "Deutschland"), ("Europe/Vienna", "Österreich"), ("Europe/Zurich", "Schweiz"),
-             ("Europe/Luxembourg", "Luxemburg"), ("Europe/Brussels", "Belgien")]
+             ("Europe/Luxembourg", "Luxemburg"), ("Europe/Brussels", "Belgien"), ("Europe/Amsterdam", "Niederlande"),
+             ("Europe/London", "Vereinigtes Königreich"), ("Europe/Dublin", "Irland"),
+             ("America/New_York", "USA – Osten"), ("America/Chicago", "USA – Mitte"), ("America/Denver", "USA – Berge"),
+             ("America/Los_Angeles", "USA – Westen"), ("America/Toronto", "Kanada – Osten"), ("Australia/Sydney", "Australien – Osten")]
 MAIL_PRESETS = {
     "gmail": {"name": "Gmail", "host": "imap.gmail.com", "help": "App-Passwort: myaccount.google.com/apppasswords (2-Faktor muss an sein)"},
     "icloud": {"name": "iCloud", "host": "imap.mail.me.com", "help": "App-spezifisches Passwort: account.apple.com → Anmeldung und Sicherheit"},

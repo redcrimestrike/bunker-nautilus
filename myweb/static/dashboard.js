@@ -76,7 +76,7 @@
       let detail = data && data.detail;
       // Prüffehler kommen als Liste ([{msg: …}]) – sonst stünde da nur „[object Object]“
       if (Array.isArray(detail)) detail = detail.map((d) => (d && d.msg ? d.msg.replace(/^Value error, /, "") : String(d))).join("; ");
-      throw new Error(detail || `Fehler ${res.status}`);
+      throw new Error(detail || T("Fehler {n}", { n: res.status }));
     }
     return data;
   }
@@ -326,7 +326,7 @@
     };
     const setHint = () => {
       const left = steps.length - 1 - tap;
-      hint.innerHTML = left > 0 ? `Tippe auf die Kiste! <b>${left}×</b>` : "Jetzt öffnen! <b>👆</b>";
+      hint.innerHTML = left > 0 ? T("Tippe auf die Kiste! <b>{n}×</b>", { n: left }) : T("Jetzt öffnen! <b>👆</b>");
     };
     setTier(cur); setHint();
     requestAnimationFrame(() => m.classList.add("show"));
@@ -360,7 +360,7 @@
       const loot = m.querySelector(".cm-loot");
       const cards = [`<div class="cm-card"><span>🌊</span><b>+${data.meters.toLocaleString("de-DE")} m</b><small>Tiefe</small></div>`];
       if (data.item) cards.push(`<div class="cm-card item" style="--c: ${data.item.color}"><span>${data.item.icon}</span><b>${data.item.name}</b><small>${data.new_item ? "Neu in der Schatzkammer!" : T("Fundstück · ") + data.item.tier_name}</small></div>`);
-      if (data.freezer) cards.push(`<div class="cm-card"><span>🧊</span><b>Streak-Freezer</b><small>rettet einen verpassten Tag</small></div>`);
+      if (data.freezer) cards.push(`<div class="cm-card"><span>🧊</span><b>${T("Streak-Freezer")}</b><small>${T("rettet einen verpassten Tag")}</small></div>`);
       loot.innerHTML = cards.join("");
       setTimeout(() => { loot.hidden = false; m.querySelector(".cm-close").hidden = false; }, 450);
     });
@@ -426,7 +426,7 @@
       try {
         const [r] = await Promise.all([call("POST", `/advent/${btn.dataset.door}/open`), wait(fresh ? 650 : 0)]);
         const rect = btn.getBoundingClientRect();
-        openStoryModal({ icon: r.day === 24 ? "🎄" : (r.gifts.length > 1 ? "🎁" : "✨"), kicker: `Türchen ${r.day}`, title: r.title, text: r.text,
+        openStoryModal({ icon: r.day === 24 ? "🎄" : (r.gifts.length > 1 ? "🎁" : "✨"), kicker: T("Türchen {n}", { n: r.day }), title: r.title, text: r.text,
                          gifts: r.gifts, color: r.day === 24 ? "#ffb52e" : "#3ea8ff", emojis: ["❄️", "✨", "⭐", "🫧"],
                          origin: rect, button: r.already ? "Schließen" : "Einsammeln", reload: !r.already,
                          onClose: () => { delete btn.dataset.busy; } });
@@ -662,11 +662,11 @@
         const res = await fetch(`/files?name=${encodeURIComponent(f.name)}&device=Dashboard`, {
           method: "POST", headers: { "X-MyWeb": "1", "Content-Type": f.type || "application/octet-stream" }, body: f,
         });
-        if (!res.ok) { let d = null; try { d = await res.json(); } catch (e) {} throw new Error((d && d.detail) || `Fehler ${res.status}`); }
+        if (!res.ok) { let d = null; try { d = await res.json(); } catch (e) {} throw new Error((d && d.detail) || T("Fehler {n}", { n: res.status })); }
         ok++;
-      } catch (e) { alert(`„${f.name}“ konnte nicht hochgeladen werden: ${e.message}`); }
+      } catch (e) { alert(T("„{n}“ konnte nicht hochgeladen werden: {e}", { n: f.name, e: e.message })); }
     }
-    upStatus.textContent = `${ok} von ${items.length} hochgeladen ✓`;
+    upStatus.textContent = T("{a} von {b} hochgeladen ✓", { a: ok, b: items.length });
     if (ok) (window.bnReload ? bnReload() : location.reload());
   }
   if (fileInput) fileInput.addEventListener("change", () => uploadFiles(fileInput.files));
@@ -741,13 +741,13 @@
       try { const d = await call("POST", "/battery/probe", body());
             const inp = row.querySelector(".probe-times"), box = row.querySelector("input[type=checkbox]");
             inp.value = inp.defaultValue = d.times; box.defaultChecked = box.checked;   // gilt jetzt als gespeichert
-            btn.textContent = "Gespeichert ✓"; setTimeout(() => (btn.textContent = "Speichern"), 1500); }
+            btn.textContent = T("Gespeichert ✓"); setTimeout(() => (btn.textContent = T("Speichern")), 1500); }
       catch (e) { fail(e); }
     });
     row.querySelector("[data-probe-test]").addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;
       try { const d = await call("POST", "/battery/probe/now", { device });
-            btn.textContent = d.predicted != null ? `Gesendet ✓ (Schätzung ${d.predicted} %)` : "Gesendet ✓"; }
+            btn.textContent = d.predicted != null ? T("Gesendet ✓ (Schätzung {n} %)", { n: d.predicted }) : T("Gesendet ✓"); }
       catch (e) { fail(e); }
     });
   });
@@ -798,7 +798,7 @@
           box.appendChild(li);
         });
         addBtn.disabled = d.gravity.running;
-        st.textContent = d.gravity.running ? "⏳ Pi-hole lädt die Listen gerade neu …" : d.gravity.error ? "⚠️ " + d.gravity.error : d.count + T(" Sperrlisten insgesamt");
+        st.textContent = d.gravity.running ? T("⏳ Pi-hole lädt die Listen gerade neu …") : d.gravity.error ? "⚠️ " + d.gravity.error : d.count + T(" Sperrlisten insgesamt");
         if (d.gravity.running) setTimeout(load, 15000);
       } catch (e) { box.textContent = ""; st.textContent = "⚠️ " + (e.message || e); }
     }
@@ -866,7 +866,7 @@
       runBtn.hidden = job.running;
     } else {
       pill.textContent = "aktuell"; pill.className = "pill ok";
-      text.textContent = `Installiert: ${info.os ? info.os.name + " " + info.os.version : ""} (${short(info.current && info.current.sha)}) – neueste Version`;
+      text.textContent = T("Installiert: {v} ({s}) – neueste Version", { v: info.os ? info.os.name + " " + info.os.version : "", s: short(info.current && info.current.sha) });
       runBtn.hidden = true;
     }
   }

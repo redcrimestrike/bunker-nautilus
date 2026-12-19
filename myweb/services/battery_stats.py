@@ -166,7 +166,7 @@ def _clock(hours: float) -> str:
     days = (when.date() - datetime.now().date()).days
     clock = f"{when.hour}:{when.minute:02d}"
     if days == 0:
-        return f"gegen {clock}"
+        return _tr("gegen {clock}", clock=clock)
     if days == 1:
         return _tr("morgen gegen {clock}", clock=clock)
     return f"in ≈ {_duration_text(hours)}"

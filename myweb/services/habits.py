@@ -785,7 +785,7 @@ def state(award: bool = True) -> Dict[str, Any]:
         h["reminder_list"] = [t for t in (h.get("reminders") or "").split(",") if t]
         h["at_risk"] = planned_today and not h["today"] and line["streak"] >= 1
         h["last30"] = sum(1 for d, e in days.items() if e[0] == "done" and (today - d).days < 30)
-        h["week"] = [{"day": d.isoformat(), "label": WEEKDAY_SHORT[d.weekday()],
+        h["week"] = [{"day": d.isoformat(), "label": _tr(WEEKDAY_SHORT[d.weekday()]),
                       "state": (days.get(d, ("", ""))[0] or ("open" if _planned(h, d) else "free")),
                       "done": days.get(d, ("", ""))[0] == "done", "frozen": days.get(d, ("", ""))[0] == "freeze",
                       "planned": _planned(h, d), "today": d == today,

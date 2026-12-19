@@ -183,7 +183,7 @@
     pages.forEach((p, i) => p.hidden = i !== page);
     document.querySelectorAll("#wz-steps i").forEach((b, i) => b.classList.toggle("on", i <= page));
     $("#wz-back").style.visibility = page ? "visible" : "hidden";
-    $("#wz-next").textContent = page === pages.length - 1 ? "Zum Dashboard" : page === pages.length - 2 ? "Abschließen" : "Weiter";
+    $("#wz-next").textContent = page === pages.length - 1 ? T("Zum Dashboard") : page === pages.length - 2 ? T("Abschließen") : T("Weiter");
     if (page === 3) prepareSetup();
     window.scrollTo(0, 0);
   }
@@ -212,15 +212,15 @@
     tsRender(ST.tailscale);
     $("#ntfy-topic").textContent = ST.ntfy.topic || "";
     if (!ST.ntfy.topic) api("GET", "/setup/ntfy/topic").then(d => $("#ntfy-topic").textContent = d.topic);
-    $("#ntfy-pill").textContent = ST.ntfy.configured ? "eingerichtet" : "offen"; $("#ntfy-pill").className = "pill " + (ST.ntfy.configured ? "ok" : "warn");
-    $("#ph-pill").textContent = ST.pihole.configured ? "eingerichtet" : ST.pihole.installed ? "installiert" : "nicht installiert";
+    $("#ntfy-pill").textContent = ST.ntfy.configured ? T("eingerichtet") : T("offen"); $("#ntfy-pill").className = "pill " + (ST.ntfy.configured ? "ok" : "warn");
+    $("#ph-pill").textContent = ST.pihole.configured ? T("eingerichtet") : ST.pihole.installed ? T("installiert") : T("nicht installiert");
     $("#ph-pill").className = "pill " + (ST.pihole.configured ? "ok" : "warn");
     renderPlaces(); mailPreset();
   }
   // Tailscale
   function tsRender(ts) {
     const p = $("#ts-pill");
-    p.textContent = ts.locked ? "aktiv & abgesichert" : ts.ip ? "verbunden" : ts.installed ? "installiert, nicht angemeldet" : "nicht installiert";
+    p.textContent = ts.locked ? T("aktiv & abgesichert") : ts.ip ? T("verbunden") : ts.installed ? T("installiert, nicht angemeldet") : T("nicht installiert");
     p.className = "pill " + (ts.ip ? "ok" : "warn");
     $("#ts-lock").hidden = !ts.ip || ts.locked;
     if (ts.ip) msg("#ts-msg", T("Tailscale-Adresse des Pi: ") + ts.ip + (ts.name ? " (" + ts.name + ")" : "") + " → " + ts.url, true);
@@ -260,18 +260,18 @@
   // Mail
   function mailPreset() {
     const k = $("#mail-preset").value, p = ST.mail.presets[k];
-    $("#mail-host-l").hidden = !!p; $("#mail-help").textContent = p ? p.help : ""; $("#mail-help").className = "msg";
+    $("#mail-host-l").hidden = !!p; $("#mail-help").textContent = p ? T(p.help) : ""; $("#mail-help").className = "msg";
   }
   $("#mail-preset").addEventListener("change", mailPreset);
   $("#mail-save").addEventListener("click", async () => {
     msg("#mail-msg", "Teste …", true);
     try { const d = await api("POST", "/setup/mail", { slot: 1, preset: $("#mail-preset").value, host: $("#mail-host").value, user: $("#mail-user").value, password: $("#mail-pass").value });
-      $("#mail-pass").value = ""; msg("#mail-msg", "Verbunden ✓ – " + d.unread + T(" ungelesen. Gespeichert."), true); }
+      $("#mail-pass").value = ""; msg("#mail-msg", T("Verbunden ✓ – ") + d.unread + T(" ungelesen. Gespeichert."), true); }
     catch (e) { msg("#mail-msg", e.message); }
   });
   // Pi-hole
   $("#ph-save").addEventListener("click", async () => {
-    try { await api("POST", "/setup/pihole", { url: $("#ph-url").value, password: $("#ph-pass").value }); $("#ph-pass").value = ""; msg("#ph-msg", "Verbunden ✓ – gespeichert.", true); }
+    try { await api("POST", "/setup/pihole", { url: $("#ph-url").value, password: $("#ph-pass").value }); $("#ph-pass").value = ""; msg("#ph-msg", T("Verbunden ✓ – gespeichert."), true); }
     catch (e) { msg("#ph-msg", e.message); }
   });
   // Schlüssel
@@ -291,7 +291,7 @@
         const url = d.new_url || ST.newUrl;
         $("#done-msg").className = "msg ok";
         $("#done-msg").textContent = d.restart ? (T("Nautilus startet jetzt neu, damit alle Einstellungen gelten (ca. 20 Sekunden).") +
-          (url ? T(" Danach erreichst Du es unter ") + url + " – über Tailscale." : "")) : "";
+          (url ? T(" Danach erreichst Du es unter ") + url + T(" – über Tailscale.") : "")) : "";
         if (url) $("#wz-skip").hidden = true;
         ST.target = url || "/";
       }

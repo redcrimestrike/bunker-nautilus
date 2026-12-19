@@ -7,7 +7,7 @@
   async function call(method, url, body) {
     const res = await fetch(url, { method, headers: body ? { ...H, "Content-Type": "application/json" } : H, body: body ? JSON.stringify(body) : undefined });
     let data = null; try { data = await res.json(); } catch (e) {}
-    if (!res.ok) throw new Error((data && data.detail) || `Fehler ${res.status}`);
+    if (!res.ok) throw new Error((data && data.detail) || T("Fehler {n}", { n: res.status }));
     return data;
   }
   function toast(t) {
@@ -82,7 +82,7 @@
   }
 
   function build() {
-    if (!window.Globe) { el.innerHTML = '<p class="fs-empty" style="padding-top:40vh">Die Weltkugel konnte nicht geladen werden.</p>'; return; }
+    if (!window.Globe) { el.innerHTML = '<p class="fs-empty" style="padding-top:40vh">' + T("Die Weltkugel konnte nicht geladen werden.") + '</p>'; return; }
     world = new Globe(el, { animateIn: true })
       .backgroundColor("rgba(0,0,0,0)")
       .globeImageUrl(window.FS_EARTH)
@@ -139,7 +139,7 @@
   // ---------- Orte ----------
   function placesList() {
     const ul = $("fs-places");
-    if (!data.places.length) { ul.innerHTML = '<li class="fs-empty">Noch keine Orte – sobald Du ein paar Mal am selben Platz warst, erscheinen sie hier.</li>'; return; }
+    if (!data.places.length) { ul.innerHTML = '<li class="fs-empty">' + T("Noch keine Orte – sobald Du ein paar Mal am selben Platz warst, erscheinen sie hier.") + '</li>'; return; }
     ul.innerHTML = data.places.map((p, i) => `<li class="fs-item" style="--c:${colorOf(p)}">
       <span class="fs-dot"></span>
       <span><span class="fs-name">${esc(p.name)}</span><br><span class="fs-meta">${p.visits} Besuche · ${esc(p.hours)} · seit ${p.first.slice(8, 10)}.${p.first.slice(5, 7)}.${p.first.slice(0, 4)}</span></span>
@@ -171,7 +171,7 @@
       try { toast((await call("POST", "/location/unname", { place: p.key })).message); pop.hidden = true; await load(); } catch (e) { alert(e.message); }
     };
     pop.querySelector('[data-a="del"]').onclick = async () => {
-      if (!confirm(`Alle ${p.visits > 1 ? "Punkte" : "Punkte"} bei „${p.name}“ endgültig löschen? Das lässt sich nicht rückgängig machen.`)) return;
+      if (!confirm(T("Alle Punkte bei „{n}“ endgültig löschen? Das lässt sich nicht rückgängig machen.", { n: p.name }))) return;
       try { toast((await call("POST", "/location/delete", { place: p.key })).message); pop.hidden = true; await load(); } catch (e) { alert(e.message); }
     };
   }
@@ -189,14 +189,14 @@
         <button class="fs-btn danger" type="button" data-del-sel disabled>Ausgewählte löschen</button></div>`;
       btn.textContent = T("Schließen");
       const sel = box.querySelector("[data-del-sel]");
-      box.addEventListener("change", () => { const n = box.querySelectorAll("input:checked").length; sel.disabled = !n; sel.textContent = n ? `${n} ausgewählte löschen` : T("Ausgewählte löschen"); });
+      box.addEventListener("change", () => { const n = box.querySelectorAll("input:checked").length; sel.disabled = !n; sel.textContent = n ? T("{n} ausgewählte löschen", { n }) : T("Ausgewählte löschen"); });
       sel.addEventListener("click", async () => {
         const ids = [...box.querySelectorAll("input:checked")].map((i) => +i.value);
-        if (!ids.length || !confirm(`${ids.length} ${ids.length === 1 ? "Punkt" : "Punkte"} endgültig löschen?`)) return;
+        if (!ids.length || !confirm(ids.length === 1 ? T("1 Punkt endgültig löschen?") : T("{n} Punkte endgültig löschen?", { n: ids.length }))) return;
         try { toast((await call("POST", "/location/delete", { ids })).message); box.querySelectorAll("input:checked").forEach((i) => i.closest("li").remove()); await load(); } catch (e) { alert(e.message); }
       });
       box.querySelector("[data-del-day]").addEventListener("click", async () => {
-        if (!confirm(`Alle Punkte vom ${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)} endgültig löschen?`)) return;
+        if (!confirm(T("Alle Punkte vom {d} endgültig löschen?", { d: `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}` }))) return;
         try { toast((await call("POST", "/location/delete", { day })).message); li.remove(); await load(); } catch (e) { alert(e.message); }
       });
     } catch (e) { btn.textContent = "Anzeigen"; alert(e.message); }
