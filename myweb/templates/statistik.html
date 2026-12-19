@@ -117,7 +117,7 @@
       <div class="kpis">
         <div class="kpi"><b>{{ "{:,}".format(adblock.total).replace(",", ".") }}</b><span>{{ _("geblockt (30 Tage)") }}</span></div>
       </div>
-      {{ bars(adblock.blocked, "var(--bad, #e5484d)", " geblockt") }}
+      {{ bars(adblock.blocked, "var(--bad, #e5484d)", _(" geblockt")) }}
       {% else %}<div class="empty">{{ _("Die Statistik sammelt sich ab heute – morgen gibt es den ersten Balken.") }}</div>{% endif %}
     </section>
     {% endif %}

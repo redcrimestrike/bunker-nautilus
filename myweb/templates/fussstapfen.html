@@ -116,7 +116,7 @@
         <ul class="fs-list" id="fs-days">
           {% for d in days %}
           <li class="fs-item" style="grid-template-columns: minmax(0, 1fr)" data-day="{{ d.day }}">
-            <div class="fs-day"><span><b>{{ d.day[8:10] }}.{{ d.day[5:7] }}.{{ d.day[:4] }}</b> <span class="fs-meta">· {{ d.points }} {{ "Punkt" if d.points == 1 else "Punkte" }}</span></span>
+            <div class="fs-day"><span><b>{{ d.day[8:10] }}.{{ d.day[5:7] }}.{{ d.day[:4] }}</b> <span class="fs-meta">· {{ d.points }} {{ _("Punkt") if d.points == 1 else _("Punkte") }}</span></span>
               <button class="fs-btn" type="button" data-open-day="{{ d.day }}">{{ _("Anzeigen") }}</button></div>
             <div class="fs-day-pts"></div>
           </li>

@@ -10,6 +10,7 @@ from typing import Any, Dict, List
 import config
 from services import met_no
 from services.cache import TTLCache
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -75,13 +76,13 @@ def open_meteo(params: Dict[str, Any], timeout: int = 20) -> Any:
             except Exception:
                 pass
             if exc.code == 429:
-                raise RuntimeError("Open-Meteo: zu viele Anfragen (Tageslimit) – geht später von selbst wieder")
-            raise RuntimeError(f"Open-Meteo antwortet mit Fehler {exc.code}" + (f": {detail}" if detail else ""))
+                raise RuntimeError(_tr("Open-Meteo: zu viele Anfragen (Tageslimit) – geht später von selbst wieder"))
+            raise RuntimeError(_tr("Open-Meteo antwortet mit Fehler {v0}", v0=exc.code) + (f": {detail}" if detail else ""))
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             last = exc
             time.sleep(3)
     reason = getattr(last, "reason", last)
-    raise RuntimeError(f"Open-Meteo nicht erreichbar ({reason})")
+    raise RuntimeError(_tr("Open-Meteo nicht erreichbar ({reason})", reason=reason))
 
 
 def _fallback(exc: Exception, fetch) -> List[Dict[str, Any]]:

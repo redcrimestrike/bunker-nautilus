@@ -19,6 +19,7 @@ import config
 from services import mailer
 from services.cache import TTLCache
 from utils import readable_time
+from services.i18n import t as _tr
 
 CACHE_SECONDS = 5 * 60
 SUMMARY_MESSAGES = 5
@@ -40,7 +41,7 @@ def _decode(value: Optional[str]) -> str:
 
 def _account(index: int) -> Dict[str, Any]:
     if not 0 <= index < len(config.MAIL_ACCOUNTS):
-        raise MailError("Postfach nicht gefunden")
+        raise MailError(_tr("Postfach nicht gefunden"))
     return config.MAIL_ACCOUNTS[index]
 
 
@@ -50,7 +51,7 @@ def _mailbox(account: Dict[str, Any], readonly: bool = True) -> Iterator[imaplib
         imap.login(account["user"], account["password"])
         status, _ = imap.select(f'"{account["mailbox"]}"', readonly=readonly)
         if status != "OK":
-            raise MailError(f"Ordner {account['mailbox']} nicht gefunden")
+            raise MailError(_tr("Ordner {v0} nicht gefunden", v0=account['mailbox']))
         yield imap
 
 
@@ -96,7 +97,7 @@ def _header_summary(raw: bytes) -> Dict[str, str]:
         date = ""
     return {
         "from": name or address,
-        "subject": _decode(header.get("Subject", "")) or "(kein Betreff)",
+        "subject": _decode(header.get("Subject", "")) or _tr("(kein Betreff)"),
         "date": date,
     }
 
@@ -105,7 +106,7 @@ def _fetch_headers(imap: imaplib.IMAP4_SSL, uids: List[bytes]) -> List[Dict[str,
     if not uids:
         return []
     _, data = imap.uid("fetch", b",".join(uids),
-                       "(UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
+                       _tr("(UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])"))
     messages = [{**_meta(meta), **_header_summary(raw)} for meta, raw in _parse_fetch(data)]
     messages.sort(key=lambda m: int(m["uid"] or 0), reverse=True)
     return messages
@@ -218,26 +219,26 @@ def _body_text(msg: email.message.EmailMessage) -> str:
 
 def get_message(index: int, uid: str) -> Dict[str, Any]:
     if not uid.isdigit():
-        raise MailError("Ungültige Mail-Kennung")
+        raise MailError(_tr("Ungültige Mail-Kennung"))
     account = _account(index)
     with _mailbox(account) as imap:
-        _, data = imap.uid("fetch", uid, "(UID FLAGS RFC822.SIZE)")
+        _, data = imap.uid("fetch", uid, _tr("(UID FLAGS RFC822.SIZE)"))
         first = next((d[0] if isinstance(d, tuple) else d for d in data if d), b"")
         if b"UID" not in first:
-            raise MailError("Mail nicht gefunden (vielleicht gelöscht oder verschoben)")
+            raise MailError(_tr("Mail nicht gefunden (vielleicht gelöscht oder verschoben)"))
         info = _meta(first)
         truncated = info["size"] > MAX_FULL_BYTES
         section = f"BODY.PEEK[]<0.{PARTIAL_BYTES}>" if truncated else "BODY.PEEK[]"
         _, data = imap.uid("fetch", uid, f"(UID {section})")
         fetched = _parse_fetch(data)
     if not fetched:
-        raise MailError("Mail konnte nicht geladen werden")
+        raise MailError(_tr("Mail konnte nicht geladen werden"))
 
     msg = email.message_from_bytes(fetched[0][1], policy=email.policy.default)
     attachments = []
     for att in msg.iter_attachments():
         payload = att.get_payload(decode=True) or b""
-        attachments.append({"name": att.get_filename() or "(ohne Namen)", "size": len(payload)})
+        attachments.append({"name": att.get_filename() or _tr("(ohne Namen)"), "size": len(payload)})
 
     try:
         date = parsedate_to_datetime(msg.get("Date")).isoformat()
@@ -258,7 +259,7 @@ def get_message(index: int, uid: str) -> Dict[str, Any]:
         "from_name": sender_name,
         "from_address": sender_addr,
         "to": ", ".join(a for _, a in getaddresses([str(msg.get("To", ""))]) if a),
-        "subject": str(msg.get("Subject", "")) or "(kein Betreff)",
+        "subject": str(msg.get("Subject", "")) or _tr("(kein Betreff)"),
         "date": date,
         "body": _body_text(msg),
         "attachments": attachments,
@@ -268,11 +269,11 @@ def get_message(index: int, uid: str) -> Dict[str, Any]:
 
 def set_seen(index: int, uid: str, seen: bool) -> None:
     if not uid.isdigit():
-        raise MailError("Ungültige Mail-Kennung")
+        raise MailError(_tr("Ungültige Mail-Kennung"))
     with _mailbox(_account(index), readonly=False) as imap:
         status, _ = imap.uid("store", uid, "+FLAGS" if seen else "-FLAGS", "(\\Seen)")
         if status != "OK":
-            raise MailError("Status konnte nicht geändert werden")
+            raise MailError(_tr("Status konnte nicht geändert werden"))
     refresh_summary(index)
 
 
@@ -292,15 +293,15 @@ def _sent_folder(imap: imaplib.IMAP4_SSL) -> Optional[str]:
 
 def _quote(original: Dict[str, Any]) -> str:
     who = original["from_name"] or original["from_address"]
-    when = readable_time(original["date"]) if original["date"] else "einem früheren Zeitpunkt"
+    when = readable_time(original["date"]) if original["date"] else _tr("einem früheren Zeitpunkt")
     body = "\n".join("> " + line for line in original["body"].splitlines()[:200])
-    return f"\n\nAm {when} schrieb {who}:\n{body}"
+    return _tr("\n\nAm {when} schrieb {who}:\n{body}", when=when, who=who, body=body)
 
 
 def reply(index: int, uid: str, text: str, quote: bool = True) -> Dict[str, str]:
     """Antwort auf eine Mail verschicken, in "Gesendet" ablegen und das Original markieren."""
     if not mailer.is_configured():
-        raise MailError("E-Mail-Versand ist nicht eingerichtet.")
+        raise MailError(_tr("E-Mail-Versand ist nicht eingerichtet."))
     original = get_message(index, uid)
     subject = original["subject"]
     if not re.match(r"(?i)^(re|aw):", subject):
@@ -324,7 +325,7 @@ def reply(index: int, uid: str, text: str, quote: bool = True) -> Dict[str, str]
         with _mailbox(_account(index), readonly=False) as imap:
             imap.uid("store", uid, "+FLAGS", "(\\Answered)")
     except Exception:
-        notes.append("Original konnte nicht als beantwortet markiert werden")
+        notes.append(_tr("Original konnte nicht als beantwortet markiert werden"))
     sender_account = next((a for a in config.MAIL_ACCOUNTS if a["user"].lower() == config.SMTP_USER.lower()), None)
     if sender_account:
         try:
@@ -333,8 +334,8 @@ def reply(index: int, uid: str, text: str, quote: bool = True) -> Dict[str, str]
                 if folder:
                     imap.append(f'"{folder}"', "(\\Seen)", imaplib.Time2Internaldate(time.time()), msg.as_bytes())
                 else:
-                    notes.append("kein Ordner „Gesendet“ gefunden")
+                    notes.append(_tr("kein Ordner „Gesendet“ gefunden"))
         except Exception:
-            notes.append("Ablage in „Gesendet“ fehlgeschlagen")
+            notes.append(_tr("Ablage in „Gesendet“ fehlgeschlagen"))
     refresh_summary(index)
     return {"to": msg["To"], "subject": subject, "note": "; ".join(notes)}

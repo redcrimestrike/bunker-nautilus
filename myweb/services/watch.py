@@ -21,6 +21,7 @@ import config
 from database import get_db, meta_get, meta_set
 from services.notify import HIGH, LOW, NORMAL, URGENT, notify
 from utils import duration, num
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -73,14 +74,14 @@ def net_tick(now: Optional[float] = None) -> None:
         length = now - start
         if length >= OUTAGE_MIN_SECONDS:
             span = f"{datetime.fromtimestamp(start):%H:%M} bis {datetime.fromtimestamp(now):%H:%M}"
-            notify(f"🌐 Internet war {duration(length)} weg",
-                   f"Ausfall von {span}. Jetzt wieder online ({ms:.0f} ms).", priority=NORMAL, tags=["globe_with_meridians"])
+            notify(_tr("🌐 Internet war {v0} weg", v0=duration(length)),
+                   _tr("Ausfall von {span}. Jetzt wieder online ({v1} ms).", span=span, v1=format(ms, '.0f')), priority=NORMAL, tags=["globe_with_meridians"])
     # dauerhaft langsam?
     if ms >= SLOW_MS:
         _net["slow_run"] += 1
         if _net["slow_run"] >= SLOW_COUNT and not _net["slow_flag"]:
             _net["slow_flag"] = True
-            notify("🐢 Internet ist langsam", f"Seit {SLOW_COUNT} Minuten über {SLOW_MS} ms Antwortzeit (zuletzt {ms:.0f} ms).",
+            notify(_tr("🐢 Internet ist langsam"), _tr("Seit {v0} Minuten über {v1} ms Antwortzeit (zuletzt {v2} ms).", v0=SLOW_COUNT, v1=SLOW_MS, v2=format(ms, '.0f')),
                    priority=LOW, tags=["turtle"])
     elif ms <= FAST_MS:
         _net["slow_run"] = 0
@@ -172,17 +173,16 @@ def storage_tick() -> None:
     s = storage_level()
     previous = int(meta_get("storage_level") or 0)
     if s["level"] > previous:
-        notify("💾 SD-Karte fast voll" if s["level"] == 1 else "🚨 SD-Karte ist voll",
-               f"Nur noch {s['free_gb']} GB frei ({s['free_percent']} %). Alte Dateien in der Ablage oder Logs aufräumen.",
+        notify(_tr("💾 SD-Karte fast voll") if s["level"] == 1 else _tr("🚨 SD-Karte ist voll"),
+               _tr("Nur noch {v0} GB frei ({v1} %). Alte Dateien in der Ablage oder Logs aufräumen.", v0=s['free_gb'], v1=s['free_percent']),
                priority=HIGH if s["level"] == 1 else URGENT, tags=["floppy_disk"])
     if s["level"] != previous:
         meta_set("storage_level", str(s["level"]))
 
     if s["readonly"] and meta_get("storage_readonly") is None:
         meta_set("storage_readonly", "1")
-        notify("🚨 SD-Karte schreibgeschützt",
-               "Das System hat die SD-Karte nur noch lesbar eingehängt – meist ein Zeichen, dass sie kaputt wird. "
-               "Bitte bald sichern und tauschen.", priority=URGENT, tags=["rotating_light"])
+        notify(_tr("🚨 SD-Karte schreibgeschützt"),
+               _tr("Das System hat die SD-Karte nur noch lesbar eingehängt – meist ein Zeichen, dass sie kaputt wird. Bitte bald sichern und tauschen."), priority=URGENT, tags=["rotating_light"])
     elif not s["readonly"] and meta_get("storage_readonly"):
         meta_set("storage_readonly", None)
 
@@ -197,7 +197,7 @@ def storage_tick() -> None:
         if time.time() - last > 6 * 3600:
             meta_set("storage_io_alert", str(time.time()))
             sample = errors[-1].split(":", 3)[-1].strip()[:160]
-            notify("⚠️ Lesefehler auf der SD-Karte", f"{len(errors)} Fehlermeldung(en), z. B.: {sample}",
+            notify(_tr("⚠️ Lesefehler auf der SD-Karte"), f"{len(errors)} Fehlermeldung(en), z. B.: {sample}",
                    priority=HIGH, tags=["warning"])
         record("io_error", errors[-1][-200:])
 
@@ -274,8 +274,7 @@ def _announce_device(ip: str, learning: bool) -> None:
     name = _device_name(ip)
     record("new_device", f"{name} ({ip})" if name != ip else ip)
     if not learning:
-        notify("🆕 Neues Gerät bei Bunker: Nautilus", f"{name} ({ip}) hat sich zum ersten Mal angemeldet. "
-               "Warst Du das nicht, ändere das Passwort und erzeuge einen neuen Anmelde-Link.",
+        notify(_tr("🆕 Neues Gerät bei Bunker: Nautilus"), _tr("{name} ({ip}) hat sich zum ersten Mal angemeldet. Warst Du das nicht, ändere das Passwort und erzeuge einen neuen Anmelde-Link.", name=name, ip=ip),
                priority=HIGH, tags=["key"])
 
 
@@ -293,8 +292,8 @@ def login_failed(ip: Optional[str], how: str) -> None:
     if alert:
         ips = ", ".join(sorted({f[1] for f in recent}))
         threading.Thread(target=notify, args=(
-            "🔐 Fehlgeschlagene Anmeldungen bei Bunker Nautilus",
-            f"{len(recent)} Fehlversuche in 10 Minuten von {ips}."), kwargs={"priority": HIGH, "tags": ["lock"]},
+            _tr("🔐 Fehlgeschlagene Anmeldungen bei Bunker Nautilus"),
+            _tr("{v0} Fehlversuche in 10 Minuten von {ips}.", v0=len(recent), ips=ips)), kwargs={"priority": HIGH, "tags": ["lock"]},
             daemon=True).start()
 
 
@@ -322,7 +321,7 @@ def ssh_tick() -> None:
             who = f"{name} ({ip})" if name != ip else ip
             record("ssh_ok", f"{user} von {who} ({method})")
             if config.SSH_LOGIN_PUSH:
-                notify("🔑 SSH-Anmeldung am Pi", f"{user} von {who}.", priority=NORMAL, tags=["key"])
+                notify(_tr("🔑 SSH-Anmeldung am Pi"), f"{user} von {who}.", priority=NORMAL, tags=["key"])
             continue
         m = SSH_FAIL.search(line)
         if m:
@@ -333,8 +332,7 @@ def ssh_tick() -> None:
     recent = [f for f in _ssh_fails if now - f[0] <= FAIL_WINDOW]
     if len(recent) >= FAIL_LIMIT and now - _sec["ssh_fail_alert"] > 1800:
         _sec["ssh_fail_alert"] = now
-        notify("🔐 SSH-Fehlversuche am Pi", f"{len(recent)} fehlgeschlagene SSH-Anmeldungen in 10 Minuten "
-               f"von {', '.join(sorted({f[1] for f in recent}))}.", priority=HIGH, tags=["lock"])
+        notify(_tr("🔐 SSH-Fehlversuche am Pi"), _tr("{v0} fehlgeschlagene SSH-Anmeldungen in 10 Minuten von {v1}.", v0=len(recent), v1=', '.join(sorted({f[1] for f in recent}))), priority=HIGH, tags=["lock"])
 
 
 def security_summary(hours: int = 24) -> Dict[str, Any]:
@@ -346,8 +344,8 @@ def security_summary(hours: int = 24) -> Dict[str, Any]:
     counts: Dict[str, int] = {}
     for r in rows:
         counts[r["kind"]] = counts.get(r["kind"], 0) + 1
-    labels = {"login_fail": "❌ Falsches Passwort", "ssh_fail": "❌ SSH-Fehlversuch", "ssh_ok": "🔑 SSH-Anmeldung",
-              "new_device": "🆕 Neues Gerät", "io_error": "⚠️ Lesefehler"}
+    labels = {"login_fail": _tr("❌ Falsches Passwort"), "ssh_fail": "❌ SSH-Fehlversuch", "ssh_ok": "🔑 SSH-Anmeldung",
+              "new_device": _tr("🆕 Neues Gerät"), "io_error": "⚠️ Lesefehler"}
     events = [{"time": datetime.fromtimestamp(r["ts"]).strftime("%d.%m. %H:%M"), "kind": r["kind"],
                "label": labels.get(r["kind"], r["kind"]), "detail": r["detail"]} for r in rows[:8]]
     return {"counts": counts, "events": events, "ssh_available": _sec["ssh_ok"], "ssh_why": _sec["ssh_why"],
@@ -378,19 +376,19 @@ def summary_text() -> str:
         if n["outages"]:
             lines.append(f"   {len(n['outages'])} {'Ausfall' if len(n['outages']) == 1 else 'Ausfälle'}, zuletzt {n['outages'][0]['label']}.")
     else:
-        lines.append("🌐 Internet: noch keine Messungen.")
+        lines.append(_tr("🌐 Internet: noch keine Messungen."))
     st = s["storage"]
-    lines.append(f"💾 SD-Karte: {num(st['free_gb'])} GB frei ({st['free_percent']} %)"
-                 + (" – SCHREIBGESCHÜTZT!" if st["readonly"] else "") + ".")
+    lines.append(_tr("💾 SD-Karte: {v0} GB frei ({v1} %)", v0=num(st['free_gb']), v1=st['free_percent'])
+                 + (_tr(" – SCHREIBGESCHÜTZT!") if st["readonly"] else "") + ".")
     c = s["security"]["counts"]
     sec = []
     if c.get("login_fail"):
-        sec.append(f"{c['login_fail']} falsche Passwörter")
+        sec.append(_tr("{v0} falsche Passwörter", v0=c['login_fail']))
     if c.get("ssh_fail"):
         sec.append(f"{c['ssh_fail']} SSH-Fehlversuche")
     if c.get("ssh_ok"):
         sec.append(f"{c['ssh_ok']} SSH-Anmeldungen")
     if c.get("new_device"):
-        sec.append(f"{c['new_device']} neue Geräte")
-    lines.append("🛡️ Sicherheit (24 h): " + (", ".join(sec) if sec else "alles ruhig") + ".")
+        sec.append(_tr("{v0} neue Geräte", v0=c['new_device']))
+    lines.append("🛡️ Sicherheit (24 h): " + (", ".join(sec) if sec else _tr("alles ruhig")) + ".")
     return "\n".join(lines)

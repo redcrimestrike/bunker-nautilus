@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from auth import require_auth
 from services import funde, habits
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/habits", tags=["habits"], dependencies=[Depends(require_auth)])
 
@@ -118,5 +119,5 @@ def open_chest(chest_id: int) -> Dict[str, Any]:
 @router.delete("/{habit_id}")
 def delete_habit(habit_id: int) -> Dict[str, str]:
     if not habits.delete(habit_id):
-        raise HTTPException(status_code=404, detail="Gewohnheit nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Gewohnheit nicht gefunden"))
     return {"status": "ok"}

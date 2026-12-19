@@ -10,6 +10,7 @@ from datetime import date
 from typing import Any, Dict, List, Optional
 
 from database import get_db, meta_set
+from services.i18n import t as _tr
 
 MIN_MONTHS = 2
 
@@ -56,7 +57,7 @@ def status(device: str) -> Dict[str, Any]:
     capacity = -round(sum(signs) / len(signs) * 0.8) if signs else None       # grob: beide Anzeichen gemittelt
     verdict = "unauffällig"
     if capacity is not None and capacity <= -8:
-        verdict = "deutlich gealtert" if capacity <= -15 else "leicht gealtert"
+        verdict = _tr("deutlich gealtert") if capacity <= -15 else _tr("leicht gealtert")
     return {"ready": True, "since": first["month"], "months": len(h), "idle_change": idle, "charge_change": charge,
             "capacity_change": capacity, "verdict": verdict}
 
@@ -64,11 +65,11 @@ def status(device: str) -> Dict[str, Any]:
 def text(device: str) -> str:
     s = status(device)
     if not s["ready"]:
-        return f"Akku-Alterung: sammelt Daten seit {s['since']} (aussagekräftig ab 2 Monaten)"
+        return _tr("Akku-Alterung: sammelt Daten seit {v0} (aussagekräftig ab 2 Monaten)", v0=s['since'])
     parts = []
     if s["idle_change"] is not None:
         parts.append(f"Standby {'+' if s['idle_change'] > 0 else ''}{s['idle_change']} %")
     if s["charge_change"] is not None:
         parts.append(f"Ladetempo {'+' if s['charge_change'] > 0 else ''}{s['charge_change']} %")
-    cap = f", Kapazität grob {s['capacity_change']:+d} %" if s["capacity_change"] is not None else ""
-    return f"Akku-Alterung seit {s['since']}: {s['verdict']} ({' · '.join(parts)}{cap})"
+    cap = _tr(", Kapazität grob {v0} %", v0=format(s['capacity_change'], '+d')) if s["capacity_change"] is not None else ""
+    return _tr("Akku-Alterung seit {v0}: {v1} ({v2}{cap})", v0=s['since'], v1=s['verdict'], v2=' · '.join(parts), cap=cap)

@@ -15,6 +15,7 @@ from database import get_db
 from services.alerts import battery_percent
 from services import charging as charging_model
 from services.cache import TTLCache
+from services.i18n import t as _tr
 
 Point = Tuple[float, int, Optional[int]]   # (Unix-Zeit in Sekunden, Prozent, lädt 1/0/None)
 
@@ -167,7 +168,7 @@ def _clock(hours: float) -> str:
     if days == 0:
         return f"gegen {clock}"
     if days == 1:
-        return f"morgen gegen {clock}"
+        return _tr("morgen gegen {clock}", clock=clock)
     return f"in ≈ {_duration_text(hours)}"
 
 
@@ -1054,7 +1055,7 @@ def live(entry: Dict[str, Any]) -> Dict[str, Any]:
             result["estimated"] = True
     elif age_h > ESTIMATE_MAX_H:
         result["state"] = "old"
-        result["text"] = "letzte Meldung über einen Tag alt"
+        result["text"] = _tr("letzte Meldung über einen Tag alt")
         return result
 
     # Benutzt oder liegt herum? (für Anzeige und Szenarien)
@@ -1088,19 +1089,19 @@ def live(entry: Dict[str, Any]) -> Dict[str, Any]:
     if chg and chg.get("cap") and now_level >= chg["cap"] - 0.5:
         result.update(state="full", text=f"Ladegrenze {chg['cap']} % erreicht")
     elif charging and now_level >= 100:
-        result.update(state="full", text="voll geladen")
+        result.update(state="full", text=_tr("voll geladen"))
     elif chg:
         eta = chg["eta"]
         if chg["holding"]:
-            text = f"hält {round(now_level)} % (Optimiertes Laden) bis ≈ {charging_model.clock(chg['release'])}"
+            text = _tr("hält {v0} % (Optimiertes Laden) bis ≈ {v1}", v0=round(now_level), v1=charging_model.clock(chg['release']))
             if eta is not None:
                 text += f" · voll {_clock(eta)}"
         elif eta is None:
-            text = "lädt sehr langsam"
+            text = _tr("lädt sehr langsam")
         elif chg.get("cap"):
-            text = f"lädt · {chg['cap']} % {_clock(eta)}"
+            text = _tr("lädt · {v0} % {v1}", v0=chg['cap'], v1=_clock(eta))
         else:
-            text = f"lädt · voll {_clock(eta)}"
+            text = _tr("lädt · voll {v0}", v0=_clock(eta))
             if chg.get("eta80") is not None and chg["eta80"] >= 0.25:
                 text += f" (80 % {_clock(chg['eta80'])})"
         result.update(state="charging", eta_hours=round(eta, 2) if eta is not None else None, text=text)
@@ -1108,18 +1109,18 @@ def live(entry: Dict[str, Any]) -> Dict[str, Any]:
         if fast and slow:
             eta = _charge_hours(level, 100, fast, slow, top)
             result.update(state="charging", eta_hours=round(eta, 1),
-                          text=f"lädt · voll {_clock(eta)}" if eta <= 24 else "lädt sehr langsam")
+                          text=_tr("lädt · voll {v0}", v0=_clock(eta)) if eta <= 24 else _tr("lädt sehr langsam"))
         else:
             result.update(state="charging", text="lädt")
     elif charging is not True and flat and flat >= MIN_RATE:
         eta = _hours_until_empty(level, hourly, flat, now, factor, boost, ts)
         if level <= 0.5:
-            text = "vermutlich leer"
+            text = _tr("vermutlich leer")
         elif eta is None or eta > 72:
-            text = "hält noch über 3 Tage"
+            text = _tr("hält noch über 3 Tage")
             eta = eta or 96.0
         elif eta > 24:
-            text = f"hält noch ≈ {_duration_text(eta)}"
+            text = _tr("hält noch ≈ {v0}", v0=_duration_text(eta))
         else:
             text = f"leer {_clock(eta)}"
         result.update(state="discharging", eta_hours=round(eta, 1), text=text)
@@ -1140,19 +1141,19 @@ def level_after(device: str, level: float, start_ts: float, hours: float) -> Opt
 
 def health_text_line(h: Dict[str, Any]) -> str:
     if not h["rate_week"] and not h["rate_month"]:
-        return f"{h['device']}: noch zu wenig Daten"
+        return _tr("{v0}: noch zu wenig Daten", v0=h['device'])
     rate = h["rate_week"] or h["rate_month"]
     line = f"{h['device']}: Ø {str(rate).replace('.', ',')} %/Std"
     if h["range_hours"]:
-        line += f", eine Ladung reicht ≈ {_duration_text(h['range_hours']).replace('Tagen', 'Tage')}"
+        line += _tr(", eine Ladung reicht ≈ {v0}", v0=_duration_text(h['range_hours']).replace('Tagen', _tr('Tage')))
     if h["trend_percent"] is not None and abs(h["trend_percent"]) >= 10:
-        line += f" ({'+' if h['trend_percent'] > 0 else ''}{h['trend_percent']} % ggü. Vorwoche)"
+        line += _tr(" ({v0}{v1} % ggü. Vorwoche)", v0='+' if h['trend_percent'] > 0 else '', v1=h['trend_percent'])
     sil = h.get("silence") or {}
     if sil.get("idle") and sil.get("busy"):
-        line += f", herumliegend {str(sil['idle']).replace('.', ',')} %/Std, in Benutzung {str(sil['busy']).replace('.', ',')} %/Std"
+        line += _tr(", herumliegend {v0} %/Std, in Benutzung {v1} %/Std", v0=str(sil['idle']).replace('.', ','), v1=str(sil['busy']).replace('.', ','))
     if h.get("charge_fast"):
         to80 = (SLOW_FROM - 20) / h["charge_fast"]
-        line += f", lädt 20→80 % in ≈ {_duration_text(to80)}"
+        line += _tr(", lädt 20→80 % in ≈ {v0}", v0=_duration_text(to80))
     return line
 
 

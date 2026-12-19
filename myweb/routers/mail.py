@@ -7,6 +7,7 @@ from auth import require_auth
 from templating import templates
 from services import email_inbox
 from services.email_inbox import MailError
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/mail", tags=["mail"], dependencies=[Depends(require_auth)])
 
@@ -20,14 +21,14 @@ def mail_list(request: Request, account: int = 0, filter: str = "alle"):
     only_unread = filter == "ungelesen"
     messages, error = [], None
     if not config.MAIL_ACCOUNTS:
-        error = "Kein Postfach eingerichtet."
+        error = _tr("Kein Postfach eingerichtet.")
     else:
         try:
             messages = email_inbox.list_messages(account, only_unread)
         except MailError as exc:
             error = str(exc)
         except Exception as exc:
-            error = f"Postfach nicht erreichbar ({type(exc).__name__})."
+            error = _tr("Postfach nicht erreichbar ({v0}).", v0=type(exc).__name__)
     return templates.TemplateResponse(request, "mail_list.html", {
         "accounts": _accounts(), "account": account, "filter": "ungelesen" if only_unread else "alle",
         "messages": messages, "error": error,
@@ -42,7 +43,7 @@ def mail_message(request: Request, account: int, uid: str):
     except MailError as exc:
         error = str(exc)
     except Exception as exc:
-        error = f"Postfach nicht erreichbar ({type(exc).__name__})."
+        error = _tr("Postfach nicht erreichbar ({v0}).", v0=type(exc).__name__)
     return templates.TemplateResponse(request, "mail_message.html", {
         "account": account, "message": message, "error": error,
     })

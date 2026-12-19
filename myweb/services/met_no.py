@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 import config
+from services.i18n import t as _tr
 
 API_URL = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
 # MET Norway verlangt eine Kennung mit Kontaktmöglichkeit im User-Agent.
@@ -59,9 +60,9 @@ def _get(lat: float, lon: float) -> List[Dict[str, Any]]:
         with urllib.request.urlopen(request, timeout=20) as response:
             series = json.load(response)["properties"]["timeseries"]
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"MET Norway antwortet mit Fehler {exc.code}")
+        raise RuntimeError(_tr("MET Norway antwortet mit Fehler {v0}", v0=exc.code))
     except (urllib.error.URLError, TimeoutError, OSError, KeyError, ValueError) as exc:
-        raise RuntimeError(f"MET Norway nicht erreichbar ({getattr(exc, 'reason', exc)})")
+        raise RuntimeError(_tr("MET Norway nicht erreichbar ({v0})", v0=getattr(exc, 'reason', exc)))
     _memo[key] = (time.time(), series)
     return series
 
@@ -125,7 +126,7 @@ def forecast(lat: float, lon: float, days: int = 2) -> Dict[str, Any]:
     """Wetter im Open-Meteo-Format (current/daily/hourly) – für services/weather.py."""
     rows = _rows(_get(lat, lon))
     if not rows:
-        raise RuntimeError("MET Norway liefert keine Daten")
+        raise RuntimeError(_tr("MET Norway liefert keine Daten"))
     now = datetime.now(TZ).replace(tzinfo=None)
     i = min(range(len(rows)), key=lambda k: abs((rows[k]["time"] - now).total_seconds()))
     cur = rows[i]

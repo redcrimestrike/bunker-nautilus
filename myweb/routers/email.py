@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from auth import require_auth
 from services import email_inbox
 from services.email_inbox import MailError
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/email", tags=["email"], dependencies=[Depends(require_auth)])
 
@@ -17,7 +18,7 @@ def _mail_call(func, *args):
     except MailError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except Exception as exc:  # Netzwerk, Login …
-        raise HTTPException(status_code=502, detail=f"Postfach nicht erreichbar: {exc}")
+        raise HTTPException(status_code=502, detail=_tr("Postfach nicht erreichbar: {exc}", exc=exc))
 
 
 class SeenIn(BaseModel):
@@ -54,6 +55,6 @@ def mark_seen(account: int, uid: str, body: SeenIn) -> Dict[str, str]:
 @router.post("/{account}/{uid}/reply")
 def reply(account: int, uid: str, body: ReplyIn) -> Dict[str, str]:
     if not body.text.strip():
-        raise HTTPException(status_code=422, detail="Die Antwort ist leer.")
+        raise HTTPException(status_code=422, detail=_tr("Die Antwort ist leer."))
     result = _mail_call(email_inbox.reply, account, uid, body.text, body.quote)
     return {"status": "ok", **result}

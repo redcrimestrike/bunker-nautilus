@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from database import get_db
+from services.i18n import t as _tr
 
 PREFIX = "bn_"
 TOUCH_EVERY = 300          # "zuletzt benutzt" höchstens alle 5 Minuten schreiben (schont die SD-Karte)
@@ -77,7 +78,7 @@ def list_tokens() -> List[Dict[str, Any]]:
     for r in rows:
         d = dict(r)
         d["created"] = d["created_at"][8:10] + "." + d["created_at"][5:7] + "." + d["created_at"][:4]
-        d["used"] = (datetime.fromisoformat(d["last_used"]).strftime("%d.%m. %H:%M") if d["last_used"] else "noch nie")
+        d["used"] = (datetime.fromisoformat(d["last_used"]).strftime("%d.%m. %H:%M") if d["last_used"] else _tr("noch nie"))
         out.append(d)
     return out
 

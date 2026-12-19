@@ -17,6 +17,7 @@ from routers import (battery, modules as modules_router, setup as setup_router, 
                      shortcuts, story, system, tasks, terminal, power as power_router, texts, updates, weather)
 from services import diagnose, modules, power, scheduler
 from services.terminal import session as terminal_session
+from services.i18n import t as _tr
 
 
 @asynccontextmanager
@@ -68,7 +69,7 @@ async def block_foreign_sites(request: Request, call_next):
         hosts = {request.headers.get("host", ""), request.headers.get("x-forwarded-host", "").split(",")[0].strip()} - {""}
         foreign_origin = origin not in (None, "null") and origin.split("://", 1)[-1].rstrip("/") not in hosts
         if site in ("cross-site", "same-site") or foreign_origin or origin == "null":
-            return PlainTextResponse("Anfrage von einer fremden Seite abgewiesen.", status_code=403)
+            return PlainTextResponse(_tr("Anfrage von einer fremden Seite abgewiesen."), status_code=403)
     return await call_next(request)
 
 

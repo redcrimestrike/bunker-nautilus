@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from auth import require_auth
 from services import notify
 from services.system import get_status
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/system", tags=["system"], dependencies=[Depends(require_auth)])
 
@@ -29,7 +30,7 @@ async def set_lang(request: Request) -> Dict[str, Any]:
     try:
         return {"lang": i18n.set_lang(code)}
     except ValueError:
-        raise HTTPException(status_code=422, detail="Sprache muss \"de\" oder \"en\" sein.")
+        raise HTTPException(status_code=422, detail=_tr("Sprache muss \"de\" oder \"en\" sein."))
 
 
 @router.post("/startlog")
@@ -41,9 +42,9 @@ async def startlog(request: Request) -> Dict[str, Any]:
     try:
         data = await request.json()
     except ValueError:
-        raise HTTPException(status_code=422, detail="kein JSON")
+        raise HTTPException(status_code=422, detail=_tr("kein JSON"))
     if not isinstance(data, dict):
-        raise HTTPException(status_code=422, detail="kein Objekt")
+        raise HTTPException(status_code=422, detail=_tr("kein Objekt"))
     keep = {k: data.get(k) for k in ("sw", "standalone", "ua", "response", "dom", "paint", "fcp", "css", "css_cached")}
     marks = data.get("marks") if isinstance(data.get("marks"), list) else []
     keep["marks"] = [[str(m[0])[:12], int(m[1])] for m in marks[:8] if isinstance(m, list) and len(m) == 2 and isinstance(m[1], (int, float))]
@@ -62,9 +63,9 @@ def sicherung(request: Request, background: BackgroundTasks) -> FileResponse:
     """Datenbank + Ablage als ZIP (Karte „Nautilus entfernen“). Nur mit Passwort-Anmeldung, nicht per Kurzbefehl-Schlüssel."""
     from services import sicherung as backup
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
     if request.headers.get("authorization", "")[:7].lower() == "bearer ":
-        raise HTTPException(status_code=403, detail="Die Sicherung gibt es nur mit Passwort, nicht mit einem Kurzbefehl-Schlüssel")
+        raise HTTPException(status_code=403, detail=_tr("Die Sicherung gibt es nur mit Passwort, nicht mit einem Kurzbefehl-Schlüssel"))
     path = backup.build()
     background.add_task(path.unlink, missing_ok=True)
     return FileResponse(path, media_type="application/zip", filename=backup.filename(), background=background)
@@ -84,19 +85,19 @@ def live() -> Dict[str, Any]:
 def notify_test(request: Request, variant: str = "") -> Dict[str, Any]:
     """Test-Mitteilung über ntfy (Knopf im Dashboard)."""
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
     if not notify.push_configured():
-        raise HTTPException(status_code=409, detail="ntfy ist noch nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt).")
+        raise HTTPException(status_code=409, detail=_tr("ntfy ist noch nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt)."))
     try:
         if variant == "probe":
             # genau so aufgebaut wie die Akkustandschätzung
             from datetime import datetime
             from services import battery_probe
             sample = {"now": 50, "reported": 62, "age_hours": 2.5, "rate": -4.8, "charging": False}
-            notify.push("Akkustandschätzung (Test)", battery_probe.probe_message("Testgerät", sample, datetime.now()),
+            notify.push(_tr("Akkustandschätzung (Test)"), battery_probe.probe_message("Testgerät", sample, datetime.now()),
                         tags=["battery"], click=battery_probe.shortcut_url())
         else:
-            notify.push("🔔 Nautilus-Test", "Push-Mitteilungen funktionieren!", tags=["tada"])
+            notify.push("🔔 Nautilus-Test", _tr("Push-Mitteilungen funktionieren!"), tags=["tada"])
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"ntfy nicht erreichbar: {exc}")
+        raise HTTPException(status_code=502, detail=_tr("ntfy nicht erreichbar: {exc}", exc=exc))
     return {"status": "ok"}

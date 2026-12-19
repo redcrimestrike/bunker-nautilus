@@ -7,6 +7,7 @@ from fastapi.responses import PlainTextResponse
 from auth import require_auth
 from services import evening, rain, report, watch, weekly
 from services.scheduler import send_report
+from services.i18n import t as _tr
 
 router = APIRouter(tags=["text"], dependencies=[Depends(require_auth)])
 
@@ -47,7 +48,7 @@ def latest_mail_text() -> str:
     try:
         return report.latest_mail_text()
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Postfach nicht erreichbar: {exc}")
+        raise HTTPException(status_code=502, detail=_tr("Postfach nicht erreichbar: {exc}", exc=exc))
 
 
 @router.get("/report/text", response_class=PlainTextResponse)
@@ -67,8 +68,8 @@ def evening_send() -> Dict[str, str]:
     try:
         evening.send()
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Senden fehlgeschlagen: {exc}")
-    return {"status": "ok", "message": "Abendbericht ist unterwegs ins Postfach."}
+        raise HTTPException(status_code=502, detail=_tr("Senden fehlgeschlagen: {exc}", exc=exc))
+    return {"status": "ok", "message": _tr("Abendbericht ist unterwegs ins Postfach.")}
 
 
 @router.get("/report/weekly/text", response_class=PlainTextResponse)
@@ -82,8 +83,8 @@ def weekly_send() -> Dict[str, str]:
     try:
         weekly.send()
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Senden fehlgeschlagen: {exc}")
-    return {"status": "ok", "message": "Wochenrückblick ist unterwegs ins Postfach."}
+        raise HTTPException(status_code=502, detail=_tr("Senden fehlgeschlagen: {exc}", exc=exc))
+    return {"status": "ok", "message": _tr("Wochenrückblick ist unterwegs ins Postfach.")}
 
 
 @router.get("/rain/text", response_class=PlainTextResponse)
@@ -104,5 +105,5 @@ def report_send() -> Dict[str, str]:
     try:
         send_report()
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Senden fehlgeschlagen: {exc}")
-    return {"status": "ok", "message": "Morgenbericht ist unterwegs ins Postfach."}
+        raise HTTPException(status_code=502, detail=_tr("Senden fehlgeschlagen: {exc}", exc=exc))
+    return {"status": "ok", "message": _tr("Morgenbericht ist unterwegs ins Postfach.")}

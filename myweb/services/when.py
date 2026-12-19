@@ -7,6 +7,7 @@ Beispiele: "2026-10-14T09:00:00+02:00" (Kurzbefehl, ISO 8601), "morgen 9", "heut
 import re
 from datetime import datetime, timedelta
 from typing import Optional
+from services.i18n import t as _tr
 
 DEFAULT_HOUR = 9   # nur ein Tag angegeben → um 9 Uhr erinnern
 
@@ -38,7 +39,7 @@ def _time(text: str):
         return None
     hour, minute = int(m.group(1)), int(m.group(2) or 0)
     if hour > 23 or minute > 59:
-        raise WhenError("Uhrzeit ungültig")
+        raise WhenError(_tr("Uhrzeit ungültig"))
     return hour, minute
 
 
@@ -71,7 +72,7 @@ def parse(value: Optional[str], now: Optional[datetime] = None) -> Optional[date
     if m:
         unit = UNITS.get(m.group(2))
         if unit is None:
-            raise WhenError("Einheit unbekannt (min, Stunden, Tage)")
+            raise WhenError(_tr("Einheit unbekannt (min, Stunden, Tage)"))
         return now + timedelta(minutes=round(float(m.group(1).replace(",", ".")) * unit))
 
     # 3) Tag bestimmen: heute / morgen / übermorgen / Wochentag / Datum
@@ -105,7 +106,7 @@ def parse(value: Optional[str], now: Optional[datetime] = None) -> Optional[date
     if day is not None:
         hm = _time(rest) if rest else (DEFAULT_HOUR, 0)
         if hm is None:
-            raise WhenError(f"Uhrzeit nicht verstanden: „{rest}“")
+            raise WhenError(_tr("Uhrzeit nicht verstanden: „{rest}“", rest=rest))
         result = datetime.combine(day, datetime.min.time()).replace(hour=hm[0], minute=hm[1])
         if weekday_today and result <= now:
             result += timedelta(days=7)         # heute schon vorbei → nächste Woche
@@ -117,7 +118,7 @@ def parse(value: Optional[str], now: Optional[datetime] = None) -> Optional[date
         result = now.replace(hour=hm[0], minute=hm[1])
         return result if result > now else result + timedelta(days=1)
 
-    raise WhenError(f"Zeit nicht verstanden: „{value}“ – z. B. „morgen 9“, „in 30 min“ oder „14.10. 18:00“")
+    raise WhenError(_tr("Zeit nicht verstanden: „{value}“ – z. B. „morgen 9“, „in 30 min“ oder „14.10. 18:00“", value=value))
 
 
 def _date(day: int, month: int, year: Optional[int], now: datetime):
@@ -126,7 +127,7 @@ def _date(day: int, month: int, year: Optional[int], now: datetime):
     try:
         result = now.replace(year=year or now.year, month=month, day=day).date()
     except ValueError:
-        raise WhenError("Datum ungültig")
+        raise WhenError(_tr("Datum ungültig"))
     if year is None and result < now.date():
         result = result.replace(year=result.year + 1)   # "3.1." im Dezember → nächstes Jahr
     return result

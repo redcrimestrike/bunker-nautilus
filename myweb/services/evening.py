@@ -11,6 +11,7 @@ from services import battery_stats, budget, habits, watch
 from services.mailer import is_configured
 from services.weather import get_weather
 from utils import german_date, num
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -31,13 +32,13 @@ def _tasks() -> str:
         remind = conn.execute(
             "SELECT text, remind_at FROM tasks WHERE done = 0 AND remind_at IS NOT NULL "
             "AND substr(remind_at, 1, 10) <= ? ORDER BY remind_at", (tomorrow,)).fetchall()
-    lines = [f"Heute erledigt: {len(done)} · noch offen: {open_n}"]
+    lines = [_tr("Heute erledigt: {v0} · noch offen: {open_n}", v0=len(done), open_n=open_n)]
     lines += [f"  ✓ {t}" for t in done[:10]]
     if len(done) > 10:
-        lines.append(f"  … und {len(done) - 10} weitere")
+        lines.append(_tr("  … und {v0} weitere", v0=len(done) - 10))
     upcoming = [r for r in remind if r["remind_at"] >= datetime.now().isoformat(timespec="minutes")]
     if upcoming:
-        lines.append("Erinnerungen bis morgen:")
+        lines.append(_tr("Erinnerungen bis morgen:"))
         lines += [f"  🔔 {r['remind_at'][11:16]}{' (morgen)' if r['remind_at'][:10] == tomorrow else ''} – {r['text']}"
                   for r in upcoming[:8]]
     return "\n".join(lines)
@@ -47,10 +48,10 @@ def _habits() -> str:
     st = habits.state(award=False)
     rows = st["habits"]
     if not rows:
-        return "Keine Gewohnheiten angelegt."
+        return _tr("Keine Gewohnheiten angelegt.")
     planned = [h for h in rows if h["planned"]]
     done = [h for h in planned if h["today"]]
-    lines = [f"{len(done)} von {len(planned)} geschafft" + (" – alles erledigt! 🎉" if planned and len(done) == len(planned) else "")
+    lines = [_tr("{v0} von {v1} geschafft", v0=len(done), v1=len(planned)) + (_tr(" – alles erledigt! 🎉") if planned and len(done) == len(planned) else "")
              + f" · 🌊 {st['depth_label']} ({st['rank']}) · 🧊 {st['freezers']}/{st['freezer_max']}"]
     for h in rows:
         mark = "💤" if not h["planned"] else ("✅" if h["today"] else ("⚠️" if h["at_risk"] else "⬜"))
@@ -66,14 +67,14 @@ def _money() -> str:
                             (today,)).fetchall()
     month = budget.summary()
     spent = sum(r["cents"] for r in rows if r["kind"] == "aus")
-    lines = [f"Heute ausgegeben: {budget.euro(spent)}" if rows else "Heute nichts eingetragen."]
+    lines = [_tr("Heute ausgegeben: {v0}", v0=budget.euro(spent)) if rows else _tr("Heute nichts eingetragen.")]
     for r in rows[:10]:
         sign = "+" if r["kind"] == "ein" else "−"
         lines.append(f"  {budget.ICONS.get(r['category'], '🏷️')} {sign}{budget.euro(r['cents'])} {r['note'] or r['category']}")
     line = f"{month['label']} bisher: {budget.euro(month['spent'])}"
     if month["limit"]:
-        line += f" · noch {budget.euro(max(month['left'], 0))} übrig" if month["left"] >= 0 else \
-            f" · Budget um {budget.euro(-month['left'])} überschritten"
+        line += _tr(" · noch {v0} übrig", v0=budget.euro(max(month['left'], 0))) if month["left"] >= 0 else \
+            _tr(" · Budget um {v0} überschritten", v0=budget.euro(-month['left']))
     lines.append(line)
     return "\n".join(lines)
 
@@ -91,9 +92,9 @@ def _batteries() -> str:
         if state["text"]:
             line += f" – {state['text']}"
         if state["now"] is not None and state["now"] <= 30 and not state["charging"]:
-            line += " → heute Nacht anstecken! 🔌"
+            line += _tr(" → heute Nacht anstecken! 🔌")
         lines.append(line)
-    return "\n".join(lines) or "Heute keine Akku-Meldungen."
+    return "\n".join(lines) or _tr("Heute keine Akku-Meldungen.")
 
 
 def _tomorrow() -> str:
@@ -111,7 +112,7 @@ def _tomorrow() -> str:
         lines += [f"{w['icon']} {w['title']}: {w['text']}" for w in weather_alerts.detect(weather)]
     except Exception:
         pass
-    return "\n".join(lines) or "Wetter gerade nicht verfügbar."
+    return "\n".join(lines) or _tr("Wetter gerade nicht verfügbar.")
 
 
 def _pi() -> str:
@@ -123,20 +124,20 @@ def _pi() -> str:
                              (date.today().isoformat(),)).fetchone()["n"]
     lines = []
     if t["avg"] is not None:
-        lines.append(f"Temperatur: Ø {num(t['avg'], 0)} °C, höchstens {num(t['max'], 0)} °C")
+        lines.append(_tr("Temperatur: Ø {v0} °C, höchstens {v1} °C", v0=num(t['avg'], 0), v1=num(t['max'], 0)))
     net = watch.net_summary(hours)
     if net["checks"]:
         n = len(net["outages"])
         lines.append(f"Internet: {num(net['available'])} % erreichbar"
-                     + (f", {n} {'Ausfall' if n == 1 else 'Ausfälle'}" if n else ", keine Ausfälle"))
+                     + (f", {n} {'Ausfall' if n == 1 else 'Ausfälle'}" if n else _tr(", keine Ausfälle")))
     st = watch.storage_level()
-    lines.append(f"SD-Karte: {num(st['free_gb'])} GB frei")
+    lines.append(_tr("SD-Karte: {v0} GB frei", v0=num(st['free_gb'])))
     sec = watch.security_summary(hours)["counts"]
-    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", "falsche Passwörter"), ("ssh_fail", "SSH-Fehlversuche"),
-                                                  ("ssh_ok", "SSH-Anmeldungen"), ("new_device", "neue Geräte")) if sec.get(k)]
-    lines.append("Sicherheit: " + (", ".join(parts) if parts else "alles ruhig"))
+    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", _tr("falsche Passwörter")), ("ssh_fail", "SSH-Fehlversuche"),
+                                                  ("ssh_ok", "SSH-Anmeldungen"), ("new_device", _tr("neue Geräte"))) if sec.get(k)]
+    lines.append("Sicherheit: " + (", ".join(parts) if parts else _tr("alles ruhig")))
     if files:
-        lines.append(f"Datei-Ablage: {files} neue Datei{'en' if files != 1 else ''}")
+        lines.append(_tr("Datei-Ablage: {files} neue Datei{v1}", files=files, v1='en' if files != 1 else ''))
     return "\n".join(lines)
 
 
@@ -153,17 +154,17 @@ def evening_report() -> str:
     sections = [
         ("✅ AUFGABEN", _tasks()),
         ("🎯 GEWOHNHEITEN", _habits()),
-        ("⚓ AN BORD", _safe_call("dive", "report_evening")),
+        (_tr("⚓ AN BORD"), _safe_call("dive", "report_evening")),
         ("💶 HAUSHALTSBUCH", _money()),
-        ("📍 HEUTE UNTERWEGS", _safe_call("places", "report_line", date.today())),
+        (_tr("📍 HEUTE UNTERWEGS"), _safe_call("places", "report_line", date.today())),
         ("🔋 AKKUS", _batteries()),
         ("🌤️ MORGEN", _tomorrow()),
-        ("🖥️ PI & WÄCHTER", _pi()),
+        (_tr("🖥️ PI & WÄCHTER"), _pi()),
     ]
     sections = modules.keep_sections(sections)
-    parts = [f"Guten Abend! 🌙\nTagesabschluss für {german_date(datetime.now())}"]
+    parts = [_tr("Guten Abend! 🌙\nTagesabschluss für {v0}", v0=german_date(datetime.now()))]
     parts += [f"{title}\n{body}" for title, body in sections if body]
-    parts.append("Schönen Abend! – Bunker: Nautilus")
+    parts.append(_tr("Schönen Abend! – Bunker: Nautilus"))
     return "\n\n".join(parts)
 
 
@@ -171,7 +172,7 @@ def send() -> None:
     from services import scheduler
     from services.notify import report
     report(f"🌙 Abendbericht – {german_date(datetime.now())}", evening_report(),
-           "🌙 Dein Abendbericht ist da", ["crescent_moon"], scheduler._teaser())
+           _tr("🌙 Dein Abendbericht ist da"), ["crescent_moon"], scheduler._teaser())
 
 
 def due(now: Optional[datetime] = None) -> bool:

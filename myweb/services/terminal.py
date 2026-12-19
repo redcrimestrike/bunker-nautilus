@@ -174,6 +174,7 @@ def use_token(token: str) -> bool:
 
 import re as _re
 import subprocess as _subprocess
+from services.i18n import t as _tr
 
 _ANSI = _re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07|\r")
 RUN_TIMEOUT = 60
@@ -191,17 +192,17 @@ def run_once(command: str, timeout: int = RUN_TIMEOUT) -> str:
                                stdout=_subprocess.PIPE, stderr=_subprocess.STDOUT, timeout=timeout, start_new_session=True)
     except _subprocess.TimeoutExpired as exc:
         out = (exc.stdout or b"").decode(errors="replace")
-        return _trim(out) + f"\n⏱️ Abgebrochen nach {timeout} s – für Langes bitte das Nautilus-Terminal nehmen."
+        return _trim(out) + _tr("\n⏱️ Abgebrochen nach {timeout} s – für Langes bitte das Nautilus-Terminal nehmen.", timeout=timeout)
     out = _trim(proc.stdout.decode(errors="replace"))
     took = time.monotonic() - started
     foot = "✅ fertig" if proc.returncode == 0 else f"⚠️ Exit-Code {proc.returncode}"
     if "sudo" in command and "password" in out.lower():
-        foot += " – sudo fragt nach dem Passwort; das geht nur im Nautilus-Terminal."
-    return (out or "(keine Ausgabe)") + f"\n{foot} ({took:.1f} s)"
+        foot += _tr(" – sudo fragt nach dem Passwort; das geht nur im Nautilus-Terminal.")
+    return (out or _tr("(keine Ausgabe)")) + f"\n{foot} ({took:.1f} s)"
 
 
 def _trim(text: str) -> str:
     text = _ANSI.sub("", text).strip()
     if len(text) > RUN_MAX_CHARS:
-        text = "… (gekürzt)\n" + text[-RUN_MAX_CHARS:]
+        text = _tr("… (gekürzt)\n") + text[-RUN_MAX_CHARS:]
     return text

@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 import config
 from database import get_db
 from services import habits
+from services.i18n import t as _tr
 
 # (Titel, Text, Meter, Kiste: Seltenheit 0–4 oder None, Freezer)
 DOORS = [
@@ -73,11 +74,11 @@ def open_door(n: int, today: Optional[date] = None) -> Dict[str, Any]:
     today = today or date.today()
     year, day = _year_day(today)
     if not active(today):
-        raise habits.HabitError("Der Adventkalender öffnet am 1. Dezember. 🎄")
+        raise habits.HabitError(_tr("Der Adventkalender öffnet am 1. Dezember. 🎄"))
     if not 1 <= n <= 24:
-        raise habits.HabitError("Türchen gibt es von 1 bis 24.")
+        raise habits.HabitError(_tr("Türchen gibt es von 1 bis 24."))
     if n > day:
-        raise habits.HabitError(f"Türchen {n} ist noch zu – Geduld bis zum {n}. Dezember. 🎄")
+        raise habits.HabitError(_tr("Türchen {n} ist noch zu – Geduld bis zum {n}. Dezember. 🎄", n=n))
     title, text, meters, chest, freezer = DOORS[n - 1]
     ts = datetime.now().astimezone().isoformat(timespec="seconds")
     gifts = [f"🌊 +{meters} m Tiefe"]
@@ -85,11 +86,11 @@ def open_door(n: int, today: Optional[date] = None) -> Dict[str, Any]:
         conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT 1 FROM habit_events WHERE kind = 'advent' AND detail = ?", (f"{year}-{n}",)).fetchone():
             return {"status": "ok", "day": n, "title": title, "text": text, "gifts": [], "already": True,
-                    "message": f"🎄 Türchen {n}: {title}\n{text}"}
+                    "message": _tr("🎄 Türchen {n}: {title}\n{text}", n=n, title=title, text=text)}
         conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'advent', NULL, ?, ?, ?)",
                      (ts, today.isoformat(), meters, f"{year}-{n}"))
         if chest is not None and habits._add_chest(conn, f"advent:{year}:{n}", "advent", chest, today):
-            gifts.append(f"🎁 eine Schatzkiste ({habits.TIERS[chest][0]}) – sie wartet bei den Gewohnheiten")
+            gifts.append(_tr("🎁 eine Schatzkiste ({v0}) – sie wartet bei den Gewohnheiten", v0=habits.TIERS[chest][0]))
         if freezer:
             stock = 0
             for e in conn.execute("SELECT kind FROM habit_events WHERE kind IN ('freezer_earned', 'freezer_used') ORDER BY id"):
@@ -97,27 +98,27 @@ def open_door(n: int, today: Optional[date] = None) -> Dict[str, Any]:
             if stock < habits.FREEZER_MAX:
                 conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'freezer_earned', NULL, ?, 0, 'advent')",
                              (ts, today.isoformat()))
-                gifts.append("🧊 ein Streak-Freezer")
+                gifts.append(_tr("🧊 ein Streak-Freezer"))
     return {"status": "ok", "day": n, "title": title, "text": text, "gifts": gifts, "already": False,
-            "message": f"🎄 Türchen {n}: {title}\n{text}\n\n" + "\n".join(gifts)}
+            "message": _tr("🎄 Türchen {n}: {title}\n{text}\n\n", n=n, title=title, text=text) + "\n".join(gifts)}
 
 
 def today_text() -> str:
     """BIG GET „🎄 Adventkalender“: heutiges Türchen öffnen (bzw. noch einmal zeigen) – plus verpasste."""
     today = date.today()
     if not active(today):
-        return "🎄 Der Adventkalender der Nautilus öffnet am 1. Dezember – 24 Türchen mit Tiefsee-Geschichten und Belohnungen."
+        return _tr("🎄 Der Adventkalender der Nautilus öffnet am 1. Dezember – 24 Türchen mit Tiefsee-Geschichten und Belohnungen.")
     year, day = _year_day(today)
     if day > 24:
         st = state(today)
         missed = [d["day"] for d in st["doors"] if not d["opened"]]
-        return ("🎄 Frohe Weihnachten! Alle Türchen sind offen." if not missed else
-                f"🎄 Weihnachten ist vorbei – noch nicht geöffnet: Türchen {', '.join(map(str, missed))} (bis Silvester im Dashboard nachholbar).")
+        return (_tr("🎄 Frohe Weihnachten! Alle Türchen sind offen.") if not missed else
+                _tr("🎄 Weihnachten ist vorbei – noch nicht geöffnet: Türchen {v0} (bis Silvester im Dashboard nachholbar).", v0=', '.join(map(str, missed))))
     r = open_door(day, today)
     st = state(today)
     missed = [d["day"] for d in st["doors"] if d["can"]]
-    tail = f"\n\n📅 Noch nicht geöffnet: Türchen {', '.join(map(str, missed))} – im Dashboard nachholen." if missed else ""
-    return r["message"] + tail + f"\n\n{st['opened']}/24 Türchen offen."
+    tail = _tr("\n\n📅 Noch nicht geöffnet: Türchen {v0} – im Dashboard nachholen.", v0=', '.join(map(str, missed))) if missed else ""
+    return r["message"] + tail + _tr("\n\n{v0}/24 Türchen offen.", v0=st['opened'])
 
 
 def teaser() -> Optional[str]:
@@ -125,4 +126,4 @@ def teaser() -> Optional[str]:
     if not active(today) or today.day > 24:
         return None
     st = state(today)
-    return "🎄 Adventkalender: heutiges Türchen ist offen ✅" if st["today_open"] else f"🎄 Adventkalender: Türchen {today.day} wartet!"
+    return _tr("🎄 Adventkalender: heutiges Türchen ist offen ✅") if st["today_open"] else _tr("🎄 Adventkalender: Türchen {v0} wartet!", v0=today.day)

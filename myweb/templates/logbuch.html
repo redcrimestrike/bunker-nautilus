@@ -56,7 +56,7 @@
     <div class="lb-box lb-month"><b>{{ _(m.label) }}</b>
       <p>🌊 +{{ "{:,}".format(m.gained).replace(",", ".") }} {{ _("m getaucht") }}<br>
          🎯 {% if m.quote is not none %}{{ _(m.quote) }} {{ _("% der Gewohnheiten geschafft (") }}{{ _(m.hit) }}/{{ _(m.planned) }}){% else %}{{ _("keine Gewohnheiten geplant") }}{% endif %}<br>
-         🤿 {{ _(m.dives) }} {{ "Tauchgang" if m.dives == 1 else "Tauchgänge" }}</p></div>
+         🤿 {{ _(m.dives) }} {{ _("Tauchgang") if m.dives == 1 else _("Tauchgänge") }}</p></div>
     {% endfor %}
   </div>
   {% endif %}
@@ -65,7 +65,7 @@
   <div class="lb-gear">
     {% for e in dive.equipment %}
     <div class="lb-box lb-item{% if e.have %} have{% endif %}">
-      <span>{{ e.icon }}</span><b>{{ _(e.name) }}</b><small>{{ "Eingebaut ✓" if e.have else e.cond }}</small>
+      <span>{{ e.icon }}</span><b>{{ _(e.name) }}</b><small>{{ _("Eingebaut ✓") if e.have else e.cond }}</small>
       {% if not e.have %}<div class="meter"><i style="width: {{ e.progress }}%"></i></div>{% endif %}
     </div>
     {% endfor %}

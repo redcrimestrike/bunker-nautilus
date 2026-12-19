@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from auth import require_auth
 from services import updater
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/update", tags=["update"], dependencies=[Depends(require_auth)])
 
@@ -13,7 +14,7 @@ router = APIRouter(prefix="/update", tags=["update"], dependencies=[Depends(requ
 def _same_site(request: Request) -> None:
     # Eigener Header erzwingt eine CORS-Vorabprüfung → fremde Seiten können das nicht auslösen.
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
 
 
 @router.get("")
@@ -41,4 +42,4 @@ class AutoIn(BaseModel):
 @router.post("/auto", dependencies=[Depends(_same_site)])
 def update_auto(body: AutoIn) -> Dict[str, Any]:
     updater.set_auto(body.on)
-    return {"auto": body.on, "message": "Automatische Updates sind an." if body.on else "Automatische Updates sind aus."}
+    return {"auto": body.on, "message": _tr("Automatische Updates sind an.") if body.on else _tr("Automatische Updates sind aus.")}

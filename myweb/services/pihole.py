@@ -24,6 +24,7 @@ from database import meta_get, meta_set
 from services.cache import TTLCache
 from services.notify import HIGH, NORMAL, notify
 from utils import num
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -72,16 +73,15 @@ def _login() -> Optional[str]:
             data = _raw("POST", "/api/auth", {"password": config.PIHOLE_PASSWORD})
         except urllib.error.HTTPError as exc:
             if exc.code in (400, 401):
-                raise PiholeError("Pi-hole lehnt das Passwort ab – MYWEB_PIHOLE_PASSWORD prüfen (App-Passwort).")
+                raise PiholeError(_tr("Pi-hole lehnt das Passwort ab – MYWEB_PIHOLE_PASSWORD prüfen (App-Passwort)."))
             if exc.code == 429:
-                raise PiholeError("Pi-hole: zu viele Anmeldungen gerade – gleich nochmal versuchen.")
-            raise PiholeError(f"Pi-hole antwortet mit Fehler {exc.code}.")
+                raise PiholeError(_tr("Pi-hole: zu viele Anmeldungen gerade – gleich nochmal versuchen."))
+            raise PiholeError(_tr("Pi-hole antwortet mit Fehler {v0}.", v0=exc.code))
         except (urllib.error.URLError, OSError, ValueError) as exc:
-            raise PiholeError(f"Pi-hole nicht erreichbar ({getattr(exc, 'reason', exc)}) – läuft er? "
-                              "Im Nautilus-Terminal: „pihole status“.")
+            raise PiholeError(_tr("Pi-hole nicht erreichbar ({v0}) – läuft er? Im Nautilus-Terminal: „pihole status“.", v0=getattr(exc, 'reason', exc)))
         session = data.get("session") or {}
         if not session.get("valid"):
-            raise PiholeError("Pi-hole lehnt das Passwort ab – MYWEB_PIHOLE_PASSWORD prüfen (App-Passwort).")
+            raise PiholeError(_tr("Pi-hole lehnt das Passwort ab – MYWEB_PIHOLE_PASSWORD prüfen (App-Passwort)."))
         # etwas vor Ablauf erneuern; Pi-hole verlängert die Gültigkeit bei jeder Nutzung
         _sid["sid"] = session.get("sid")
         _sid["until"] = time.time() + max(60, int(session.get("validity") or 1800) - 120)
@@ -91,7 +91,7 @@ def _login() -> Optional[str]:
 def _api(method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
     """API-Aufruf mit Anmeldung; bei abgelaufener Sitzung einmal neu anmelden."""
     if not configured():
-        raise PiholeError("Der Werbeblocker ist noch nicht eingerichtet (MYWEB_PIHOLE_URL).")
+        raise PiholeError(_tr("Der Werbeblocker ist noch nicht eingerichtet (MYWEB_PIHOLE_URL)."))
     for attempt in range(2):
         sid = _login()
         try:
@@ -102,13 +102,11 @@ def _api(method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
                     _sid["sid"] = None          # Sitzung abgelaufen → neu anmelden
                 continue
             if exc.code == 403:
-                raise PiholeError("Pi-hole erlaubt das mit dem App-Passwort nicht – in Pi-hole unter "
-                                  "Einstellungen → Alle Einstellungen → webserver.api.app_sudo einschalten.")
-            raise PiholeError(f"Pi-hole antwortet mit Fehler {exc.code}.")
+                raise PiholeError(_tr("Pi-hole erlaubt das mit dem App-Passwort nicht – in Pi-hole unter Einstellungen → Alle Einstellungen → webserver.api.app_sudo einschalten."))
+            raise PiholeError(_tr("Pi-hole antwortet mit Fehler {v0}.", v0=exc.code))
         except (urllib.error.URLError, OSError, ValueError) as exc:
-            raise PiholeError(f"Pi-hole nicht erreichbar ({getattr(exc, 'reason', exc)}) – läuft er? "
-                              "Im Nautilus-Terminal: „pihole status“.")
-    raise PiholeError("Pi-hole: Anmeldung fehlgeschlagen.")
+            raise PiholeError(_tr("Pi-hole nicht erreichbar ({v0}) – läuft er? Im Nautilus-Terminal: „pihole status“.", v0=getattr(exc, 'reason', exc)))
+    raise PiholeError(_tr("Pi-hole: Anmeldung fehlgeschlagen."))
 
 
 # ---------- Status ----------
@@ -167,10 +165,10 @@ def set_blocking(enabled: bool, minutes: Optional[int] = None) -> Dict[str, Any]
     _api("POST", "/api/dns/blocking", body)
     _cache._attempted = False            # gleich frisch laden
     if enabled:
-        return {"status": "ok", "message": "🛡️ Werbeblocker ist wieder aktiv."}
+        return {"status": "ok", "message": _tr("🛡️ Werbeblocker ist wieder aktiv.")}
     if minutes:
-        return {"status": "ok", "message": f"⏸️ Werbeblocker für {minutes} Minuten pausiert – danach geht er von selbst wieder an."}
-    return {"status": "ok", "message": "⏸️ Werbeblocker ist aus (bis Du ihn wieder einschaltest)."}
+        return {"status": "ok", "message": _tr("⏸️ Werbeblocker für {minutes} Minuten pausiert – danach geht er von selbst wieder an.", minutes=minutes)}
+    return {"status": "ok", "message": _tr("⏸️ Werbeblocker ist aus (bis Du ihn wieder einschaltest).")}
 
 
 def _k(n: int) -> str:
@@ -181,15 +179,15 @@ def _k(n: int) -> str:
 def status_text() -> str:
     s = status()
     if not s.get("configured"):
-        return "Der Werbeblocker ist noch nicht eingerichtet (siehe Anleitung, MYWEB_PIHOLE_URL in der .env)."
+        return _tr("Der Werbeblocker ist noch nicht eingerichtet (siehe Anleitung, MYWEB_PIHOLE_URL in der .env).")
     if s["state"] == "fehler":
         return f"⚠️ Werbeblocker: {s.get('error') or 'nicht erreichbar'}"
     label = {"aktiv": "🛡️ aktiv", "pausiert": "⏸️ pausiert", "aus": "⏹️ aus"}.get(s["state"], s["state"])
-    lines = [f"Werbeblocker {label}" + (f" (noch {round((s.get('timer') or 0) / 60)} Min)" if s["state"] == "pausiert" else "")]
-    lines.append(f"Heute: {_k(s['blocked'])} von {_k(s['queries'])} Anfragen geblockt ({num(s['percent'])} %)")
-    lines.append(f"{s['clients']} {'Gerät' if s['clients'] == 1 else 'Geräte'} · Sperrliste mit {_k(s['list_size'])} Adressen")
+    lines = [f"Werbeblocker {label}" + (_tr(" (noch {v0} Min)", v0=round((s.get('timer') or 0) / 60)) if s["state"] == "pausiert" else "")]
+    lines.append(_tr("Heute: {v0} von {v1} Anfragen geblockt ({v2} %)", v0=_k(s['blocked']), v1=_k(s['queries']), v2=num(s['percent'])))
+    lines.append(_tr("{v0} {v1} · Sperrliste mit {v2} Adressen", v0=s['clients'], v1=_tr('Gerät') if s['clients'] == 1 else _tr('Geräte'), v2=_k(s['list_size'])))
     if s.get("top"):
-        lines.append("Am häufigsten geblockt: " + ", ".join(f"{t['domain']} ({t['count']})" for t in s["top"][:3]))
+        lines.append(_tr("Am häufigsten geblockt: ") + ", ".join(f"{t['domain']} ({t['count']})" for t in s["top"][:3]))
     return "\n".join(lines)
 
 
@@ -229,15 +227,14 @@ def tick() -> None:
         if down:
             meta_set("pihole_down", None)
             minutes = round((time.time() - float(down)) / 60)
-            notify("🛡️ Werbeblocker läuft wieder", f"Pi-hole beantwortet wieder Anfragen (war ca. {minutes} Min weg).",
+            notify(_tr("🛡️ Werbeblocker läuft wieder"), _tr("Pi-hole beantwortet wieder Anfragen (war ca. {minutes} Min weg).", minutes=minutes),
                    priority=NORMAL, tags=["shield"])
         return
     _watch["fails"] += 1
     if _watch["fails"] >= FAILS_BEFORE_ALERT and not down:
         meta_set("pihole_down", str(time.time() - CHECK_EVERY * (FAILS_BEFORE_ALERT - 1)))
-        notify("🚫 Werbeblocker antwortet nicht",
-               "Pi-hole beantwortet keine DNS-Anfragen. Solange er weg ist, kann es auf Deinen Geräten "
-               "Internet-Probleme geben. Im Nautilus-Terminal: „pihole status“ bzw. „pihole restartdns“.",
+        notify(_tr("🚫 Werbeblocker antwortet nicht"),
+               _tr("Pi-hole beantwortet keine DNS-Anfragen. Solange er weg ist, kann es auf Deinen Geräten Internet-Probleme geben. Im Nautilus-Terminal: „pihole status“ bzw. „pihole restartdns“."),
                priority=HIGH, tags=["warning"])
 
 
@@ -296,14 +293,14 @@ def _api_long(method: str, path: str) -> None:
                 pass
     except urllib.error.HTTPError as exc:
         if exc.code == 403:
-            raise PiholeError("Pi-hole erlaubt das mit dem App-Passwort nicht – webserver.api.app_sudo einschalten.")
-        raise PiholeError(f"Pi-hole antwortet mit Fehler {exc.code}.")
+            raise PiholeError(_tr("Pi-hole erlaubt das mit dem App-Passwort nicht – webserver.api.app_sudo einschalten."))
+        raise PiholeError(_tr("Pi-hole antwortet mit Fehler {v0}.", v0=exc.code))
 
 
 def add_lists(keys: List[str]) -> Dict[str, Any]:
     chosen = [r for r in RECOMMENDED if r["key"] in keys]
     if not chosen:
-        raise PiholeError("Keine Liste ausgewählt.")
+        raise PiholeError(_tr("Keine Liste ausgewählt."))
     current = lists()
     added = []
     for r in chosen:
@@ -319,17 +316,16 @@ def add_lists(keys: List[str]) -> Dict[str, Any]:
     if not _gravity["running"]:
         _gravity.update(running=True, started=time.time(), error=None)
         threading.Thread(target=_run_gravity, name="pihole-gravity", daemon=True).start()
-    what = ", ".join(added) if added else "keine neuen (alle schon da)"
-    return {"status": "ok", "message": f"🛡️ Hinzugefügt: {what}. Pi-hole lädt die Listen jetzt neu – das dauert am Pi 3 "
-                                       "ein paar Minuten, solange blockt er mit den alten Listen weiter."}
+    what = ", ".join(added) if added else _tr("keine neuen (alle schon da)")
+    return {"status": "ok", "message": _tr("🛡️ Hinzugefügt: {what}. Pi-hole lädt die Listen jetzt neu – das dauert am Pi 3 ein paar Minuten, solange blockt er mit den alten Listen weiter.", what=what)}
 
 
 def remove_list(key: str) -> Dict[str, Any]:
     r = next((x for x in RECOMMENDED if x["key"] == key), None)
     if not r:
-        raise PiholeError("Unbekannte Liste.")
+        raise PiholeError(_tr("Unbekannte Liste."))
     _api("DELETE", "/api/lists/" + urllib.parse.quote(r["url"], safe="") + "?type=block")
     if not _gravity["running"]:
         _gravity.update(running=True, started=time.time(), error=None)
         threading.Thread(target=_run_gravity, name="pihole-gravity", daemon=True).start()
-    return {"status": "ok", "message": f"„{r['name']}“ entfernt – Pi-hole lädt die Listen neu."}
+    return {"status": "ok", "message": _tr("„{v0}“ entfernt – Pi-hole lädt die Listen neu.", v0=r['name'])}

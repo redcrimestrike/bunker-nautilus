@@ -37,6 +37,7 @@ from datetime import datetime
 
 from services import budget, evening, files, modules, habits, places, rain, report, shorttext, watch, weather_alerts, weekly
 from services.scheduler import send_report
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 router = APIRouter(prefix="/shortcuts", tags=["shortcuts"], dependencies=[Depends(require_auth)])
@@ -52,12 +53,12 @@ class ChoiceIn(BaseModel):
 
 def _clip() -> str:
     clips = clipboard_router.recent_clips(1)
-    return clips[0]["text"] if clips else "Das Pi-Clipboard ist leer."
+    return clips[0]["text"] if clips else _tr("Das Pi-Clipboard ist leer.")
 
 
 def _sort_key(label: str) -> str:
     """Alphabetisch nach dem Wort – Symbole vorne zählen nicht, Umlaute wie ihr Grundbuchstabe."""
-    text = re.sub(r"^[^\wÄÖÜäöüß]+", "", label).casefold()
+    text = re.sub(r"^[^\wÄÖÜäöüß]+", "", _tr(label)).casefold()
     return text.translate(str.maketrans({"ä": "a", "ö": "o", "ü": "u", "ß": "ss"}))
 
 
@@ -132,11 +133,11 @@ def _probe_text() -> str:
             line += f" – {live['text']}"
         line += f"\n   Proben {'an (' + st['times'] + ')' if st['enabled'] else 'aus'}"
         if st.get("mean_error") is not None:
-            line += f" · im Schnitt {str(st['mean_error']).replace('.', ',')} % daneben {battery_probe._probes_label(st)}"
+            line += _tr(" · im Schnitt {v0} % daneben {v1}", v0=str(st['mean_error']).replace('.', ','), v1=battery_probe._probes_label(st))
         if abs(st.get("factor", 1.0) - 1.0) >= 0.02:
             line += f" · Korrektur ×{st['factor']:.2f}".replace(".", ",")
         lines.append(line)
-    return "\n".join(lines) or "Noch keine Geräte gemeldet."
+    return "\n".join(lines) or _tr("Noch keine Geräte gemeldet.")
 
 
 def _pihole_text() -> str:
@@ -163,7 +164,7 @@ def _file_opener(file_id: int):
     def run():
         entry = files.get(file_id)
         if not entry:
-            return "Diese Datei gibt es nicht mehr."
+            return _tr("Diese Datei gibt es nicht mehr.")
         return send_file(entry)
     return run
 
@@ -185,14 +186,14 @@ def _task_remind(a, _c):
 
 def _note(a, _c):
     notes_router.add_note(notes_router.NoteIn(text="\n".join(a).strip()))
-    return "Notiz gespeichert. 🗒️"
+    return _tr("Notiz gespeichert. 🗒️")
 
 
 def _clip_send(_a, c):
     if not c.strip():
-        return "Die Zwischenablage am iPhone ist leer."
+        return _tr("Die Zwischenablage am iPhone ist leer.")
     clipboard_router.add_clip(clipboard_router.ClipIn(text=c, device="iPhone"))
-    return "Zwischenablage liegt jetzt am Pi. 📋"
+    return _tr("Zwischenablage liegt jetzt am Pi. 📋")
 
 
 def _money(a, _c):
@@ -201,24 +202,24 @@ def _money(a, _c):
 
 def _report(_a, _c):
     send_report()
-    return "Morgenbericht ist unterwegs ins Postfach. ☀️"
+    return _tr("Morgenbericht ist unterwegs ins Postfach. ☀️")
 
 
 def _evening(_a, _c):
     evening.send()
-    return "Abendbericht ist unterwegs ins Postfach. 🌙"
+    return _tr("Abendbericht ist unterwegs ins Postfach. 🌙")
 
 
 def _weekly(_a, _c):
     weekly.send()
-    return "Wochenrückblick ist unterwegs ins Postfach. 📊"
+    return _tr("Wochenrückblick ist unterwegs ins Postfach. 📊")
 
 
 def _terminal(a, _c):
     from routers.terminal import QUICK_COMMANDS
     from services.terminal import run_once
     if not modules.terminal_on():
-        return "Das Terminal ist abgeschaltet (MYWEB_TERMINAL)."
+        return _tr("Das Terminal ist abgeschaltet (MYWEB_TERMINAL).")
     command = "\n".join(a).strip()
     quick = QUICK_COMMANDS.get(_norm(command).replace("ä", "ae"))
     if quick:
@@ -229,20 +230,20 @@ def _terminal(a, _c):
 def _test_push(_a, _c):
     from services import notify
     if not notify.push_configured():
-        return "ntfy ist noch nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt)."
-    notify.push("🔔 Nautilus-Test", "Push-Mitteilungen funktionieren! (über BIG POST)", tags=["tada"])
-    return "Test-Mitteilung ist unterwegs. 🔔"
+        return _tr("ntfy ist noch nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt).")
+    notify.push("🔔 Nautilus-Test", _tr("Push-Mitteilungen funktionieren! (über BIG POST)"), tags=["tada"])
+    return _tr("Test-Mitteilung ist unterwegs. 🔔")
 
 
 def _test_probe(_a, _c):
     from datetime import datetime
     from services import battery_probe, notify
     if not notify.push_configured():
-        return "ntfy ist noch nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt)."
+        return _tr("ntfy ist noch nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt).")
     sample = {"now": 50, "reported": 62, "age_hours": 2.5, "rate": -4.8, "charging": False}
-    notify.push("Akkustandschätzung (Test)", battery_probe.probe_message("Testgerät", sample, datetime.now()),
+    notify.push(_tr("Akkustandschätzung (Test)"), battery_probe.probe_message("Testgerät", sample, datetime.now()),
                 tags=["battery"], click=battery_probe.shortcut_url())
-    return "Test wie Akkustandschätzung ist unterwegs. 🔋"
+    return _tr("Test wie Akkustandschätzung ist unterwegs. 🔋")
 
 
 def _probe_now(device: str):
@@ -250,8 +251,8 @@ def _probe_now(device: str):
         from datetime import datetime
         from services import battery_probe
         res = battery_probe.request(device, "kurzbefehl " + datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        est = f"≈{res['predicted']} %" if res.get("predicted") is not None else "noch keine Schätzung"
-        return f"🔋 {device}: Schätzprobe verschickt ({est}) – Mitteilung antippen, Antwort zählt 90 Min."
+        est = f"≈{res['predicted']} %" if res.get("predicted") is not None else _tr("noch keine Schätzung")
+        return _tr("🔋 {device}: Schätzprobe verschickt ({est}) – Mitteilung antippen, Antwort zählt 90 Min.", device=device, est=est)
     return run
 
 
@@ -294,7 +295,7 @@ def _habit_check(a, _c):
     if not name and len(left) == 1:
         name = left[0]["name"]          # nur eine offen → die ist gemeint
     if not name:
-        return "Welche Gewohnheit? Offen: " + (", ".join(h["name"] for h in left) or "keine mehr 🎉")
+        return _tr("Welche Gewohnheit? Offen: ") + (", ".join(h["name"] for h in left) or _tr("keine mehr 🎉"))
     return "🎯 " + habits.check_by_name(name)["message"]
 
 
@@ -302,23 +303,23 @@ def _habit_question() -> str:
     left = [h["name"] for h in habits.open_today()]
     if len(left) == 1:
         return f"„{left[0]}“ abhaken? (leer = ja)"
-    return "Welche Gewohnheit? (" + (", ".join(left) if left else "heute ist schon alles erledigt") + ")"
+    return _tr("Welche Gewohnheit? (") + (", ".join(left) if left else _tr("heute ist schon alles erledigt")) + ")"
 
 
 def _habit_new(a, _c):
     """➕ Neue Gewohnheit: Name, Tage, Erinnerungen, Warum."""
     name = _answer(a, 0)
     if not name:
-        return "Bitte einen Namen angeben – z. B. „📖 Lesen“."
+        return _tr("Bitte einen Namen angeben – z. B. „📖 Lesen“.")
     return "🎯 " + habits.create(name, _answer(a, 1), _answer(a, 2), _answer(a, 3))["message"]
 
 
 def _freeze_question() -> str:
     st = habits.state(award=False)
     if not st["rescues"]:
-        return f"Welche Gewohnheit? (leer = automatisch) – Vorrat {st['freezers']}/{st['freezer_max']}, gerade ist keine Serie gerissen"
+        return _tr("Welche Gewohnheit? (leer = automatisch) – Vorrat {v0}/{v1}, gerade ist keine Serie gerissen", v0=st['freezers'], v1=st['freezer_max'])
     opts = ", ".join(f"{r['name']} ({r['label']}, {r['streak']} Tage)" for r in st["rescues"])
-    return f"Welche Serie retten? {opts} (leer = die längste) – Vorrat {st['freezers']}/{st['freezer_max']}"
+    return _tr("Welche Serie retten? {opts} (leer = die längste) – Vorrat {v1}/{v2}", opts=opts, v1=st['freezers'], v2=st['freezer_max'])
 
 
 def _freeze(a, _c):
@@ -327,7 +328,7 @@ def _freeze(a, _c):
     if word:
         h = habits.find(word)
         if h is None:
-            return f"„{word}“ kenne ich nicht."
+            return _tr("„{word}“ kenne ich nicht.", word=word)
         habit_id = h["id"]
     return habits.use_freezer(habit_id)["message"]
 
@@ -351,7 +352,7 @@ def _probe_pick(a, _c):
     chosen = devices if not word or word == "alle" else \
         [d for d in devices if _norm(d) == word] or [d for d in devices if word in _norm(d)]
     if not chosen:
-        return f"„{_answer(a, 0)}“ kenne ich nicht. Geräte: {', '.join(devices)}"
+        return _tr("„{v0}“ kenne ich nicht. Geräte: {v1}", v0=_answer(a, 0), v1=', '.join(devices))
     return "\n".join(_probe_now(d)(a, _c) for d in chosen)
 
 
@@ -412,7 +413,7 @@ def _update(_a, _c):
         return f"⚠️ {info['error']}"
     if not info["update_available"]:
         cur = info["current"] or {}
-        return f"✅ Schon aktuell: {_os(info)['name']} {_os(info)['version']} ({cur.get('sha', '')[:7]})"
+        return _tr("✅ Schon aktuell: {v0} {v1} ({v2})", v0=_os(info)['name'], v1=_os(info)['version'], v2=cur.get('sha', '')[:7])
     try:
         updater.start(push=True)
     except RuntimeError as exc:
@@ -426,13 +427,11 @@ def _update(_a, _c):
     job = updater.status()
     latest = info["latest"]
     if job["error"]:
-        return f"⚠️ Update abgebrochen: {job['error']}"
+        return _tr("⚠️ Update abgebrochen: {v0}", v0=job['error'])
     target = info.get("os_latest") or latest["sha"][:7]
     if job["finished"]:
-        return (f"⬆️ {_os(info)['version']} → {target}" + _pending_text(info) + "\n"
-                "Fertig! Nautilus startet jetzt neu und ist in etwa 20 Sekunden wieder da.")
-    return (f"⬆️ Update auf {target} läuft noch ({(job['log'] or ['…'])[-1]}).\n"
-            "Du bekommst eine Mitteilung, sobald es fertig ist.")
+        return (f"⬆️ {_os(info)['version']} → {target}" + _pending_text(info) + _tr("\nFertig! Nautilus startet jetzt neu und ist in etwa 20 Sekunden wieder da."))
+    return (_tr("⬆️ Update auf {target} läuft noch ({v1}).\nDu bekommst eine Mitteilung, sobald es fertig ist.", target=target, v1=(job['log'] or ['…'])[-1]))
 
 
 def _os(info) -> dict:
@@ -447,7 +446,7 @@ def _pending_text(info) -> str:
     if not p:
         return ""
     from services.shorttext import history_entry
-    head = f"\n{len(p)} Updates auf einmal:\n" if len(p) > 1 else "\n"
+    head = _tr("\n{v0} Updates auf einmal:\n", v0=len(p)) if len(p) > 1 else "\n"
     return head + "\n".join(history_entry(h) for h in p[:6])
 
 
@@ -459,10 +458,10 @@ def _update_check(_a, _c):
     if info["error"]:
         lines.append(f"⚠️ {info['error']}")
     elif info["update_available"]:
-        lines.append(f"Neu verfügbar: {info.get('os_latest') or new['sha'][:7]} – {new['message']}" + _pending_text(info))
-        lines.append("→ „⬆️ Nautilus aktualisieren“ wählen.")
+        lines.append(_tr("Neu verfügbar: {v0} – {v1}", v0=info.get('os_latest') or new['sha'][:7], v1=new['message']) + _pending_text(info))
+        lines.append(_tr("→ „⬆️ Nautilus aktualisieren“ wählen."))
     else:
-        lines.append("✅ Das ist die neueste Version.")
+        lines.append(_tr("✅ Das ist die neueste Version."))
     return "\n".join(lines)
 
 
@@ -470,7 +469,7 @@ def _update_log(_a, _c):
     from services import updater
     job = updater.status()
     if not job["log"]:
-        return "Seit dem letzten Start lief kein Update."
+        return _tr("Seit dem letzten Start lief kein Update.")
     return "\n".join(job["log"][-15:])
 
 
@@ -480,7 +479,7 @@ def _restart(_a, _c):
     import threading
     # systemd startet Nautilus nach dem Beenden automatisch wieder (Restart=always)
     threading.Timer(2.0, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
-    return "🔄 Nautilus startet neu – in etwa 20 Sekunden wieder erreichbar."
+    return _tr("🔄 Nautilus startet neu – in etwa 20 Sekunden wieder erreichbar.")
 
 
 MODE_WORDS = {"auto": "auto", "automatik": "auto", "kühl": "kuehl", "kuehl": "kuehl", "kuhl": "kuehl", "kalt": "kuehl",
@@ -493,10 +492,10 @@ def _mode(a, _c):
     word = _norm(_answer(a, 0))
     if not word:
         return shorttext.block("🌡️ MODUS", power_router.power.status_text(),
-                               "Ändern: auto · kühl · ausgewogen · leistung · brutal · normal")
+                               _tr("Ändern: auto · kühl · ausgewogen · leistung · brutal · normal"))
     mode = MODE_WORDS.get(word) or next((m for w, m in MODE_WORDS.items() if w.startswith(word) or word.startswith(w)), None)
     if mode is None:
-        return f"„{_answer(a, 0)}“ kenne ich nicht. Möglich: auto · kühl · ausgewogen · leistung · brutal · normal"
+        return _tr("„{v0}“ kenne ich nicht. Möglich: auto · kühl · ausgewogen · leistung · brutal · normal", v0=_answer(a, 0))
     return "🌡️ " + power_router.set_power(power_router.ModeIn(mode=mode))["message"]
 
 
@@ -511,7 +510,7 @@ def _adblock(a, _c):
         return _pihole(False)(a, _c)
     if digits or word.startswith("pause"):
         return _pihole(False, max(1, min(int(digits or 5), 24 * 60)))(a, _c)
-    return f"„{_answer(a, 0)}“ kenne ich nicht. Möglich: status · pause 5 · pause 30 · an · aus"
+    return _tr("„{v0}“ kenne ich nicht. Möglich: status · pause 5 · pause 30 · an · aus", v0=_answer(a, 0))
 
 
 def _test_any(a, _c):
@@ -522,7 +521,7 @@ def _updates(_a, _c):
     """Versionsstand – samt Protokoll des letzten Updates, falls eines lief."""
     text = _update_check(_a, _c)
     log = _update_log(_a, _c)
-    return shorttext.block("🔍 UPDATES", text, ("— Letztes Update —\n" + log) if "kein Update" not in log else "")
+    return shorttext.block("🔍 UPDATES", text, (_tr("— Letztes Update —\n") + log) if "kein Update" not in log else "")
 
 
 def _auto_update(a, _c):
@@ -533,12 +532,11 @@ def _auto_update(a, _c):
     elif word in ("aus", "ausschalten", "nein", "off"):
         updater.set_auto(False)
     elif word:
-        return "⚠️ Bitte „an“ oder „aus“ eingeben (oder leer lassen)."
+        return _tr("⚠️ Bitte „an“ oder „aus“ eingeben (oder leer lassen).")
     on = updater.auto_enabled()
     head = "🤖 AUTO-UPDATE: " + ("AN" if on else "AUS")
-    text = ("Der Pi sieht alle 10 Minuten auf GitHub nach und spielt neue Versionen sofort selbst ein – "
-            "rund um die Uhr. Danach kommt eine Mitteilung mit allen Neuerungen."
-            if on else "Updates kommen nur, wenn Du sie selbst startest („⬆️ Nautilus aktualisieren“ oder im Dashboard).")
+    text = (_tr("Der Pi sieht alle 10 Minuten auf GitHub nach und spielt neue Versionen sofort selbst ein – rund um die Uhr. Danach kommt eine Mitteilung mit allen Neuerungen.")
+            if on else _tr("Updates kommen nur, wenn Du sie selbst startest („⬆️ Nautilus aktualisieren“ oder im Dashboard)."))
     return shorttext.block(head, text, f"Installiert: {_os({})['name']} {_os({})['version']}")
 
 
@@ -582,13 +580,14 @@ def _norm(label: str) -> str:
 
 
 def _find(items, choice: str):
+    """Findet den Menüpunkt – egal ob das iPhone die deutsche oder die übersetzte Beschriftung zurückschickt."""
     choice = choice.strip()
     for item in items:
-        if item[0] == choice:
+        if choice in (item[0], _tr(item[0])):
             return item
     wanted = _norm(choice)
     for item in items:
-        if wanted and _norm(item[0]) == wanted:
+        if wanted and wanted in (_norm(item[0]), _norm(_tr(item[0]))):
             return item
     return None
 
@@ -599,51 +598,50 @@ def _text(value: str) -> PlainTextResponse:
 
 @router.get("/get", response_class=PlainTextResponse)
 def get_menu() -> str:
-    return "\n".join(label for label, _ in get_items())
+    return "\n".join(_tr(label) for label, _ in get_items())
 
 
 @router.post("/get/questions", response_class=PlainTextResponse)
 def get_questions(body: ChoiceIn) -> str:
     """Fragen zu einem BIG-GET-Punkt (je Zeile eine) – leer, wenn der Punkt keine Eingabe braucht."""
     ask = _find([(k, v) for k, v in GET_ASK.items()], body.text)
-    return "\n".join(ask[1][0]) if ask else ""
+    return "\n".join(_tr(q) for q in ask[1][0]) if ask else ""
 
 
 @router.post("/get", response_class=PlainTextResponse)
 def get_run(body: ChoiceIn):
     item = _find(get_items(), body.text) or _find(get_legacy(), body.text)
     if item is None:
-        return f"„{body.text}“ kenne ich nicht."
+        return _tr("„{v0}“ kenne ich nicht.", v0=body.text)
     ask = GET_ASK.get(item[0])
     if ask is not None:
         answers = body.answers.replace("\r\n", "\n").split("\n") if body.answers.strip() else []
         if not answers:
-            return (ask[1]([]) + "\n\nTipp: Im Kurzbefehl BIG GET fehlt noch der Schritt, der die Frage stellt "
-                    "(„/shortcuts/get/questions“) – bis dahin geht es über BIG POST → „📚 Hab ich …?“.")
+            return (ask[1]([]) + _tr("\n\nTipp: Im Kurzbefehl BIG GET fehlt noch der Schritt, der die Frage stellt („/shortcuts/get/questions“) – bis dahin geht es über BIG POST → „📚 Hab ich …?“."))
         try:
             return ask[1](answers)
         except Exception as exc:
-            return f"⚠️ Das hat nicht geklappt: {exc}"
+            return _tr("⚠️ Das hat nicht geklappt: {exc}", exc=exc)
     try:
         return item[1]()     # Text – oder bei „📥 …“ die Datei selbst
     except Exception as exc:
-        return f"⚠️ Das hat nicht geklappt: {getattr(exc, 'detail', None) or exc}"
+        return _tr("⚠️ Das hat nicht geklappt: {v0}", v0=getattr(exc, 'detail', None) or exc)
 
 
 @router.get("/post", response_class=PlainTextResponse)
 def post_menu() -> str:
-    return "\n".join(label for label, _, _ in post_items())
+    return "\n".join(_tr(label) for label, _, _ in post_items())
 
 
 @router.get("/command", response_class=PlainTextResponse)
 def command_menu() -> str:
-    return "\n".join(label for label, _, _ in command_items())
+    return "\n".join(_tr(label) for label, _, _ in command_items())
 
 
 @router.post("/command/questions", response_class=PlainTextResponse)
 def command_questions(body: ChoiceIn) -> str:
     item = _find(command_items(), body.text) or _find(command_legacy(), body.text)
-    return "\n".join(item[1]) if item else ""
+    return "\n".join(_tr(q) for q in item[1]) if item else ""
 
 
 @router.post("/command", response_class=PlainTextResponse)
@@ -657,7 +655,7 @@ def _title(label: str, questions: List[str]) -> str:
     """Titel für die Eingabe-Fenster im Kurzbefehl: was gerade gefragt wird – z. B. „✅ Aufgabe (2 Fragen):“ + Zeilenumbruch.
     Doppelpunkt und Zeilenumbruch kommen gleich mit – im Kurzbefehl lässt sich zwischen zwei Variablen keiner einfügen."""
     n = len(questions)
-    return label + (f" ({n} Fragen)" if n > 1 else "") + ":\n"
+    return _tr(label) + (_tr(" ({n} Fragen)", n=n) if n > 1 else "") + ":\n"
 
 
 @router.post("/get/title", response_class=PlainTextResponse)
@@ -683,7 +681,7 @@ def command_title(body: ChoiceIn) -> str:
 @router.post("/post/questions", response_class=PlainTextResponse)
 def post_questions(body: ChoiceIn) -> str:
     item = _find(post_items(), body.text) or _find(post_legacy(), body.text)
-    return "\n".join(item[1]) if item else ""
+    return "\n".join(_tr(q) for q in item[1]) if item else ""
 
 
 async def _read_body(request: Request):
@@ -695,7 +693,7 @@ async def _read_body(request: Request):
         try:
             form = await request.form()
         except AssertionError:   # Zusatzpaket python-multipart fehlt noch
-            raise HTTPException(status_code=500, detail="Für Datei-Uploads fehlt ein Paket – Bunker: Nautilus bitte aktualisieren.")
+            raise HTTPException(status_code=500, detail=_tr("Für Datei-Uploads fehlt ein Paket – Bunker: Nautilus bitte aktualisieren."))
         upload = form.get("datei")
         fields = {k: (v if isinstance(v, str) else "") for k, v in form.items() if k != "datei"}
         request.state.upload_info = ("formular", "fehlt" if upload is None else
@@ -705,7 +703,7 @@ async def _read_body(request: Request):
             (upload if upload is not None and not isinstance(upload, str) else None)
     if kind not in ("application/json", "") and request.headers.get("x-myweb") != "1":
         # text/plain & Co. kann jede Webseite ohne Rückfrage schicken – das nehmen wir nicht an
-        raise HTTPException(status_code=415, detail="Bitte als JSON senden (Anfragetext „JSON“).")
+        raise HTTPException(status_code=415, detail=_tr("Bitte als JSON senden (Anfragetext „JSON“)."))
     try:
         data = await request.json()
     except ValueError:
@@ -722,13 +720,13 @@ def _choice(fields: dict) -> ChoiceIn:
         return ChoiceIn(**fields)
     except ValidationError as exc:
         name = str((exc.errors() or [{}])[0].get("loc", ["?"])[0])
-        raise HTTPException(status_code=422, detail=f"„{name}“ ist zu lang.")
+        raise HTTPException(status_code=422, detail=_tr("„{name}“ ist zu lang.", name=name))
 
 
 async def _store_upload(upload) -> str:
     """Datei aus dem Kurzbefehl in die Ablage legen."""
     if upload is None:
-        return "Keine Datei ausgewählt."
+        return _tr("Keine Datei ausgewählt.")
     temp = files.new_temp()
     written = 0
     try:
@@ -736,10 +734,10 @@ async def _store_upload(upload) -> str:
             while chunk := await upload.read(1024 * 1024):
                 written += len(chunk)
                 if written > files.max_bytes():
-                    return f"⚠️ Datei zu groß (höchstens {config.FILES_MAX_MB} MB)."
+                    return _tr("⚠️ Datei zu groß (höchstens {v0} MB).", v0=config.FILES_MAX_MB)
                 out.write(chunk)
         if files.free_bytes() - written < files.KEEP_FREE_BYTES:
-            return "⚠️ Zu wenig Platz auf der SD-Karte."
+            return _tr("⚠️ Zu wenig Platz auf der SD-Karte.")
         mime = (upload.content_type or "").split(";")[0].strip().lower()
         if mime in ("", "application/octet-stream"):
             mime = files.guess_mime(upload.filename or "") or "application/octet-stream"
@@ -755,18 +753,14 @@ def _upload_problem(choice: str, info) -> str:
     """Foto/Datei kam nicht als Datei an – genau sagen, was im Kurzbefehl anders sein muss."""
     kind, datei, keys = info
     log.warning("BIG POST %s ohne Datei: Anfrage=%s, Feld datei=%s, Felder=%s", choice, kind, datei, ",".join(keys)[:200])
-    what = "das Foto" if choice == PHOTO else "die Datei"
+    what = _tr("das Foto") if choice == PHOTO else _tr("die Datei")
     if kind == "json":
-        return (f"⚠️ {what.capitalize()} kam nicht mit: Der Kurzbefehl hat als JSON gesendet. Für „{choice}“ muss im letzten "
-                "„Inhalte von URL abrufen“ der Anfragetext „Formular“ sein (Felder text, answers, clipboard und datei).")
+        return (_tr("⚠️ {v0} kam nicht mit: Der Kurzbefehl hat als JSON gesendet. Für „{choice}“ muss im letzten „Inhalte von URL abrufen“ der Anfragetext „Formular“ sein (Felder text, answers, clipboard und datei).", v0=what.capitalize(), choice=choice))
     if datei == "fehlt":
-        return (f"⚠️ {what.capitalize()} kam nicht mit: Im Formular fehlt das Feld „datei“. Im letzten „Inhalte von URL abrufen“ "
-                "ein Feld datei vom Typ „Datei“ mit der Variable Datei anlegen.")
+        return (_tr("⚠️ {v0} kam nicht mit: Im Formular fehlt das Feld „datei“. Im letzten „Inhalte von URL abrufen“ ein Feld datei vom Typ „Datei“ mit der Variable Datei anlegen.", v0=what.capitalize()))
     if datei == "text-leer":
-        return (f"⚠️ {what.capitalize()} kam leer an: Die Variable Datei war leer. Wird sie im Zweig „{choice}“ "
-                "wirklich auf das ausgewählte " + ("Foto" if choice == PHOTO else "Dokument") + " gesetzt?")
-    return (f"⚠️ {what.capitalize()} kam als Text an, nicht als Datei. Im letzten „Inhalte von URL abrufen“ beim Feld datei "
-            "den Typ „Datei“ statt „Text“ wählen (Feld lange drücken bzw. auf den Typ tippen).")
+        return (_tr("⚠️ {v0} kam leer an: Die Variable Datei war leer. Wird sie im Zweig „{choice}“ wirklich auf das ausgewählte ", v0=what.capitalize(), choice=choice) + ("Foto" if choice == PHOTO else "Dokument") + " gesetzt?")
+    return (_tr("⚠️ {v0} kam als Text an, nicht als Datei. Im letzten „Inhalte von URL abrufen“ beim Feld datei den Typ „Datei“ statt „Text“ wählen (Feld lange drücken bzw. auf den Typ tippen).", v0=what.capitalize()))
 
 
 @router.post("/post", response_class=PlainTextResponse)
@@ -782,7 +776,7 @@ async def post_run(request: Request) -> str:
 
 def _post_action(item, body: ChoiceIn) -> str:
     if item is None:
-        return f"„{body.text}“ kenne ich nicht."
+        return _tr("„{v0}“ kenne ich nicht.", v0=body.text)
     answers = body.answers.replace("\r\n", "\n").split("\n") if body.answers else []
     if len(item[1]) > 1 and len(answers) > len(item[1]):
         # mehrzeilige erste Antwort → alles bis auf die letzten Antworten gehört zur ersten
@@ -791,7 +785,7 @@ def _post_action(item, body: ChoiceIn) -> str:
     # Fragen mit „(leer = …)“ dürfen leer bleiben; fehlt die Antwort auf eine Pflichtfrage, wird abgebrochen
     required = [i for i, q in enumerate(item[1]) if "(leer" not in q]
     if required and not any(_answer(answers, i) for i in required):
-        return "Abgebrochen – keine Eingabe."
+        return _tr("Abgebrochen – keine Eingabe.")
     try:
         return item[2](answers, body.clipboard)
     except HTTPException as exc:
@@ -799,6 +793,6 @@ def _post_action(item, body: ChoiceIn) -> str:
     except (budget.BudgetError, habits.HabitError) as exc:
         return f"⚠️ {exc}"
     except ValueError as exc:   # z. B. Pflichtfeld leer
-        return f"⚠️ Eingabe ungültig: {str(exc).splitlines()[0]}"
+        return _tr("⚠️ Eingabe ungültig: {v0}", v0=str(exc).splitlines()[0])
     except Exception as exc:
-        return f"⚠️ Das hat nicht geklappt: {exc}"
+        return _tr("⚠️ Das hat nicht geklappt: {exc}", exc=exc)

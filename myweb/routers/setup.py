@@ -12,13 +12,14 @@ import config
 from auth import require_auth
 from services import api_tokens, modules, setup
 from templating import templates
+from services.i18n import t as _tr
 
 router = APIRouter(tags=["setup"], dependencies=[Depends(require_auth)])
 
 
 def _from_app(request: Request) -> None:
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
 
 
 def _do(fn, *args):

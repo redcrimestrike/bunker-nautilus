@@ -75,7 +75,7 @@ def version(code: str) -> int:
         return 0
 
 
-def t(text: str, _lang: str = "", **values: Any) -> str:
+def t(text: str, /, _lang: str = "", **values: Any) -> str:
     """Text in der aktuellen Sprache; Platzhalter werden danach eingesetzt."""
     code = _lang or lang()
     out = table(code).get(text, text) if code != "de" else text

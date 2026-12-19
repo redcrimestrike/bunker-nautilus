@@ -23,7 +23,7 @@
     {% if error %}
     <p class="{{ 'empty' if error == 'Kein Postfach eingerichtet.' else 'notice error' }}">{{ error }}</p>
     {% elif not messages %}
-    <div class="card empty">{{ "Keine ungelesenen Mails. 🎉" if filter == "ungelesen" else "Keine Mails gefunden." }}</div>
+    <div class="card empty">{{ _("Keine ungelesenen Mails. 🎉") if filter == "ungelesen" else _("Keine Mails gefunden.") }}</div>
     {% else %}
     <ul class="list card" style="padding:6px">
       {% for m in messages %}

@@ -18,6 +18,7 @@ from auth import require_auth
 from templating import templates
 from services import modules
 from services.terminal import new_token, session, use_token
+from services.i18n import t as _tr
 
 router = APIRouter(tags=["terminal"])
 
@@ -43,7 +44,7 @@ QUICK_COMMANDS = {
 
 def _require_enabled() -> None:
     if not modules.terminal_on():
-        raise HTTPException(status_code=404, detail="Terminal ist abgeschaltet (MYWEB_TERMINAL)")
+        raise HTTPException(status_code=404, detail=_tr("Terminal ist abgeschaltet (MYWEB_TERMINAL)"))
 
 
 @router.get("/terminal", response_class=HTMLResponse,
@@ -66,7 +67,7 @@ async def terminal_restart(request: Request) -> Dict[str, str]:
     """Laufende Shell beenden – beim nächsten Verbinden startet eine neue."""
     # Eigener Header erzwingt eine CORS-Vorabprüfung → fremde Seiten können das nicht auslösen.
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
     session.stop()
     return {"status": "ok"}
 
@@ -86,16 +87,16 @@ EDIT_SUGGEST = [("Einstellungen von Nautilus", _env_path()), ("Shell-Einstellung
 def _edit_path(raw: str) -> Path:
     raw = (raw or "").strip()
     if not raw:
-        raise HTTPException(status_code=400, detail="Bitte einen Dateipfad angeben")
+        raise HTTPException(status_code=400, detail=_tr("Bitte einen Dateipfad angeben"))
     home = Path.home().resolve()
     path = Path(os.path.expanduser(raw))
     if not path.is_absolute():
         path = home / path
     path = path.resolve()
     if path != home and home not in path.parents:
-        raise HTTPException(status_code=403, detail=f"Nur Dateien in {home} lassen sich hier bearbeiten")
+        raise HTTPException(status_code=403, detail=_tr("Nur Dateien in {home} lassen sich hier bearbeiten", home=home))
     if path.exists() and not path.is_file():
-        raise HTTPException(status_code=400, detail="Das ist keine Datei")
+        raise HTTPException(status_code=400, detail=_tr("Das ist keine Datei"))
     return path
 
 
@@ -109,33 +110,33 @@ def terminal_file(path: str = "") -> Dict[str, Any]:
     target = _edit_path(path)
     if not target.exists():
         if not target.parent.is_dir():
-            raise HTTPException(status_code=404, detail="Ordner gibt es nicht")
+            raise HTTPException(status_code=404, detail=_tr("Ordner gibt es nicht"))
         return {"path": _shown(target), "content": "", "mtime": 0, "new": True}
     if target.stat().st_size > EDIT_MAX:
-        raise HTTPException(status_code=413, detail="Datei ist zu groß für den Editor (über 512 KB)")
+        raise HTTPException(status_code=413, detail=_tr("Datei ist zu groß für den Editor (über 512 KB)"))
     try:
         content = target.read_bytes().decode("utf-8")
     except UnicodeDecodeError:
-        raise HTTPException(status_code=415, detail="Keine Textdatei")
+        raise HTTPException(status_code=415, detail=_tr("Keine Textdatei"))
     except PermissionError:
-        raise HTTPException(status_code=403, detail="Keine Berechtigung zum Lesen")
+        raise HTTPException(status_code=403, detail=_tr("Keine Berechtigung zum Lesen"))
     return {"path": _shown(target), "content": content, "mtime": target.stat().st_mtime, "new": False}
 
 
 @router.post("/terminal/file", dependencies=[Depends(require_auth), Depends(_require_enabled)])
 def terminal_file_save(request: Request, data: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
     if request.headers.get("x-myweb") != "1":                  # nur aus Bunker Nautilus heraus
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
     target = _edit_path(str(data.get("path", "")))
     content = str(data.get("content", ""))
     if len(content.encode("utf-8")) > EDIT_MAX:
-        raise HTTPException(status_code=413, detail="Text ist zu lang (über 512 KB)")
+        raise HTTPException(status_code=413, detail=_tr("Text ist zu lang (über 512 KB)"))
     if target.exists() and not data.get("force"):
         known = float(data.get("mtime") or 0)
         if known and abs(target.stat().st_mtime - known) > 0.001:
-            raise HTTPException(status_code=409, detail="Die Datei wurde inzwischen woanders geändert")
+            raise HTTPException(status_code=409, detail=_tr("Die Datei wurde inzwischen woanders geändert"))
     if not target.parent.is_dir():
-        raise HTTPException(status_code=404, detail="Ordner gibt es nicht")
+        raise HTTPException(status_code=404, detail=_tr("Ordner gibt es nicht"))
     mode = target.stat().st_mode & 0o777 if target.exists() else 0o644
     try:
         if target.exists():
@@ -146,7 +147,7 @@ def terminal_file_save(request: Request, data: Dict[str, Any] = Body(...)) -> Di
         os.chmod(tmp, mode)
         os.replace(tmp, target)
     except PermissionError:
-        raise HTTPException(status_code=403, detail="Keine Berechtigung zum Schreiben")
+        raise HTTPException(status_code=403, detail=_tr("Keine Berechtigung zum Schreiben"))
     return {"path": _shown(target), "mtime": target.stat().st_mtime,
             "restart": target == (config.BASE_DIR / ".env").resolve()}
 
@@ -155,7 +156,7 @@ def terminal_file_save(request: Request, data: Dict[str, Any] = Body(...)) -> Di
 def terminal_restart_nautilus(request: Request) -> Dict[str, str]:
     """Nach einer Änderung an der .env: Nautilus neu starten (systemd startet ihn sofort wieder)."""
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
     import signal
     import threading
     threading.Timer(1.5, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()

@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from database import get_db
+from services.i18n import t as _tr
 
 RADIUS = 150                  # m – Punkte so nah beieinander gehören zum selben Ort
 NAME_RADIUS = 200             # m – ein Name gilt für Orte in diesem Umkreis
@@ -68,10 +69,10 @@ def _parse_ts(v: Any) -> datetime:
     try:
         ts = datetime.fromisoformat(str(v).strip().replace("Z", "+00:00"))
     except ValueError:
-        raise PlaceError("Zeit bitte als ISO-Datum (JJJJ-MM-TTTHH:MM), oder weglassen.")
+        raise PlaceError(_tr("Zeit bitte als ISO-Datum (JJJJ-MM-TTTHH:MM), oder weglassen."))
     ts = ts if ts.tzinfo else ts.astimezone()
     if ts > now + timedelta(minutes=5):
-        raise PlaceError("Die Zeit liegt in der Zukunft.")
+        raise PlaceError(_tr("Die Zeit liegt in der Zukunft."))
     return ts.astimezone()
 
 
@@ -80,16 +81,16 @@ def _parse_ts(v: Any) -> datetime:
 def add(data: Dict[str, Any], source: str = "iphone") -> Dict[str, Any]:
     """Einen Standort speichern. Akzeptiert lat/lon (auch „48,2“), oder "location": "48.2, 16.3"."""
     if not isinstance(data, dict):
-        raise PlaceError("Bitte ein JSON-Objekt mit lat und lon schicken.")
+        raise PlaceError(_tr("Bitte ein JSON-Objekt mit lat und lon schicken."))
     lat, lon = _num(data.get("lat", data.get("latitude"))), _num(data.get("lon", data.get("lng", data.get("longitude"))))
     if (lat is None or lon is None) and data.get("location"):
         parts = re.findall(r"-?\d+(?:[.,]\d+)?", str(data["location"]))
         if len(parts) >= 2:
             lat, lon = _num(parts[0]), _num(parts[1])
     if lat is None or lon is None:
-        raise PlaceError("lat und lon fehlen (Breiten- und Längengrad).")
+        raise PlaceError(_tr("lat und lon fehlen (Breiten- und Längengrad)."))
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
-        raise PlaceError("Die Koordinaten sind ungültig.")
+        raise PlaceError(_tr("Die Koordinaten sind ungültig."))
     acc = _num(data.get("accuracy", data.get("acc")))
     ts = _parse_ts(data.get("ts") or data.get("time"))
     street = _clean(data.get("address") or data.get("street"))
@@ -99,7 +100,7 @@ def add(data: Dict[str, Any], source: str = "iphone") -> Dict[str, Any]:
         if last:
             gap = abs((datetime.fromisoformat(last["ts"]) - ts).total_seconds())
             if gap < 45 and km(last["lat"], last["lon"], lat, lon) < 0.02:
-                return {"status": "ok", "skipped": True, "message": "📍 Schon gespeichert (gerade eben, gleicher Ort)."}
+                return {"status": "ok", "skipped": True, "message": _tr("📍 Schon gespeichert (gerade eben, gleicher Ort).")}
         cur = conn.execute("INSERT INTO locations (ts, lat, lon, acc, address, city, country, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                            (ts.isoformat(timespec="seconds"), round(lat, 6), round(lon, 6), acc, street, city, country, source[:20]))
         new_id = cur.lastrowid
@@ -245,11 +246,11 @@ def _label(p: Dict[str, Any], data: Dict[str, Any]) -> str:
 def _ago(ts: str) -> str:
     sec = (datetime.now().astimezone() - datetime.fromisoformat(ts)).total_seconds()
     if sec < 90:
-        return "gerade eben"
+        return _tr("gerade eben")
     if sec < 3600:
-        return f"vor {int(sec // 60)} Min"
+        return _tr("vor {v0} Min", v0=int(sec // 60))
     if sec < 86400:
-        return f"vor {int(sec // 3600)} Std"
+        return _tr("vor {v0} Std", v0=int(sec // 3600))
     return f"vor {int(sec // 86400)} {'Tag' if sec < 172800 else 'Tagen'}"
 
 
@@ -340,46 +341,46 @@ def delete(ids: Optional[List[int]] = None, day: Optional[str] = None, place: Op
         targets = [int(i) for i in ids if str(i).isdigit()][:5000]
     elif day:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
-            raise PlaceError("Tag bitte als JJJJ-MM-TT.")
+            raise PlaceError(_tr("Tag bitte als JJJJ-MM-TT."))
         targets = [p["id"] for p in compute()["points"] if p["ts"][:10] == day]
     elif place:
         data = compute()
         targets = [p["id"] for p in data["points"] if data["clusters"][p["_c"]]["key"] == place]
     else:
-        raise PlaceError("Was soll gelöscht werden? (Punkte, ein Tag oder ein Ort)")
+        raise PlaceError(_tr("Was soll gelöscht werden? (Punkte, ein Tag oder ein Ort)"))
     if not targets:
-        return {"status": "ok", "deleted": 0, "message": "Nichts zu löschen."}
+        return {"status": "ok", "deleted": 0, "message": _tr("Nichts zu löschen.")}
     with _lock, get_db() as conn:
         n = 0
         for i in range(0, len(targets), 500):
             chunk = targets[i:i + 500]
             n += conn.execute(f"DELETE FROM locations WHERE id IN ({','.join('?' * len(chunk))})", chunk).rowcount
-    return {"status": "ok", "deleted": n, "message": f"🗑️ {n} {'Punkt' if n == 1 else 'Punkte'} gelöscht."}
+    return {"status": "ok", "deleted": n, "message": _tr("🗑️ {n} {v1} gelöscht.", n=n, v1=_tr('Punkt') if n == 1 else _tr('Punkte'))}
 
 
 def name_place(name: str, place: Optional[str] = None, lat: Any = None, lon: Any = None) -> Dict[str, Any]:
     """Ort benennen – einen berechneten Ort (place = Schlüssel), Koordinaten oder (ohne Angabe) den letzten Standort."""
     name = _clean(name, 60)
     if not name:
-        raise PlaceError("Wie soll der Ort heißen?")
+        raise PlaceError(_tr("Wie soll der Ort heißen?"))
     note = ""
     if place:
         c = next((c for c in compute()["clusters"] if c["key"] == place), None)
         if not c:
-            raise PlaceError("Diesen Ort gibt es nicht (mehr).")
+            raise PlaceError(_tr("Diesen Ort gibt es nicht (mehr)."))
         la, lo = c["lat"], c["lon"]
     elif lat is not None and lon is not None:
         la, lo = _num(lat), _num(lon)
         if la is None or lo is None:
-            raise PlaceError("Koordinaten ungültig.")
+            raise PlaceError(_tr("Koordinaten ungültig."))
     else:
         pts = compute()["points"]
         if not pts:
-            raise PlaceError("Noch kein Standort gespeichert – erst die Standort-Automation am iPhone einrichten.")
+            raise PlaceError(_tr("Noch kein Standort gespeichert – erst die Standort-Automation am iPhone einrichten."))
         la, lo = pts[-1]["lat"], pts[-1]["lon"]
         age = (datetime.now().astimezone() - pts[-1]["_dt"]).total_seconds()
         if age > 2 * 3600:
-            note = f" (Achtung: der letzte Standort ist {_ago(pts[-1]['ts'])} – benannt wurde dieser.)"
+            note = _tr(" (Achtung: der letzte Standort ist {v0} – benannt wurde dieser.)", v0=_ago(pts[-1]['ts']))
     with _lock, get_db() as conn:
         # ein vorhandener Name ganz in der Nähe wird ersetzt, statt doppelt zu stehen
         for nm in conn.execute("SELECT id, lat, lon FROM place_names").fetchall():
@@ -387,16 +388,16 @@ def name_place(name: str, place: Optional[str] = None, lat: Any = None, lon: Any
                 conn.execute("DELETE FROM place_names WHERE id = ?", (nm["id"],))
         conn.execute("INSERT INTO place_names (name, lat, lon, created_at) VALUES (?, ?, ?, ?)",
                      (name, round(la, 6), round(lo, 6), datetime.now().astimezone().isoformat(timespec="seconds")))
-    return {"status": "ok", "message": f"📍 Ort benannt: {name}{note}"}
+    return {"status": "ok", "message": _tr("📍 Ort benannt: {name}{note}", name=name, note=note)}
 
 
 def unname(place: str) -> Dict[str, Any]:
     c = next((c for c in compute()["clusters"] if c["key"] == place), None)
     if not c or not c.get("name_id"):
-        raise PlaceError("Dieser Ort hat keinen eigenen Namen.")
+        raise PlaceError(_tr("Dieser Ort hat keinen eigenen Namen."))
     with _lock, get_db() as conn:
         conn.execute("DELETE FROM place_names WHERE id = ?", (c["name_id"],))
-    return {"status": "ok", "message": "Name entfernt."}
+    return {"status": "ok", "message": _tr("Name entfernt.")}
 
 
 # ---------- Texte (Kurzbefehle, Berichte) ----------
@@ -405,23 +406,22 @@ def text() -> str:
     """BIG GET „📍 Wo war ich?“"""
     st = state()
     if not st["configured"]:
-        return ("📍 Noch keine Standorte. Richte am iPhone die Automation „Standort an den Pi“ ein – "
-                "Anleitung auf der Seite 🌍 Fußstapfen (Dashboard → Geräte).")
+        return (_tr("📍 Noch keine Standorte. Richte am iPhone die Automation „Standort an den Pi“ ein – Anleitung auf der Seite 🌍 Fußstapfen (Dashboard → Geräte)."))
     out = [f"📍 Zuletzt: {st['last']['place']} ({st['last']['ago']})"]
     t = st["today"]
     if t["points"]:
         parts = [f"{p['name']} {p['label']}" for p in t["places"][:4]]
-        out.append("Heute: " + (" · ".join(parts) if parts else "nur unterwegs") + (f" · {_km(t['km'])}" if t["km"] >= 0.5 else ""))
+        out.append("Heute: " + (" · ".join(parts) if parts else _tr("nur unterwegs")) + (f" · {_km(t['km'])}" if t["km"] >= 0.5 else ""))
     y = day_stats(date.today() - timedelta(days=1))
     if y["points"]:
         out.append("Gestern: " + (" · ".join(f"{p['name']} {p['label']}" for p in y["places"][:3]) or "unterwegs")
                    + (f" · {_km(y['km'])}" if y["km"] >= 0.5 else ""))
     if st["places"]:
-        out.append("\n🏆 Häufigste Orte:\n" + "\n".join(f"{i}. {p['name']} – {p['visits']} Besuche, {p['hours']}"
+        out.append(_tr("\n🏆 Häufigste Orte:\n") + "\n".join(f"{i}. {p['name']} – {p['visits']} Besuche, {p['hours']}"
                                                        for i, p in enumerate(st["places"][:5], start=1)))
     if st["new_this_week"]:
-        out.append("✨ Neu entdeckt diese Woche: " + ", ".join(st["new_this_week"]))
-    out.append(f"\n🌍 {st['count']} Fußstapfen seit {st['first'][8:10]}.{st['first'][5:7]}.{st['first'][:4]} · {st['place_count']} Orte"
+        out.append(_tr("✨ Neu entdeckt diese Woche: ") + ", ".join(st["new_this_week"]))
+    out.append(_tr("\n🌍 {v0} Fußstapfen seit {v1}.{v2}.{v3} · {v4} Orte", v0=st['count'], v1=st['first'][8:10], v2=st['first'][5:7], v3=st['first'][:4], v4=st['place_count'])
                + (f" · {len(st['countries'])} {'Land' if len(st['countries']) == 1 else 'Länder'}" if st["countries"] else ""))
     return "\n".join(out)
 

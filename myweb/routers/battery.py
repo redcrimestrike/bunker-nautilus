@@ -9,6 +9,7 @@ from auth import require_auth
 from database import get_db
 import config
 from services.alerts import battery_percent, check_battery
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/battery", tags=["battery"], dependencies=[Depends(require_auth)])
 
@@ -31,14 +32,14 @@ class BatteryReport(BaseModel):
     def strip(cls, value: str) -> str:
         value = value.strip()
         if not value:
-            raise ValueError("darf nicht leer sein")
+            raise ValueError(_tr("darf nicht leer sein"))
         return value
 
     @field_validator("battery")
     @classmethod
     def check_battery_value(cls, value: Union[str, float, int]) -> str:
         if battery_percent(value) is None:
-            raise ValueError("enthält keine Zahl, z. B. 71 oder „71 %“")
+            raise ValueError(_tr("enthält keine Zahl, z. B. 71 oder „71 %“"))
         return str(value).strip()[:20]
 
     @field_validator("timestamp")
@@ -49,7 +50,7 @@ class BatteryReport(BaseModel):
         try:
             parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
         except ValueError:
-            raise ValueError("muss ISO-8601 sein, z. B. 2026-09-27T17:58:00+02:00")
+            raise ValueError(_tr("muss ISO-8601 sein, z. B. 2026-09-27T17:58:00+02:00"))
         if parsed.tzinfo is None:
             parsed = parsed.astimezone()        # ohne Zeitzone → Zeitzone des Pi
         return parsed.isoformat()
@@ -231,7 +232,7 @@ def add_battery(report: BatteryReport, background: BackgroundTasks, request: Req
         except Exception:
             pass
         return {"status": "ok", "percent": percent, "merged": True,
-                "message": f"{report.device}: {percent} % – gleiche Meldung wie eben, zusammengelegt."}
+                "message": _tr("{v0}: {percent} % – gleiche Meldung wie eben, zusammengelegt.", v0=report.device, percent=percent)}
     if charging != 1 and last and last["percent"] is not None and percent is not None \
             and percent - last["percent"] >= RISE_MIN and 0 <= ts - last["ts"] <= RISE_WINDOW_S:
         # Akku ist seit der letzten Meldung gestiegen → in der Zwischenzeit wurde geladen
@@ -250,7 +251,7 @@ def add_battery(report: BatteryReport, background: BackgroundTasks, request: Req
     if fresh:
         background.add_task(check_battery, report.device, report.battery, timestamp,
                             None if charging is None else bool(charging), previous)
-    state = " ⚡ lädt" if charging else ""
+    state = _tr(" ⚡ lädt") if charging else ""
     if report.trigger:
         state += f" ({report.trigger})"
     try:
@@ -260,12 +261,12 @@ def add_battery(report: BatteryReport, background: BackgroundTasks, request: Req
     except Exception:
         probe = None
     if probe and probe.get("disturbed"):
-        state += " – Schätzprobe zählt nicht (zwischendurch geladen)"
+        state += _tr(" – Schätzprobe zählt nicht (zwischendurch geladen)")
     elif probe and probe.get("error") is not None:
         miss = abs(probe["error"])
-        state += " – Schätzprobe: " + ("genau getroffen 🎯" if miss < 1 else f"{miss:.0f} % daneben")
+        state += _tr(" – Schätzprobe: ") + (_tr("genau getroffen 🎯") if miss < 1 else f"{miss:.0f} % daneben")
         if not probe.get("by_hand"):
-            state += " (automatische Meldung)"
+            state += _tr(" (automatische Meldung)")
     return {"status": "ok", "percent": percent, "message": f"{report.device}: {percent} %{state} gespeichert."}
 
 
@@ -310,5 +311,5 @@ def probe_now(body: ProbeNow, request: Request) -> Dict[str, Any]:
     """Probe sofort verschicken (Knopf „Jetzt testen“)."""
     from services import battery_probe
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
     return battery_probe.request(body.device, "test " + datetime.now().strftime("%Y-%m-%d %H:%M:%S"))

@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional
 import config
 from database import meta_get, meta_set
 from services import envfile, modules
+from services.i18n import t as _tr
 
 DONE_KEY = "setup_done"
 TIMEZONES = [("Europe/Berlin", "Deutschland"), ("Europe/Vienna", "Österreich"), ("Europe/Zurich", "Schweiz"),
@@ -108,7 +109,7 @@ def _changed(values: Dict[str, str]) -> Dict[str, Any]:
 def save_basics(name: str, timezone: str, mottos: Optional[List[str]] = None) -> Dict[str, Any]:
     name = " ".join((name or "").split())[:30]
     if timezone not in [t for t, _ in TIMEZONES]:
-        raise SetupError("Unbekannte Zeitzone.")
+        raise SetupError(_tr("Unbekannte Zeitzone."))
     values = {"MYWEB_NAME": name, "MYWEB_TIMEZONE": timezone}
     if mottos is not None:   # Leitsprüche: höchstens drei, je bis 160 Zeichen, „|“ ist das Trennzeichen
         clean = [" ".join(m.replace("|", " ").split())[:160] for m in mottos]
@@ -125,7 +126,7 @@ def search_place(query: str) -> List[Dict[str, Any]]:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "BunkerNautilus"}), timeout=8) as r:
             data = json.loads(r.read())
     except Exception as exc:
-        raise SetupError(f"Ortssuche gerade nicht erreichbar: {exc}")
+        raise SetupError(_tr("Ortssuche gerade nicht erreichbar: {exc}", exc=exc))
     out = []
     for p in data.get("results") or []:
         region = ", ".join(x for x in (p.get("admin1"), p.get("country")) if x)
@@ -140,9 +141,9 @@ def save_weather(places: List[Dict[str, Any]]) -> Dict[str, Any]:
         try:
             lat, lon = float(p["lat"]), float(p["lon"])
         except (KeyError, TypeError, ValueError):
-            raise SetupError("Ort ohne Koordinaten.")
+            raise SetupError(_tr("Ort ohne Koordinaten."))
         if not name or not (-90 <= lat <= 90 and -180 <= lon <= 180):
-            raise SetupError("Ungültiger Ort.")
+            raise SetupError(_tr("Ungültiger Ort."))
         clean.append(f"{name}:{lat:.4f}:{lon:.4f}")
     return _changed({"MYWEB_WEATHER_PLACES": "; ".join(clean)})
 
@@ -154,18 +155,18 @@ def new_ntfy_topic() -> str:
 def ntfy_test(topic: str, server: str = "") -> Dict[str, Any]:
     topic = (topic or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", topic):
-        raise SetupError("Das Thema darf nur Buchstaben, Ziffern, - und _ enthalten (8–64 Zeichen).")
+        raise SetupError(_tr("Das Thema darf nur Buchstaben, Ziffern, - und _ enthalten (8–64 Zeichen)."))
     server = (server or config.NTFY_URL).rstrip("/")
     req = urllib.request.Request(f"{server}/{topic}", data="✅ Bunker: Nautilus kann Dir jetzt Mitteilungen schicken.".encode(),
                                  headers={"Title": "Test von Bunker: Nautilus", "Tags": "anchor"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
             if r.status >= 300:
-                raise SetupError(f"ntfy antwortet mit {r.status}.")
+                raise SetupError(_tr("ntfy antwortet mit {v0}.", v0=r.status))
     except SetupError:
         raise
     except Exception as exc:
-        raise SetupError(f"Mitteilung konnte nicht gesendet werden: {exc}")
+        raise SetupError(_tr("Mitteilung konnte nicht gesendet werden: {exc}", exc=exc))
     return {"status": "ok"}
 
 
@@ -182,7 +183,7 @@ def mail_test(host: str, user: str, password: str, port: int = 993) -> Dict[str,
         unseen = m.search(None, "UNSEEN")[1]
         m.logout()
     except Exception as exc:
-        raise SetupError(f"Anmeldung beim Postfach hat nicht geklappt: {exc}")
+        raise SetupError(_tr("Anmeldung beim Postfach hat nicht geklappt: {exc}", exc=exc))
     return {"status": "ok", "unread": len((unseen[0] or b"").split()) if unseen else 0}
 
 
@@ -192,7 +193,7 @@ def save_mail(slot: int, preset: str, host: str, user: str, password: str) -> Di
     user = (user or "").strip()
     password = (password or "").replace(" ", "") if preset == "gmail" else (password or "").strip()
     if not host or not user or not password:
-        raise SetupError("Bitte Anbieter, Adresse und App-Passwort ausfüllen.")
+        raise SetupError(_tr("Bitte Anbieter, Adresse und App-Passwort ausfüllen."))
     result = mail_test(host, user, password)
     prefix = "MYWEB_IMAP_" if slot == 1 else "MYWEB_IMAP2_"
     values = {prefix + "NAME": p.get("name") or host, prefix + "HOST": host, prefix + "PORT": "993",
@@ -211,9 +212,9 @@ def pihole_test(url: str, password: str) -> Dict[str, Any]:
         with urllib.request.urlopen(req, timeout=8) as r:
             data = json.loads(r.read() or b"{}")
     except Exception as exc:
-        raise SetupError(f"Pi-hole nicht erreichbar oder Passwort falsch: {exc}")
+        raise SetupError(_tr("Pi-hole nicht erreichbar oder Passwort falsch: {exc}", exc=exc))
     if not (data.get("session") or {}).get("valid"):
-        raise SetupError("Pi-hole lehnt das Passwort ab – bitte das App-Passwort aus Pi-hole verwenden.")
+        raise SetupError(_tr("Pi-hole lehnt das Passwort ab – bitte das App-Passwort aus Pi-hole verwenden."))
     return {"status": "ok"}
 
 
@@ -225,7 +226,7 @@ def save_pihole(url: str, password: str) -> Dict[str, Any]:
 def lock_to_tailscale() -> Dict[str, Any]:
     ts = tailscale()
     if not ts["ip"]:
-        raise SetupError("Tailscale läuft noch nicht – zuerst Tailscale einrichten.")
+        raise SetupError(_tr("Tailscale läuft noch nicht – zuerst Tailscale einrichten."))
     _changed({"MYWEB_HOST": ts["ip"]})
     return {"status": "ok", "url": ts["url"]}
 

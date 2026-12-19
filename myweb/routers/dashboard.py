@@ -87,6 +87,7 @@ def _safe(fn, fallback):
 
 
 import base64 as _b64
+from services.i18n import t
 # Startbild-Logo als PNG (kein SVG!): Safari zählt für „Seite hat Inhalt → jetzt zeichnen“ nur Pixelbilder und Text
 LOGO_DATA = "data:image/png;base64," + _b64.b64encode((config.BASE_DIR / "static" / "splash-logo.png").read_bytes()).decode()
 
@@ -119,7 +120,7 @@ def dashboard(request: Request):
         except Exception as exc:
             log.exception("Dashboard konnte nicht angezeigt werden")
             yield (f"<title>Bunker: Nautilus</title></head><body style='font-family:system-ui;padding:20px'>"
-                   f"<h1>⚠️ Fehler beim Anzeigen</h1><p>{html.escape(str(exc))}</p><p><a href='/'>Neu laden</a></p></body></html>")
+                   f"<h1>⚠️ {t('Fehler beim Anzeigen')}</h1><p>{html.escape(str(exc))}</p><p><a href='/'>{t('Neu laden')}</a></p></body></html>")
             return
         yield body
     return StreamingResponse(stream(), media_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
@@ -276,46 +277,46 @@ def _why(st: Dict[str, Any], probe: Any) -> Dict[str, Any]:
     if st.get("reported") is None:
         return {"lines": [], "range": None}
     kind = st.get("report_label")
-    lines.append(f"Letzte Meldung: {st['reported']} %" + (f" ({kind})" if kind else "")
+    lines.append(t("Letzte Meldung: {v0} %", v0=st['reported']) + (f" ({kind})" if kind else "")
                  + f", vor {hours_text(st['age_hours']).replace('Tage', 'Tagen')}")
     if st.get("state") == "old":
-        lines.append("Die letzte Meldung ist über einen Tag alt – dafür schätzt der Pi nichts mehr")
+        lines.append(t("Die letzte Meldung ist über einen Tag alt – dafür schätzt der Pi nichts mehr"))
         return {"lines": lines, "range": None}
     if st.get("charging"):
         ch = st.get("charge") or {}
         gained = (st["now"] or 0) - st["reported"]
-        line = (f"Seitdem geschätzt +{gained} % geladen" if st.get("estimated") and gained > 0 else "Lädt") \
-            + " – nach der gelernten Ladekurve"
+        line = (t("Seitdem geschätzt +{gained} % geladen", gained=gained) if st.get("estimated") and gained > 0 else t("Lädt")) \
+            + t(" – nach der gelernten Ladekurve")
         if ch.get("factor") and abs(ch["factor"] - 1) >= 0.08:
-            line += f", heute {'schneller' if ch['factor'] > 1 else 'langsamer'} als üblich (×{num(ch['factor'])})"
+            line += t(", heute {v0} als üblich (×{v1})", v0=t('schneller') if ch['factor'] > 1 else t('langsamer'), v1=num(ch['factor']))
         lines.append(line)
         if ch.get("holding"):
-            lines.append("Optimiertes Laden: hält bei 80 % und lädt erst kurz vor dem Aufstehen fertig")
+            lines.append(t("Optimiertes Laden: hält bei 80 % und lädt erst kurz vor dem Aufstehen fertig"))
         if ch.get("cap"):
-            lines.append(f"Ladegrenze {ch['cap']} % – darüber lädt das Gerät nicht")
+            lines.append(t("Ladegrenze {v0} % – darüber lädt das Gerät nicht", v0=ch['cap']))
     elif st.get("estimated"):
         used = st["reported"] - st["now"]
-        how = MODEL_TEXT.get(st.get("model")) or SOURCE_TEXT.get(st.get("source")) or "aus dem bisherigen Verbrauch"
-        lines.append(f"Seitdem geschätzt −{used} % – {how}")
+        how = t(MODEL_TEXT.get(st.get("model")) or SOURCE_TEXT.get(st.get("source")) or "") or t("aus dem bisherigen Verbrauch")
+        lines.append(t("Seitdem geschätzt −{used} % – {how}", used=used, how=how))
     else:
-        lines.append("Gerade erst gemeldet – der Stand gilt so, wie er gemeldet wurde")
+        lines.append(t("Gerade erst gemeldet – der Stand gilt so, wie er gemeldet wurde"))
     use = st.get("usage")
     if use and not st.get("charging"):
         if use["kind"] == "aktiv":
-            lines.append(f"Gemessene Nutzung seither: ≈ {round(use['value'] * 60)} Min aktiv (über den Werbeblocker)")
+            lines.append(t("Gemessene Nutzung seither: ≈ {v0} Min aktiv (über den Werbeblocker)", v0=round(use['value'] * 60)))
         else:
-            lines.append(f"Gemessene Nutzung seither: ≈ {round(use['value'])} Internet-Anfragen (über den Werbeblocker)")
+            lines.append(t("Gemessene Nutzung seither: ≈ {v0} Internet-Anfragen (über den Werbeblocker)", v0=round(use['value'])))
     if st.get("saving"):
-        lines.append("Stromsparmodus ist an – das Gerät verbraucht weniger")
+        lines.append(t("Stromsparmodus ist an – das Gerät verbraucht weniger"))
     if not st.get("charging") and st.get("factor") and abs(st["factor"] - 1) >= 0.02:
         pct = round((st["factor"] - 1) * 100)
-        lines.append(f"Korrektur aus den Schätzproben: {'+' if pct > 0 else ''}{pct} % Verbrauch zu dieser Tageszeit")
+        lines.append(t("Korrektur aus den Schätzproben: {v0}{pct} % Verbrauch zu dieser Tageszeit", v0='+' if pct > 0 else '', pct=pct))
     if st.get("floor") is not None:
-        lines.append(f"Untergrenze {st['floor']} %: Darunter hätte sich die Schwellen-Automation gemeldet")
+        lines.append(t("Untergrenze {v0} %: Darunter hätte sich die Schwellen-Automation gemeldet", v0=st['floor']))
     if st.get("activity") == "ruhend" and st.get("idle_rate"):
-        lines.append(f"Liegt wohl herum – Standby-Verbrauch ≈ {num(st['idle_rate'])} %/Std")
+        lines.append(t("Liegt wohl herum – Standby-Verbrauch ≈ {v0} %/Std", v0=num(st['idle_rate'])))
     elif st.get("activity") in ("eben", "hand"):
-        lines.append("Wurde gerade benutzt – danach sinkt der Verbrauch meist deutlich")
+        lines.append(t("Wurde gerade benutzt – danach sinkt der Verbrauch meist deutlich"))
     rng = None
     if st.get("estimated") and st.get("now") is not None:
         ch = st.get("charge") if st.get("charging") else None
@@ -328,9 +329,9 @@ def _why(st: Dict[str, Any], probe: Any) -> Dict[str, Any]:
         if ch and ch.get("cap"):
             hi = min(hi, ch["cap"])
         rng = (lo, hi)
-        lines.append(f"Wahrscheinlich zwischen {lo} und {hi} %"
-                     + ((f" (Lade-Schätzung lag bei früheren Ladevorgängen ±{num(err)} % daneben)" if ch else
-                         f" (Schätzproben lagen zuletzt ±{num(err)} % daneben)") if err is not None else ""))
+        lines.append(t("Wahrscheinlich zwischen {lo} und {hi} %", lo=lo, hi=hi)
+                     + ((t(" (Lade-Schätzung lag bei früheren Ladevorgängen ±{v0} % daneben)", v0=num(err)) if ch else
+                         t(" (Schätzproben lagen zuletzt ±{v0} % daneben)", v0=num(err))) if err is not None else ""))
     return {"lines": lines, "range": rng}
 
 
@@ -345,4 +346,4 @@ def exitcheck_home() -> Dict[str, Any]:
         with _ur.urlopen(req, timeout=8) as response:
             return {"ip": _json.loads(response.read().decode()).get("ip", "")}
     except Exception as exc:
-        return {"ip": "", "detail": f"Heim-Adresse nicht abrufbar ({type(exc).__name__})"}
+        return {"ip": "", "detail": t("Heim-Adresse nicht abrufbar ({v0})", v0=type(exc).__name__)}

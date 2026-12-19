@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from auth import require_auth
 from services import api_tokens, login_link, watch
+from services.i18n import t as _tr
 
 router = APIRouter(tags=["login"])
 
@@ -16,9 +17,9 @@ router = APIRouter(tags=["login"])
 def open_with_link(key: str, request: Request):
     """Kein Passwort nötig – der Link selbst ist der Schlüssel."""
     if not login_link.key_matches(key):
-        watch.login_failed(request.client.host if request.client else None, "ungültiger Anmelde-Link")
+        watch.login_failed(request.client.host if request.client else None, _tr("ungültiger Anmelde-Link"))
         time.sleep(1)   # Raten bremsen
-        raise HTTPException(status_code=404, detail="Dieser Anmelde-Link ist ungültig oder wurde ersetzt.")
+        raise HTTPException(status_code=404, detail=_tr("Dieser Anmelde-Link ist ungültig oder wurde ersetzt."))
     response = RedirectResponse("/", status_code=303)
     response.set_cookie(login_link.COOKIE, login_link.cookie_value(), max_age=login_link.COOKIE_DAYS * 86400,
                         httponly=True, samesite="strict", path="/")
@@ -27,7 +28,7 @@ def open_with_link(key: str, request: Request):
 
 def _from_myweb(request: Request) -> None:
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
 
 
 @router.post("/system/remember", dependencies=[Depends(require_auth), Depends(_from_myweb)])
@@ -38,7 +39,7 @@ def remember_device(request: Request) -> Any:
     from fastapi.responses import JSONResponse
     if not login_link.get_key():
         login_link.new_key()
-    response = JSONResponse({"status": "ok", "message": "🔐 Dieses Gerät bleibt ein Jahr angemeldet."})
+    response = JSONResponse({"status": "ok", "message": _tr("🔐 Dieses Gerät bleibt ein Jahr angemeldet.")})
     response.set_cookie(login_link.COOKIE, login_link.cookie_value(), max_age=login_link.COOKIE_DAYS * 86400,
                         httponly=True, samesite="strict", path="/", secure=request.url.scheme == "https")
     return response
@@ -82,5 +83,5 @@ def create_token(body: TokenIn) -> Dict[str, Any]:
 @router.delete("/system/tokens/{token_id}", dependencies=[Depends(require_auth), Depends(_from_myweb)])
 def revoke_token(token_id: int) -> Dict[str, str]:
     if not api_tokens.revoke(token_id):
-        raise HTTPException(status_code=404, detail="Schlüssel nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Schlüssel nicht gefunden"))
     return {"status": "ok"}

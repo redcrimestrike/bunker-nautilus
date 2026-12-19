@@ -8,6 +8,7 @@ from typing import List, Optional
 
 import config
 from services import mailer
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -75,7 +76,7 @@ def push(title: str, message: str, priority: int = NORMAL,
          tags: Optional[List[str]] = None, click: str = "", actions: Optional[List[dict]] = None) -> None:
     """Schickt eine Push-Mitteilung. Wirft eine Exception, wenn es nicht klappt."""
     if not push_configured():
-        raise RuntimeError("ntfy ist nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt).")
+        raise RuntimeError(_tr("ntfy ist nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt)."))
     if priority <= NORMAL and quiet_now():
         priority = min(priority, LOW)          # Nachtruhe: sichtbar, aber ohne Ton – Wichtiges klingelt weiter
     payload = {
@@ -119,7 +120,7 @@ def notify(title: str, message: str, priority: int = NORMAL,
             if channel == "push":
                 push(title, message, priority, tags, click, actions)
             else:
-                mailer.send_mail(title, message + "\n\n– Bunker: Nautilus")
+                mailer.send_mail(title, message + _tr("\n\n– Bunker: Nautilus"))
             sent.append(channel)
         except Exception as exc:
             log.warning("Benachrichtigung (%s) fehlgeschlagen: %s", channel, exc)
@@ -131,7 +132,7 @@ def report(subject: str, body: str, title: str, tags: List[str], teaser: str = "
     message_id = mailer.send_mail(subject, body, to=config.REPORT_TO)
     if not push_configured():
         return
-    text = (teaser.strip() + "\n\n" if teaser.strip() else "") + "✉️ Antippen öffnet den ganzen Bericht in Mail."
+    text = (teaser.strip() + "\n\n" if teaser.strip() else "") + _tr("✉️ Antippen öffnet den ganzen Bericht in Mail.")
     try:
         push(title, text, priority=LOW, tags=tags,
              click=mail_link(message_id) if config.REPORT_CLICK == "mail" else link())

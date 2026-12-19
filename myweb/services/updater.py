@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import config
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -98,7 +99,7 @@ def _latest_branch() -> Dict[str, Any]:
     with urllib.request.urlopen(_request(url), timeout=15) as response:
         found = json.load(response)
     if not found:
-        raise ValueError("keine Änderungen im Ordner myweb/ gefunden")
+        raise ValueError(_tr("keine Änderungen im Ordner myweb/ gefunden"))
     commit = found[0]
     return {"sha": commit["sha"], "message": commit["commit"]["message"].splitlines()[0],
             "date": commit["commit"]["committer"]["date"], "ref": commit["sha"]}
@@ -149,13 +150,12 @@ def check(force: bool = False) -> Dict[str, Any]:
             _latest["error"] = None
         except NoRelease:
             _latest["data"] = None
-            _latest["error"] = "Auf GitHub gibt es noch keine Veröffentlichung – es ist also nichts zu tun."
+            _latest["error"] = _tr("Auf GitHub gibt es noch keine Veröffentlichung – es ist also nichts zu tun.")
         except urllib.error.HTTPError as exc:
-            _latest["error"] = ("GitHub verweigert den Zugriff – für ein privates Repository "
-                                "MYWEB_UPDATE_TOKEN in der .env eintragen."
-                                if exc.code in (401, 403, 404) else f"GitHub antwortet mit Fehler {exc.code}.")
+            _latest["error"] = (_tr("GitHub verweigert den Zugriff – für ein privates Repository MYWEB_UPDATE_TOKEN in der .env eintragen.")
+                                if exc.code in (401, 403, 404) else _tr("GitHub antwortet mit Fehler {v0}.", v0=exc.code))
         except Exception as exc:
-            _latest["error"] = f"GitHub nicht erreichbar ({type(exc).__name__})."
+            _latest["error"] = _tr("GitHub nicht erreichbar ({v0}).", v0=type(exc).__name__)
     current = current_version()
     latest = _latest["data"]
     if latest and not current and not _job["running"]:
@@ -223,7 +223,7 @@ def _download(sha: str, staging: Path) -> List[Path]:
         shutil.copyfileobj(response, out)
     files = _extract(archive, staging)
     if not any(f.name == "main.py" for f in files):
-        raise RuntimeError("Im Archiv fehlt myweb/main.py – falscher Branch?")
+        raise RuntimeError(_tr("Im Archiv fehlt myweb/main.py – falscher Branch?"))
     return files
 
 
@@ -261,21 +261,21 @@ def _run(latest: Dict[str, Any]) -> None:
         staging = WORK_DIR / "neu"
         backup = WORK_DIR / "sicherung"
 
-        _say(f"Lade Version {sha[:7]} („{latest['message']}“) …")
+        _say(_tr("Lade Version {v0} („{v1}“) …", v0=sha[:7], v1=latest['message']))
         files = _download(sha, staging)
-        _say(f"{len(files)} Dateien entpackt, prüfe Python-Code …")
+        _say(_tr("{v0} Dateien entpackt, prüfe Python-Code …", v0=len(files)))
         for rel in files:
             if rel.suffix == ".py":
                 try:
                     compile((staging / rel).read_bytes(), str(rel), "exec")
                 except SyntaxError as exc:
-                    raise RuntimeError(f"Fehler im neuen Code ({rel}, Zeile {exc.lineno}) – nichts geändert.")
+                    raise RuntimeError(_tr("Fehler im neuen Code ({rel}, Zeile {v1}) – nichts geändert.", rel=rel, v1=exc.lineno))
 
         changed = _changed(files, staging)
         if not changed:
-            _say("Keine Änderungen – Bunker: Nautilus ist schon auf dem neuesten Stand.")
+            _say(_tr("Keine Änderungen – Bunker: Nautilus ist schon auf dem neuesten Stand."))
         else:
-            _say(f"{len(changed)} geänderte Dateien: " + ", ".join(str(r) for r in changed[:12])
+            _say(_tr("{v0} geänderte Dateien: ", v0=len(changed)) + ", ".join(str(r) for r in changed[:12])
                  + (" …" if len(changed) > 12 else ""))
             # Sicherung, dann ersetzen (jede Datei atomar)
             for rel in changed:
@@ -290,25 +290,24 @@ def _run(latest: Dict[str, Any]) -> None:
                     shutil.copy2(staging / rel, tmp)
                     os.replace(tmp, dest)
             except Exception:
-                _say("Fehler beim Ersetzen – stelle die Sicherung wieder her …")
+                _say(_tr("Fehler beim Ersetzen – stelle die Sicherung wieder her …"))
                 for rel in changed:
                     if (backup / rel).exists():
                         shutil.copy2(backup / rel, BASE / rel)
                 raise
 
         if Path("requirements.txt") in changed:
-            _say("Neue Pakete nötig – installiere (kann am Pi einige Minuten dauern) …")
+            _say(_tr("Neue Pakete nötig – installiere (kann am Pi einige Minuten dauern) …"))
             result = subprocess.run(
                 [sys.executable, "-m", "pip", "install", "-q", "-r", str(BASE / "requirements.txt")],
                 capture_output=True, text=True, timeout=1800,
             )
             if result.returncode != 0:
-                raise RuntimeError("Paketinstallation fehlgeschlagen: " + result.stderr.strip()[-400:])
+                raise RuntimeError(_tr("Paketinstallation fehlgeschlagen: ") + result.stderr.strip()[-400:])
 
         VERSION_FILE.write_text(json.dumps({**latest, "installed_at": datetime.now().isoformat(timespec="seconds")}))
         if Path("myweb.service") in changed:
-            _say("Hinweis: myweb.service hat sich geändert. Bitte einmal im Nautilus-Terminal ausführen: "
-                 "sudo cp myweb.service /etc/systemd/system/ && sudo systemctl daemon-reload")
+            _say(_tr("Hinweis: myweb.service hat sich geändert. Bitte einmal im Nautilus-Terminal ausführen: sudo cp myweb.service /etc/systemd/system/ && sudo systemctl daemon-reload"))
 
         with _lock:
             _job["finished"] = datetime.now().isoformat(timespec="seconds")
@@ -316,7 +315,7 @@ def _run(latest: Dict[str, Any]) -> None:
         from services.shorttext import history_entry
         news = _between(bunkeros(), old_os)            # alle Versionen seit der bisher installierten
         if news:
-            text = (f"{len(news)} Updates auf einmal:\n" if len(news) > 1 else "") + "\n".join(history_entry(h) for h in news[:5])
+            text = (_tr("{v0} Updates auf einmal:\n", v0=len(news)) if len(news) > 1 else "") + "\n".join(history_entry(h) for h in news[:5])
         else:
             text = latest["message"]
         if changed:
@@ -325,9 +324,9 @@ def _run(latest: Dict[str, Any]) -> None:
             meta_set("update_done", json.dumps({"new": new_os, "old": old_os, "text": text, "source": _job.get("source"),
                                                 "at": time.time(), "files": len(changed)}))
         else:
-            _push_result(f"✅ BunkerOS {new_os} – nichts zu tun", "Es gab keine geänderten Dateien, Nautilus lief durchgehend weiter.")
+            _push_result(_tr("✅ BunkerOS {new_os} – nichts zu tun", new_os=new_os), _tr("Es gab keine geänderten Dateien, Nautilus lief durchgehend weiter."))
         if changed:
-            _say("Fertig! Bunker: Nautilus startet in wenigen Sekunden neu …")
+            _say(_tr("Fertig! Bunker: Nautilus startet in wenigen Sekunden neu …"))
             # systemd startet Bunker Nautilus nach dem Beenden automatisch wieder (Restart=always).
             threading.Timer(2.0, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
         else:
@@ -338,8 +337,8 @@ def _run(latest: Dict[str, Any]) -> None:
         with _lock:
             _job["error"] = str(exc)
             _job["running"] = False
-        _say(f"Update abgebrochen: {exc}")
-        _push_result("⚠️ Nautilus-Update abgebrochen", str(exc))
+        _say(_tr("Update abgebrochen: {exc}", exc=exc))
+        _push_result(_tr("⚠️ Nautilus-Update abgebrochen"), str(exc))
 
 
 def _push_result(title: str, message: str) -> None:
@@ -369,8 +368,8 @@ def announce_done() -> None:
         return                                     # uralt (z. B. Pi war lange aus) – nicht mehr melden
     pause = max(1, round(time.time() - float(info["at"])))
     how = SOURCE_TEXT.get(info.get("source") or "", "")
-    footer = f"\nNautilus läuft wieder – nach {pause} Sek. Neustart" + (f" · {how} gestartet" if how else "") + "."
-    _push_result(f"✅ BunkerOS {info.get('new')} ist fertig installiert", (info.get("text") or "") + footer)
+    footer = _tr("\nNautilus läuft wieder – nach {pause} Sek. Neustart", pause=pause) + (f" · {how} gestartet" if how else "") + "."
+    _push_result(_tr("✅ BunkerOS {v0} ist fertig installiert", v0=info.get('new')), (info.get("text") or "") + footer)
 
 
 # ---------- Automatische Updates ----------
@@ -418,10 +417,10 @@ def auto_tick() -> None:
 def start(push: bool = False, auto: bool = False, source: str = "") -> Dict[str, Any]:
     info = check(force=True)
     if not info["latest"]:
-        raise RuntimeError(info["error"] or "Neueste Version unbekannt.")
+        raise RuntimeError(info["error"] or _tr("Neueste Version unbekannt."))
     with _lock:
         if _job["running"]:
-            raise RuntimeError("Ein Update läuft bereits.")
+            raise RuntimeError(_tr("Ein Update läuft bereits."))
         _job.update(running=True, log=[], error=None, finished=None, push=push, auto=auto, sha=info["latest"]["sha"],
                     source=source or ("big" if push else "dashboard"))
     threading.Thread(target=_run, args=(info["latest"],), name="myweb-update", daemon=True).start()

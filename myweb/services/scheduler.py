@@ -18,6 +18,7 @@ from services.notify import HIGH, LOW, NORMAL, channels, notify
 from services.notify import report as notify_report
 from services.report import morning_report
 from utils import duration, german_date, readable_time
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -45,7 +46,7 @@ def send_report() -> None:
     if not modules.is_on("berichte"):
         return
     notify_report(f"☀️ Morgenbericht – {german_date(datetime.now())}", morning_report(),
-                  "☀️ Guten Morgen – Dein Bericht ist da", ["sunny"], _teaser())
+                  _tr("☀️ Guten Morgen – Dein Bericht ist da"), ["sunny"], _teaser())
 
 
 def _teaser() -> str:
@@ -100,7 +101,7 @@ def _tick() -> None:
     silent_every = SILENT_CHECK_SECONDS * (6 if power.is_resting() else 1)
     if time.monotonic() - _last_silent_check >= silent_every:
         _last_silent_check = time.monotonic()
-        _guard("Stille Geräte", check_silent_devices)
+        _guard(_tr("Stille Geräte"), check_silent_devices)
     # Wetterwarnungen alle 30 Minuten – nicht während Brutalem Kühlen (dann bleibt das Wetter eingefroren)
     if time.monotonic() - _last_weather_check >= weather_alerts.CHECK_SECONDS and not power.emergency_active():
         _last_weather_check = time.monotonic()
@@ -147,7 +148,7 @@ def send_reminders() -> None:
         late = (datetime.now() - moment).total_seconds()
         text = task["text"]
         if late > 15 * 60:   # Pi war aus oder im Notfall → trotzdem nachholen, mit Hinweis
-            text += f"\n(Erinnerung war für {when.describe(moment)} geplant.)"
+            text += _tr("\n(Erinnerung war für {v0} geplant.)", v0=when.describe(moment))
         if notify(f"🔔 {task['text']}", text, priority=HIGH, tags=["alarm_clock"],
                   click=config.DASHBOARD_URL.rstrip("/") + "/#aufgaben") or not channels():
             mark_reminded(task["id"])
@@ -183,10 +184,10 @@ def habit_reminder() -> None:
     if left:
         names = ", ".join(f"{h['emoji']} {h['name']}".strip() for h in left)
         streaks = [h for h in left if h["streak"] >= 2]
-        text = f"Heute noch offen: {names}."
+        text = _tr("Heute noch offen: {names}.", names=names)
         if streaks:
             best = max(streaks, key=lambda h: h["streak"])
-            text += f" Deine Serie bei „{best['name']}“ ({best['streak']} Tage 🔥) wartet!"
+            text += _tr(" Deine Serie bei „{v0}“ ({v1} Tage 🔥) wartet!", v0=best['name'], v1=best['streak'])
         notify("🎯 Gewohnheiten", text, priority=NORMAL, tags=["dart"],
                click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten")
 
@@ -220,19 +221,18 @@ def fun_tick() -> None:
         _last_dive_check = time.monotonic()
         news = dive.award_and_news()
         if any(n.startswith("🤿") for n in news):
-            notify("🤿 Tauchgang geschafft!", " ".join(news), priority=LOW, tags=["diving_mask"], click=url + "/#gewohnheiten")
+            notify(_tr("🤿 Tauchgang geschafft!"), " ".join(news), priority=LOW, tags=["diving_mask"], click=url + "/#gewohnheiten")
     if 7 <= now.hour < 12 and birthday.is_today() and _meta_get("birthday_push") != today:
         _meta_set("birthday_push", today)
-        g = birthday.greeting() or "🎂 Alles Gute zum Geburtstag"
-        notify(config.hello(g) + "!", "Die ganze Mannschaft der Nautilus gratuliert! Im Dashboard warten Geschenke auf Dich: "
-               "eine legendäre Schatzkiste, 500 m Geburtstags-Tiefe und mehr. 🎁", priority=NORMAL, tags=["birthday"], click=url + "/#geburtstag")
+        g = birthday.greeting() or _tr("🎂 Alles Gute zum Geburtstag")
+        notify(config.hello(g) + "!", _tr("Die ganze Mannschaft der Nautilus gratuliert! Im Dashboard warten Geschenke auf Dich: eine legendäre Schatzkiste, 500 m Geburtstags-Tiefe und mehr. 🎁"), priority=NORMAL, tags=["birthday"], click=url + "/#geburtstag")
     if now.month == 12 and now.day <= 24 and 8 <= now.hour < 12 and _meta_get("advent_push") != today:
         _meta_set("advent_push", today)
         if not advent.state().get("today_open"):
             n = now.day
-            notify(f"🎄 Türchen {n} wartet", "Heiligabend! Das letzte Türchen hat ein großes Geschenk." if n == 24 else
-                   f"Die Weihnachtsfahrt der Nautilus geht weiter – Türchen {n} hat eine Tiefsee-Geschichte"
-                   + (" und eine Schatzkiste" if advent.DOORS[n - 1][3] is not None else "") + " für Dich.",
+            notify(_tr("🎄 Türchen {n} wartet", n=n), _tr("Heiligabend! Das letzte Türchen hat ein großes Geschenk.") if n == 24 else
+                   _tr("Die Weihnachtsfahrt der Nautilus geht weiter – Türchen {n} hat eine Tiefsee-Geschichte", n=n)
+                   + (_tr(" und eine Schatzkiste") if advent.DOORS[n - 1][3] is not None else "") + _tr(" für Dich."),
                    priority=LOW, tags=["christmas_tree"], click=url + "/#advent")
 
 
@@ -258,7 +258,7 @@ def habit_reminders() -> None:
         if st["rescues"]:
             _meta_set("habit_rescue_push", today)
             r = max(st["rescues"], key=lambda r: r["streak"])
-            notify("🧊 Serie retten?", f"{r['emoji']} {r['name']}: {r['label']} verpasst – Deine {r['streak']}-Tage-Serie ist "
+            notify(_tr("🧊 Serie retten?"), f"{r['emoji']} {r['name']}: {r['label']} verpasst – Deine {r['streak']}-Tage-Serie ist "
                    f"gerissen. Du hast {st['freezers']} Freezer. Einer rettet sie (Dashboard oder BIG POST → 🧊). "
                    "Geht nur bis übermorgen.".strip(), priority=NORMAL, tags=["ice_cube"],
                    click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten")
@@ -301,15 +301,14 @@ def check_silent_devices() -> None:
             continue
         if age > config.SILENT_HOURS * 3600 and not flagged:
             _meta_set(key, "1")
-            sent = notify(f"📵 {device} meldet sich nicht",
-                          f"Letzte Meldung: {readable_time(entry['timestamp'])} "
-                          f"(vor {duration(age, dative=True)}), Akku damals {entry['battery']}.",
+            sent = notify(_tr("📵 {device} meldet sich nicht", device=device),
+                          _tr("Letzte Meldung: {v0} (vor {v1}), Akku damals {v2}.", v0=readable_time(entry['timestamp']), v1=duration(age, dative=True), v2=entry['battery']),
                           priority=HIGH, tags=["warning"])
             if not sent:
                 _meta_set(key, None)
         elif age <= config.SILENT_HOURS * 3600 and flagged:
             _meta_set(key, None)
-            notify(f"✅ {device} ist wieder da", f"Neue Meldung: Akku {entry['battery']}.",
+            notify(_tr("✅ {device} ist wieder da", device=device), _tr("Neue Meldung: Akku {v0}.", v0=entry['battery']),
                    priority=LOW, tags=["white_check_mark"])
 
 

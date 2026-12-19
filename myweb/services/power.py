@@ -195,13 +195,12 @@ def _set_governor(gov: str) -> bool:
     try:
         result = _helper("governor", gov)
     except Exception as exc:
-        _last_error = f"Umschalten nicht möglich ({type(exc).__name__})"
+        _last_error = _tr("Umschalten nicht möglich ({v0})", v0=type(exc).__name__)
         return False
     if result.returncode != 0:
-        _last_error = ("Hilfsprogramm fehlt – einmalig im Nautilus-Terminal ausführen: "
-                       f"sudo bash {config.BASE_DIR}/power/install.sh"
+        _last_error = (_tr("Hilfsprogramm fehlt – einmalig im Nautilus-Terminal ausführen: sudo bash {v0}/power/install.sh", v0=config.BASE_DIR)
                        if not helper_installed() or "password" in result.stderr.lower()
-                       else (result.stderr.strip() or "Umschalten fehlgeschlagen"))
+                       else (result.stderr.strip() or _tr("Umschalten fehlgeschlagen")))
         log.warning("Taktmodus %s: %s", gov, _last_error)
         return False
     _last_error = None
@@ -234,7 +233,7 @@ def apply(mode: Optional[str] = None) -> bool:
 
 def set_mode(mode: str) -> Dict[str, Any]:
     if mode not in MODES:
-        raise ValueError(f"Unbekannter Modus: {mode}")
+        raise ValueError(_tr("Unbekannter Modus: {mode}", mode=mode))
     _save_mode(mode)
     apply(mode)
     return status()
@@ -315,8 +314,7 @@ def start_emergency(reason: str = "manuell") -> Dict[str, Any]:
         stopped = []
         problems.append("Hilfsprogramm")
     if problems and helper_version() < HELPER_VERSION:
-        _last_error = ("Hilfsprogramm veraltet – bitte einmal im Nautilus-Terminal ausführen: "
-                       f"sudo bash {config.BASE_DIR}/power/install.sh")
+        _last_error = (_tr("Hilfsprogramm veraltet – bitte einmal im Nautilus-Terminal ausführen: sudo bash {v0}/power/install.sh", v0=config.BASE_DIR))
     state = {"active": True, "reason": reason, "since": time.time(), "temp": temp,
              "steps": steps, "stopped": stopped, "problems": problems, "cool_since": None}
     _meta_json_set("power_emergency", state)
@@ -349,7 +347,7 @@ def _watch(temp: Optional[float]) -> None:
     # 60 °C – Warnung (einmal pro Wärmephase)
     if temp >= WARN_AT and not alerts.get("warned"):
         alerts["warned"] = True
-        _push("🌡️ Pi wird warm", f"CPU-Temperatur {_fmt(temp)} – ab {EMERGENCY_AT:.0f} °C startet Brutales Kühlen.",
+        _push(_tr("🌡️ Pi wird warm"), _tr("CPU-Temperatur {v0} – ab {v1} °C startet Brutales Kühlen.", v0=_fmt(temp), v1=format(EMERGENCY_AT, '.0f')),
               priority=4, tags=["warning"])
     elif temp < CLEAR_AT and alerts.get("warned") and not state.get("active"):
         alerts["warned"] = False
@@ -360,14 +358,14 @@ def _watch(temp: Optional[float]) -> None:
         if busy:
             if alerts.get("waiting_for") != busy:
                 alerts["waiting_for"] = busy
-                _push("🔥 Pi bei " + _fmt(temp), f"Brutales Kühlen wartet, bis „{busy}“ fertig ist.",
+                _push(_tr("🔥 Pi bei ") + _fmt(temp), _tr("Brutales Kühlen wartet, bis „{busy}“ fertig ist.", busy=busy),
                       priority=5, tags=["rotating_light"])
         else:
             alerts["waiting_for"] = None
             st = start_emergency("automatisch")
-            _push("🧊 Brutales Kühlen aktiv", f"Der Pi hatte {_fmt(temp)}. Jetzt nur noch das Nötigste: "
+            _push(_tr("🧊 Brutales Kühlen aktiv"), _tr("Der Pi hatte {v0}. Jetzt nur noch das Nötigste: ", v0=_fmt(temp))
                   + ", ".join(st["steps"] + (["Dienste angehalten"] if st["stopped"] else []))
-                  + ". SSH, Tailscale und Bunker: Nautilus bleiben erreichbar.", priority=5, tags=["rotating_light", "ice_cube"])
+                  + _tr(". SSH, Tailscale und Bunker: Nautilus bleiben erreichbar."), priority=5, tags=["rotating_light", "ice_cube"])
     elif temp < EMERGENCY_AT:
         alerts["waiting_for"] = None
 
@@ -381,7 +379,7 @@ def _watch(temp: Optional[float]) -> None:
             elif time.time() - state["cool_since"] >= CLEAR_FOR:
                 end_emergency("Entwarnung")
                 alerts["warned"] = False
-                _push("✅ Entwarnung", f"Der Pi ist wieder bei {_fmt(temp)}. Normaler Betrieb läuft wieder.",
+                _push("✅ Entwarnung", _tr("Der Pi ist wieder bei {v0}. Normaler Betrieb läuft wieder.", v0=_fmt(temp)),
                       priority=3, tags=["white_check_mark"])
         elif state.get("cool_since"):
             state["cool_since"] = None
@@ -428,7 +426,7 @@ def startup() -> None:
     if emergency_active():
         temp = cpu_temp()
         if temp is not None and temp < CLEAR_AT:
-            end_emergency("nach Neustart kühl genug")
+            end_emergency(_tr("nach Neustart kühl genug"))
         else:
             start_emergency(emergency().get("reason", "automatisch"))
         return
@@ -473,9 +471,9 @@ def status_text() -> str:
         mode += f" (gerade {s['active_label']})"
     lines = [f"Temperatur: {temp} (Ziel {s['target']:.0f} °C{', Heizsaison' if s['target_note'] else ''})", f"Modus: {mode}"]
     if s["clock_mhz"]:
-        lines.append(f"Takt: {s['clock_mhz']} MHz")
+        lines.append(_tr("Takt: {v0} MHz", v0=s['clock_mhz']))
     if s["emergency"]:
-        lines.insert(0, "🧊 BRUTALES KÜHLEN AKTIV")
+        lines.insert(0, _tr("🧊 BRUTALES KÜHLEN AKTIV"))
     lines.append("Nautilus: " + ("Ruhemodus" if s["resting"] else "aktiv"))
     if s["error"]:
         lines.append("⚠️ " + s["error"])
@@ -484,4 +482,5 @@ def status_text() -> str:
 
 # Im Notfall laden Wetter & Mail nichts Neues (siehe services/cache.py)
 from services import cache as _cache  # noqa: E402
+from services.i18n import t as _tr
 _cache.FREEZE_CHECK = emergency_active

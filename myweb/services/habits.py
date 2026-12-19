@@ -26,6 +26,7 @@ from datetime import date, datetime, time as dtime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from database import get_db, meta_get, meta_set
+from services.i18n import t as _tr
 
 HISTORY_DAYS = 7
 KEEP_DAYS = 3650                  # Verlauf bleibt (Tiefe wird daraus berechnet)
@@ -174,7 +175,7 @@ def parse_days(text: str) -> str:
         elif part[:2] in _DAY_WORDS:
             out.add(_DAY_WORDS[part[:2]])
         else:
-            raise HabitError(f"Tag „{part}“ verstehe ich nicht – z. B. „Mo-Fr“, „Mo,Mi,Fr“ oder „täglich“.")
+            raise HabitError(_tr("Tag „{part}“ verstehe ich nicht – z. B. „Mo-Fr“, „Mo,Mi,Fr“ oder „täglich“.", part=part))
     if not out:
         return ALL_DAYS
     return "".join(str(d) for d in sorted(out))
@@ -203,10 +204,10 @@ def parse_reminders(text: str) -> str:
             continue
         m = re.fullmatch(r"(\d{1,2})(?:[:.](\d{2}))?", part)
         if not m or int(m.group(1)) > 23 or int(m.group(2) or 0) > 59:
-            raise HabitError(f"Uhrzeit „{part}“ verstehe ich nicht – z. B. „07:30, 20:00“.")
+            raise HabitError(_tr("Uhrzeit „{part}“ verstehe ich nicht – z. B. „07:30, 20:00“.", part=part))
         times.add(f"{int(m.group(1)):02d}:{int(m.group(2) or 0):02d}")
     if len(times) > 6:
-        raise HabitError("Höchstens 6 Erinnerungen pro Gewohnheit.")
+        raise HabitError(_tr("Höchstens 6 Erinnerungen pro Gewohnheit."))
     return ",".join(sorted(times))
 
 
@@ -226,20 +227,20 @@ def _created(h: Dict[str, Any]) -> date:
 def create(text: str, days: str = "", reminders: str = "", why: str = "") -> Dict[str, Any]:
     emoji, name = _split_emoji(text)
     if not name:
-        raise HabitError("Bitte einen Namen angeben – z. B. „💧 Wasser trinken“")
+        raise HabitError(_tr("Bitte einen Namen angeben – z. B. „💧 Wasser trinken“"))
     if len(name) > 60:
-        raise HabitError("Name zu lang (höchstens 60 Zeichen)")
+        raise HabitError(_tr("Name zu lang (höchstens 60 Zeichen)"))
     existing = find(name)
     if existing and _norm(existing["name"]) == _norm(name):
-        raise HabitError(f"„{name}“ gibt es schon.")
+        raise HabitError(_tr("„{name}“ gibt es schon.", name=name))
     d, r = parse_days(days), parse_reminders(reminders)
     with get_db() as conn:
         cur = conn.execute("INSERT INTO habits (name, emoji, created_at, days, reminders, why) VALUES (?, ?, ?, ?, ?, ?)",
                            (name, emoji[:8], _now().astimezone().isoformat(timespec="seconds"), d, r, (why or "").strip()[:140]))
-    msg = f"Neue Gewohnheit: {emoji + ' ' if emoji else ''}{name} – {days_label(d)}"
+    msg = _tr("Neue Gewohnheit: {v0}{name} – {v2}", v0=emoji + ' ' if emoji else '', name=name, v2=days_label(d))
     if r:
         msg += f", Erinnerung {r.replace(',', ', ')}"
-    return {"status": "ok", "id": cur.lastrowid, "message": msg + ". Auf geht's – der erste Meilenstein (🧊) wartet bei 7 Tagen!"}
+    return {"status": "ok", "id": cur.lastrowid, "message": msg + _tr(". Auf geht's – der erste Meilenstein (🧊) wartet bei 7 Tagen!")}
 
 
 def update(habit_id: int, days: Optional[str] = None, reminders: Optional[str] = None, why: Optional[str] = None,
@@ -254,13 +255,13 @@ def update(habit_id: int, days: Optional[str] = None, reminders: Optional[str] =
     if name is not None:
         emoji, nm = _split_emoji(name)
         if not nm:
-            raise HabitError("Name darf nicht leer sein")
+            raise HabitError(_tr("Name darf nicht leer sein"))
         fields += ["name = ?", "emoji = ?"]; values += [nm[:60], emoji[:8]]
     if not fields:
         return {"status": "ok"}
     with get_db() as conn:
         if conn.execute(f"UPDATE habits SET {', '.join(fields)} WHERE id = ?", (*values, habit_id)).rowcount == 0:
-            raise HabitError("Gewohnheit nicht gefunden")
+            raise HabitError(_tr("Gewohnheit nicht gefunden"))
     return {"status": "ok", "message": "Gespeichert ✓"}
 
 
@@ -528,8 +529,8 @@ def _calendar(h: Dict[str, Any], days: Dict[date, Tuple[str, str]], today: date)
                 st = "miss"
             hit += st in ("done", "freeze")
             miss += st == "miss"
-            label = {"done": "erledigt", "freeze": "mit Freezer gerettet", "miss": "verpasst", "free": "frei",
-                     "open": "heute offen", "future": "", "none": "noch nicht angelegt"}[st]
+            label = {"done": "erledigt", "freeze": _tr("mit Freezer gerettet"), "miss": "verpasst", "free": "frei",
+                     "open": _tr("heute offen"), "future": "", "none": _tr("noch nicht angelegt")}[st]
             cells.append({"s": st, "t": f"{WEEKDAY_SHORT[i]} {d:%d.%m.}" + (f" – {label}" if label else "")})
         month = ""
         for i in range(7):
@@ -589,7 +590,7 @@ def maybe_chest(source: str, key: str) -> Optional[str]:
                 return None
     except Exception:
         return None
-    return f"🎁 Glück gehabt – eine Schatzkiste ({TIERS[tier][0]})! Sie wartet bei den Gewohnheiten."
+    return _tr("🎁 Glück gehabt – eine Schatzkiste ({v0})! Sie wartet bei den Gewohnheiten.", v0=TIERS[tier][0])
 
 
 def _item(code: str) -> Optional[Dict[str, Any]]:
@@ -630,7 +631,7 @@ def open_chest(chest_id: int) -> Dict[str, Any]:
     with get_db() as conn:
         row = conn.execute("SELECT * FROM habit_chests WHERE id = ?", (chest_id,)).fetchone()
         if not row:
-            raise HabitError("Kiste nicht gefunden")
+            raise HabitError(_tr("Kiste nicht gefunden"))
         row = dict(row)
         if not row["opened_at"]:
             tier = row["tier_start"]
@@ -665,9 +666,9 @@ def open_chest(chest_id: int) -> Dict[str, Any]:
     t = row["tier"]
     msg = f"{CHEST_NAMES[t]}! +{_fmt_m(row['reward_m'])} Tiefe"
     if row["freezer"]:
-        msg += " · 🧊 ein Streak-Freezer"
+        msg += _tr(" · 🧊 ein Streak-Freezer")
     if it:
-        msg += f" · Fundstück: {it['icon']} {it['name']}" + (" (neu!)" if new_item else "")
+        msg += _tr(" · Fundstück: {v0} {v1}", v0=it['icon'], v1=it['name']) + (" (neu!)" if new_item else "")
     return {"status": "ok", "id": chest_id, "steps": [int(x) for x in row["steps"].split(",") if x != ""],
             "tier": t, "tier_name": TIERS[t][0], "color": TIERS[t][1], "tiers": [{"name": n, "color": c} for n, c in TIERS],
             "meters": row["reward_m"], "freezer": bool(row["freezer"]), "item": it, "new_item": new_item, "message": msg}
@@ -679,10 +680,10 @@ def _roll_chests(habit_id: int, day: date) -> List[str]:
     st = state(award=False)
     with get_db() as conn:
         if _roll(f"zufall:{habit_id}:{day}") < CHEST_CHANCE and _add_chest(conn, f"zufall:{habit_id}:{day}", "zufall", 0, day):
-            news.append("🎁 Du hast eine Schatzkiste gefunden! Öffne sie im Dashboard.")
+            news.append(_tr("🎁 Du hast eine Schatzkiste gefunden! Öffne sie im Dashboard."))
         if (st["planned"] >= 2 and st["done"] == st["planned"] and _roll(f"perfekt:{day}") < PERFECT_CHEST_CHANCE
                 and _add_chest(conn, f"perfekt:{day}", "perfekt", 1, day)):
-            news.append("🎁 Perfekter Tag – dafür gibt's eine seltene Schatzkiste!")
+            news.append(_tr("🎁 Perfekter Tag – dafür gibt's eine seltene Schatzkiste!"))
     return news
 
 
@@ -725,29 +726,29 @@ def _award(conn, habits: List[Dict[str, Any]], lines: Dict[int, Dict[str, Any]],
             conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'milestone', ?, ?, ?, ?)",
                          (ts, h["id"], date.today().isoformat(), bonus, str(m)))
             events.append({"kind": "milestone", "habit_id": h["id"], "detail": str(m), "amount": bonus})
-            news.append(f"🏅 Meilenstein {m} Tage bei „{h['name']}“! +{_fmt_m(bonus)}")
+            news.append(_tr("🏅 Meilenstein {m} Tage bei „{v1}“! +{v2}", m=m, v1=h['name'], v2=_fmt_m(bonus)))
             tier = MILESTONE_TIER.get(m, 0)
             if _add_chest(conn, f"meilenstein:{h['id']}:{m}", "meilenstein", tier, date.today()):
-                news.append(f"🎁 Dazu gibt's eine Schatzkiste ({TIERS[tier][0]}) – öffne sie im Dashboard!")
+                news.append(_tr("🎁 Dazu gibt's eine Schatzkiste ({v0}) – öffne sie im Dashboard!", v0=TIERS[tier][0]))
             if m in FREEZE_AT:
                 if stock < FREEZER_MAX:
                     conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'freezer_earned', ?, ?, 0, ?)",
                                  (ts, h["id"], date.today().isoformat(), str(m)))
                     events.append({"kind": "freezer_earned", "habit_id": h["id"], "detail": str(m), "amount": 0})
                     stock += 1
-                    news.append(f"🧊 Du hast einen Streak-Freezer verdient! Vorrat: {stock}/{FREEZER_MAX}")
+                    news.append(_tr("🧊 Du hast einen Streak-Freezer verdient! Vorrat: {stock}/{v1}", stock=stock, v1=FREEZER_MAX))
                 else:
                     conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'milestone', ?, ?, ?, ?)",
                                  (ts, h["id"], date.today().isoformat(), 75, f"{m}-voll"))
                     events.append({"kind": "milestone", "habit_id": h["id"], "detail": f"{m}-voll", "amount": 75})
-                    news.append("🧰 Kühlbox voll (3/3) – statt Freezer gibt's +75 m")
+                    news.append(_tr("🧰 Kühlbox voll (3/3) – statt Freezer gibt's +75 m"))
     if challenge and challenge["done"] and not any(e["kind"] == "challenge" and e["detail"] == challenge["week"] for e in events):
         conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'challenge', NULL, ?, ?, ?)",
                      (ts, date.today().isoformat(), CHALLENGE_BONUS, challenge["week"]))
         events.append({"kind": "challenge", "habit_id": None, "detail": challenge["week"], "amount": CHALLENGE_BONUS,
                        "day": date.today().isoformat()})
         _add_chest(conn, f"woche:{challenge['week']}", "woche", CHALLENGE_TIER, date.today())
-        news.append(f"🧭 Expedition der Woche „{challenge['title']}“ geschafft! +{_fmt_m(CHALLENGE_BONUS)} und eine 🎁 epische Schatzkiste!")
+        news.append(_tr("🧭 Expedition der Woche „{v0}“ geschafft! +{v1} und eine 🎁 epische Schatzkiste!", v0=challenge['title'], v1=_fmt_m(CHALLENGE_BONUS)))
     return news
 
 
@@ -796,10 +797,10 @@ def state(award: bool = True) -> Dict[str, Any]:
     now = _now()
     missions = []
     if len(planned) >= 2:
-        missions.append({"icon": "🌟", "label": "Perfekter Tag – alles Geplante erledigt", "bonus": PERFECT_DAY_BONUS,
+        missions.append({"icon": "🌟", "label": _tr("Perfekter Tag – alles Geplante erledigt"), "bonus": PERFECT_DAY_BONUS,
                          "done": len(done_today) == len(planned)})
         early_ok = len(done_today) == len(planned) and all(log.get(h["id"], {}).get(today, ("", ""))[1][:5] < "12:00" for h in planned)
-        missions.append({"icon": "⏰", "label": "Alles vor 12 Uhr", "bonus": EARLY_BONUS, "done": early_ok,
+        missions.append({"icon": "⏰", "label": _tr("Alles vor 12 Uhr"), "bonus": EARLY_BONUS, "done": early_ok,
                          "lost": not early_ok and now.time() >= dtime(12, 0)})
     rescues = [{"habit_id": h["id"], "name": h["name"], "emoji": h["emoji"], **h["rescue"]} for h in rows if h["rescue"]]
     return {
@@ -880,12 +881,12 @@ def set_done(habit_id: int, day: Optional[date] = None, done: bool = True) -> Li
     today = date.today()
     day = day or today
     if day > today:
-        raise HabitError("Die Zukunft kann man noch nicht abhaken. 😉")
+        raise HabitError(_tr("Die Zukunft kann man noch nicht abhaken. 😉"))
     if (today - day).days > 1:
-        raise HabitError("Nachtragen geht nur für gestern – ehrlich bleiben. 😉 Für verpasste Tage gibt es Streak-Freezer.")
+        raise HabitError(_tr("Nachtragen geht nur für gestern – ehrlich bleiben. 😉 Für verpasste Tage gibt es Streak-Freezer."))
     with get_db() as conn:
         if not conn.execute("SELECT 1 FROM habits WHERE id = ?", (habit_id,)).fetchone():
-            raise HabitError("Gewohnheit nicht gefunden")
+            raise HabitError(_tr("Gewohnheit nicht gefunden"))
         if done:
             at = _now().strftime("%H:%M") if day == today else ""      # nachgetragen: Uhrzeit unbekannt
             conn.execute("INSERT INTO habit_log (habit_id, day, kind, at) VALUES (?, ?, 'done', ?) "
@@ -904,14 +905,14 @@ def use_freezer(habit_id: Optional[int] = None, day: Optional[date] = None) -> D
     """Einen verpassten Tag (gestern/vorgestern) mit einem Freezer überbrücken – rettet die Serie."""
     st = state(award=False)
     if st["freezers"] <= 0:
-        raise HabitError("Keine Streak-Freezer auf Vorrat. Die gibt es bei den Meilensteinen 7, 30, 75, 150 und 365 Tage.")
+        raise HabitError(_tr("Keine Streak-Freezer auf Vorrat. Die gibt es bei den Meilensteinen 7, 30, 75, 150 und 365 Tage."))
     cands = st["rescues_any"]
     if habit_id is not None:
         cands = [c for c in cands if c["habit_id"] == habit_id]
     if day is not None:
         cands = [c for c in cands if c["day"] == day.isoformat()]
     if not cands:
-        raise HabitError("Da gibt es nichts zu retten – keine Serie ist in den letzten zwei Tagen gerissen. 💪")
+        raise HabitError(_tr("Da gibt es nichts zu retten – keine Serie ist in den letzten zwei Tagen gerissen. 💪"))
     c = max(cands, key=lambda c: c["streak"])
     ts = _now().astimezone().isoformat(timespec="seconds")
     with get_db() as conn:
@@ -921,10 +922,9 @@ def use_freezer(habit_id: Optional[int] = None, day: Optional[date] = None) -> D
                      (ts, c["habit_id"], c["day"]))
     after = state(award=True)
     h = next(x for x in after["habits"] if x["id"] == c["habit_id"])
-    msg = (f"🧊 Serie gerettet! {c['emoji'] + ' ' if c['emoji'] else ''}{c['name']}: {c['label']} ist überbrückt – "
-           f"🔥 {h['streak']} {'Tag' if h['streak'] == 1 else 'Tage'}. Freezer übrig: {after['freezers']}/{FREEZER_MAX}.")
+    msg = (_tr("🧊 Serie gerettet! {v0}{v1}: {v2} ist überbrückt – 🔥 {v3} {v4}. Freezer übrig: {v5}/{v6}.", v0=c['emoji'] + ' ' if c['emoji'] else '', v1=c['name'], v2=c['label'], v3=h['streak'], v4=_tr('Tag') if h['streak'] == 1 else _tr('Tage'), v5=after['freezers'], v6=FREEZER_MAX))
     if h["planned"] and not h["today"]:
-        msg += " Jetzt heute abhaken, damit sie weiterläuft!"
+        msg += _tr(" Jetzt heute abhaken, damit sie weiterläuft!")
     return {"status": "ok", "message": msg, "news": after["news"]}
 
 
@@ -936,26 +936,25 @@ def check(habit_id: int) -> Dict[str, Any]:
     h = next(x for x in after["habits"] if x["id"] == habit_id)
     gained = after["depth"] - before["depth"]
     cheer = CHEERS[(date.today().toordinal() + habit_id + h["streak"]) % len(CHEERS)]
-    msg = (f"{h['emoji'] + ' ' if h['emoji'] else ''}{h['name']} erledigt! {cheer} 🔥 {h['streak']} "
-           f"{'Tag' if h['streak'] == 1 else 'Tage'} in Folge" + (f" · +{_fmt_m(gained)} Tiefe" if gained > 0 else "") + ".")
+    msg = (_tr("{v0}{v1} erledigt! {cheer} 🔥 {v3} {v4} in Folge", v0=h['emoji'] + ' ' if h['emoji'] else '', v1=h['name'], cheer=cheer, v3=h['streak'], v4=_tr('Tag') if h['streak'] == 1 else _tr('Tage')) + (f" · +{_fmt_m(gained)} Tiefe" if gained > 0 else "") + ".")
     extras = list(news)
     hb = next((x for x in before["habits"] if x["id"] == habit_id), h)
     if h["streak"] > hb["best"] and hb["best"] >= 3:
-        extras.append(f"🏆 Neuer Rekord! Vorher {hb['best']} Tage.")
+        extras.append(_tr("🏆 Neuer Rekord! Vorher {v0} Tage.", v0=hb['best']))
     elif h["best"] > h["streak"] and h["best"] - h["streak"] <= 3:
-        extras.append(f"🏆 Noch {h['best'] - h['streak']} bis zu Deinem Rekord ({h['best']})!")
+        extras.append(_tr("🏆 Noch {v0} bis zu Deinem Rekord ({v1})!", v0=h['best'] - h['streak'], v1=h['best']))
     if h["to_next"] and h["to_next"] <= 3 and h["next_milestone"]:
-        extras.append(f"🎯 Noch {h['to_next']} bis zum Meilenstein {h['next_milestone']}"
+        extras.append(_tr("🎯 Noch {v0} bis zum Meilenstein {v1}", v0=h['to_next'], v1=h['next_milestone'])
                       + (" (🧊 Freezer!)" if h["next_milestone"] in FREEZE_AT else "") + ".")
     if after["rank"] != before["rank"]:
-        extras.append(f"⚓ Beförderung! Neuer Rang: {after['rank']} ({after['zone_icon']} {after['zone']}).")
+        extras.append(_tr("⚓ Beförderung! Neuer Rang: {v0} ({v1} {v2}).", v0=after['rank'], v1=after['zone_icon'], v2=after['zone']))
     if after["planned"] >= 2 and after["done"] == after["planned"] and before["done"] < before["planned"]:
-        extras.append(f"🌟 Perfekter Tag – alles erledigt! +{PERFECT_DAY_BONUS} m")
+        extras.append(_tr("🌟 Perfekter Tag – alles erledigt! +{v0} m", v0=PERFECT_DAY_BONUS))
     left = [x for x in after["habits"] if x["planned"] and not x["today"]]
     if left:
-        extras.append("Noch offen: " + ", ".join(x["name"] for x in left) + ".")
+        extras.append(_tr("Noch offen: ") + ", ".join(x["name"] for x in left) + ".")
     elif after["planned"] < 2:
-        extras.append("Alles für heute geschafft! 🎉")
+        extras.append(_tr("Alles für heute geschafft! 🎉"))
     try:                                             # Tagesaufgaben des Tauchgangs gleich mitprüfen
         from services import dive
         extras += dive.award_and_news()
@@ -968,8 +967,8 @@ def check(habit_id: int) -> Dict[str, Any]:
 def check_by_name(text: str) -> Dict[str, Any]:
     habit = find(text)
     if habit is None:
-        names = ", ".join(h["name"] for h in list_habits()) or "noch keine angelegt"
-        raise HabitError(f"Keine Gewohnheit „{text.strip()}“ gefunden. Vorhanden: {names}")
+        names = ", ".join(h["name"] for h in list_habits()) or _tr("noch keine angelegt")
+        raise HabitError(_tr("Keine Gewohnheit „{v0}“ gefunden. Vorhanden: {names}", v0=text.strip(), names=names))
     return check(habit["id"])
 
 
@@ -979,12 +978,12 @@ def habits_text() -> str:
     """BIG GET „🎯 Gewohnheiten“: Tiefe, Rang, Freezer, Missionen, jede Gewohnheit mit Serie und Ziel."""
     st = state(award=False)
     if not st["habits"]:
-        return "Noch keine Gewohnheiten angelegt. In BIG POST → „➕ Neue Gewohnheit“ oder im Dashboard."
-    out = [f"🌊 {st['depth_label']} Tiefe · ⚓ {st['rank']} (Tauchgang, Expedition & Ausrüstung: BIG GET „⚓ An Bord“)",
-           f"🧊 Freezer: {st['freezers']}/{st['freezer_max']}" + (f" · 🌟 {st['perfect_days']} perfekte Tage" if st["perfect_days"] else "")]
+        return _tr("Noch keine Gewohnheiten angelegt. In BIG POST → „➕ Neue Gewohnheit“ oder im Dashboard.")
+    out = [_tr("🌊 {v0} Tiefe · ⚓ {v1} (Tauchgang, Expedition & Ausrüstung: BIG GET „⚓ An Bord“)", v0=st['depth_label'], v1=st['rank']),
+           f"🧊 Freezer: {st['freezers']}/{st['freezer_max']}" + (_tr(" · 🌟 {v0} perfekte Tage", v0=st['perfect_days']) if st["perfect_days"] else "")]
     if st["rescues"]:
         for r in st["rescues"]:
-            out.append(f"⚠️ {r['name']}: {r['label']} verpasst – {r['streak']}-Tage-Serie mit einem Freezer rettbar (BIG POST → 🧊)")
+            out.append(_tr("⚠️ {v0}: {v1} verpasst – {v2}-Tage-Serie mit einem Freezer rettbar (BIG POST → 🧊)", v0=r['name'], v1=r['label'], v2=r['streak']))
     lines = []
     for h in st["habits"]:
         if not h["planned"]:
@@ -992,38 +991,38 @@ def habits_text() -> str:
         else:
             mark = "✅" if h["today"] else ("⚠️" if h["at_risk"] else "⬜")
         txt = f"{mark} {h['emoji'] + ' ' if h['emoji'] else ''}{h['name']}"
-        txt += f" – 🔥 {h['streak']}" if h["streak"] else " – noch keine Serie"
+        txt += f" – 🔥 {h['streak']}" if h["streak"] else _tr(" – noch keine Serie")
         if h["next_milestone"]:
-            txt += (f" · noch {h['to_next']} {'Tag' if h['to_next'] == 1 else 'Tage'} bis Meilenstein {h['next_milestone']}"
+            txt += (_tr(" · noch {v0} {v1} bis Meilenstein {v2}", v0=h['to_next'], v1=_tr('Tag') if h['to_next'] == 1 else _tr('Tage'), v2=h['next_milestone'])
                     + (" 🧊" if h["next_milestone"] in FREEZE_AT else ""))
         if not h["planned"]:
-            txt += " · heute frei"
+            txt += _tr(" · heute frei")
         lines.append(txt)
     out.append("\n".join(lines))
     left = [h for h in st["habits"] if h["planned"] and not h["today"]]
     if st["missions"]:
-        out.append("Missionen heute: " + " · ".join(f"{'✅' if m['done'] else ('✖️' if m.get('lost') else '⬜')} {m['icon']} {m['label']} (+{m['bonus']} m)"
+        out.append(_tr("Missionen heute: ") + " · ".join(f"{'✅' if m['done'] else ('✖️' if m.get('lost') else '⬜')} {m['icon']} {m['label']} (+{m['bonus']} m)"
                                                     for m in st["missions"]))
-    out.append("Alles für heute geschafft! 🎉" if not left else f"Heute noch offen: {len(left)} – "
+    out.append(_tr("Alles für heute geschafft! 🎉") if not left else _tr("Heute noch offen: {v0} – ", v0=len(left))
                + ", ".join(h["name"] for h in left) + ".")
     wk = week_review()
     if wk and wk["quote"] is not None:
-        out.append(f"📊 Diese Woche: {wk['quote']} % erledigt ({wk['hit']}/{wk['planned']}) · +{_fmt_m(wk['gained'])} Tiefe")
+        out.append(_tr("📊 Diese Woche: {v0} % erledigt ({v1}/{v2}) · +{v3} Tiefe", v0=wk['quote'], v1=wk['hit'], v2=wk['planned'], v3=_fmt_m(wk['gained'])))
     quotes = [f"{h['emoji'] + ' ' if h['emoji'] else ''}{h['name']} {h['quote']} %" for h in st["habits"] if h["quote"] is not None]
     if quotes:
-        out.append("📅 Quote der letzten 12 Wochen: " + " · ".join(quotes))
+        out.append(_tr("📅 Quote der letzten 12 Wochen: ") + " · ".join(quotes))
     if st["chests"]:
         n = len(st["chests"])
-        out.append(f"🎁 {n} ungeöffnete {'Schatzkiste' if n == 1 else 'Schatzkisten'} – im Dashboard öffnen!")
+        out.append(_tr("🎁 {n} ungeöffnete {v1} – im Dashboard öffnen!", n=n, v1=_tr('Schatzkiste') if n == 1 else _tr('Schatzkisten')))
     tr = st["treasury"]
     if tr["opened"]:
-        out.append(f"🏛️ Schatzkammer: {tr['found']}/{tr['total']} Fundstücke")
+        out.append(_tr("🏛️ Schatzkammer: {v0}/{v1} Fundstücke", v0=tr['found'], v1=tr['total']))
     badges = [b for b in st["badges"] if b["have"]]
     if badges:
         out.append(f"Abzeichen ({len(badges)}/{len(st['badges'])}): " + " · ".join(f"{b['icon']} {b['name']}" for b in badges))
     todo = [b for b in st["badges"] if not b["have"]]
     if todo:
-        out.append("Noch zu holen:\n" + "\n".join(f"{b['icon']} {b['name']} – {b['text']}" for b in todo))
+        out.append(_tr("Noch zu holen:\n") + "\n".join(f"{b['icon']} {b['name']} – {b['text']}" for b in todo))
     return "\n\n".join(out)
 
 
@@ -1034,22 +1033,22 @@ def week_review_text(today: Optional[date] = None) -> Optional[Tuple[str, str]]:
         return None
     st = state(award=False)
     q = wk["quote"]
-    mood = ("Überragend! 🏆" if q >= 95 else "Starke Woche! 💪" if q >= 80 else "Solide – da geht noch was." if q >= 60
-            else "Neue Woche, neue Chance. 🌱")
+    mood = (_tr("Überragend! 🏆") if q >= 95 else _tr("Starke Woche! 💪") if q >= 80 else _tr("Solide – da geht noch was.") if q >= 60
+            else _tr("Neue Woche, neue Chance. 🌱"))
     parts = [f"{q} % erledigt ({wk['hit']}/{wk['planned']}) – {mood}",
-             f"🌊 +{_fmt_m(wk['gained'])} Tiefe, jetzt {st['depth_label']} · ⚓ {st['rank']}"]
+             _tr("🌊 +{v0} Tiefe, jetzt {v1} · ⚓ {v2}", v0=_fmt_m(wk['gained']), v1=st['depth_label'], v2=st['rank'])]
     best = max(st["habits"], key=lambda h: h["streak"], default=None)
     if best and best["streak"]:
-        parts.append(f"🔥 Längste Serie: {best['emoji'] + ' ' if best['emoji'] else ''}{best['name']} – {best['streak']} Tage")
+        parts.append(_tr("🔥 Längste Serie: {v0}{v1} – {v2} Tage", v0=best['emoji'] + ' ' if best['emoji'] else '', v1=best['name'], v2=best['streak']))
     c = wk["challenge"]
     if c:
         parts.append(f"🧭 Expedition {c['title']}: " + ("geschafft ✅" if c["done"] else f"{c['cur']}/{c['target']} – knapp vorbei"))
     if wk["chests"]:
         parts.append(f"🎁 {wk['chests']} {'Schatzkiste' if wk['chests'] == 1 else 'Schatzkisten'} gefunden"
-                     + (f", {len(st['chests'])} noch zu öffnen" if st["chests"] else ""))
+                     + (_tr(", {v0} noch zu öffnen", v0=len(st['chests'])) if st["chests"] else ""))
     n = wk["next"]
-    parts.append(f"Nächste Woche: {n['icon']} {n['title']} – {n['text']}")
-    return "📊 Deine Gewohnheiten-Woche", "\n".join(parts)
+    parts.append(_tr("Nächste Woche: {v0} {v1} – {v2}", v0=n['icon'], v1=n['title'], v2=n['text']))
+    return _tr("📊 Deine Gewohnheiten-Woche"), "\n".join(parts)
 
 
 # ---------- Erinnerungen (vom Zeitplan jede Minute aufgerufen) ----------
@@ -1072,16 +1071,16 @@ def reminders_due(now: Optional[datetime] = None) -> List[Dict[str, Any]]:
 
 def reminder_text(h: Dict[str, Any], last: bool, freezers: int) -> Tuple[str, str]:
     name = f"{h['emoji'] + ' ' if h['emoji'] else ''}{h['name']}"
-    why = f" Dein Warum: „{h['why']}“" if h.get("why") else ""
+    why = _tr(" Dein Warum: „{v0}“", v0=h['why']) if h.get("why") else ""
     if last and h["streak"] >= 3:
-        title = f"🔥 {name}: Serie in Gefahr!"
-        text = (f"Letzte Erinnerung für heute – Deine {h['streak']}-Tage-Serie endet um Mitternacht."
-                + (" Du hast keinen Freezer mehr – heute zählt!" if not freezers else f" ({freezers} Freezer auf Vorrat)") + why)
+        title = _tr("🔥 {name}: Serie in Gefahr!", name=name)
+        text = (_tr("Letzte Erinnerung für heute – Deine {v0}-Tage-Serie endet um Mitternacht.", v0=h['streak'])
+                + (_tr(" Du hast keinen Freezer mehr – heute zählt!") if not freezers else _tr(" ({freezers} Freezer auf Vorrat)", freezers=freezers)) + why)
     elif h["streak"] >= 1:
         title = f"🎯 {name}"
-        text = f"Zeit dafür! Halte Deine {h['streak']}-Tage-Serie am Leben." + (
-            f" Noch {h['to_next']} bis zum Meilenstein {h['next_milestone']}." if h.get("to_next") and h["to_next"] <= 5 else "") + why
+        text = _tr("Zeit dafür! Halte Deine {v0}-Tage-Serie am Leben.", v0=h['streak']) + (
+            _tr(" Noch {v0} bis zum Meilenstein {v1}.", v0=h['to_next'], v1=h['next_milestone']) if h.get("to_next") and h["to_next"] <= 5 else "") + why
     else:
         title = f"🎯 {name}"
-        text = "Zeit dafür! Heute startet eine neue Serie – der erste Freezer wartet bei 7 Tagen." + why
+        text = _tr("Zeit dafür! Heute startet eine neue Serie – der erste Freezer wartet bei 7 Tagen.") + why
     return title, text

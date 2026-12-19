@@ -14,6 +14,7 @@ import config
 from database import meta_get, meta_set
 from services import email_inbox
 from services.notify import NORMAL, channels, link, notify
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -73,7 +74,7 @@ def tick() -> None:
         return
     _state["last"] = time.monotonic()
     if not channels():
-        _note(checked=datetime.now().strftime("%H:%M"), error="Keine Mitteilungen eingerichtet (ntfy fehlt).")
+        _note(checked=datetime.now().strftime("%H:%M"), error=_tr("Keine Mitteilungen eingerichtet (ntfy fehlt)."))
         return
     errors = []
     for index, account in enumerate(config.MAIL_ACCOUNTS):
@@ -89,12 +90,12 @@ def tick() -> None:
             errors.append(f"{account.get('name')}: {exc}"[:160])
             continue
         if not mails:                                                # Kopfzeilen kamen nicht an → zumindest melden
-            mails = [{"from": "Neue Mail", "subject": f"{len(uids)} neue Nachricht(en)", "uid": uids[-1].decode()}]
+            mails = [{"from": _tr("Neue Mail"), "subject": _tr("{v0} neue Nachricht(en)", v0=len(uids)), "uid": uids[-1].decode()}]
         _note(sent=datetime.now().strftime("%d.%m. %H:%M"))
         box = f" · {account['name']}" if len(config.MAIL_ACCOUNTS) > 1 else ""
         if len(uids) > MAX_SINGLE:
             lines = [f"• {m['from']}: {m['subject']}" for m in mails]
-            notify(f"📬 {len(uids)} neue Mails{box}", "\n".join(lines) + f"\n… und {len(uids) - len(mails)} weitere.",
+            notify(_tr("📬 {v0} neue Mails{box}", v0=len(uids), box=box), "\n".join(lines) + _tr("\n… und {v0} weitere.", v0=len(uids) - len(mails)),
                    priority=NORMAL, tags=["envelope"], click=link().rstrip("/") + f"/mail?account={index}")
             continue
         for m in reversed(mails):                                    # älteste zuerst

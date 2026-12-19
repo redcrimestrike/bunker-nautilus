@@ -9,6 +9,7 @@ import config
 from database import get_db
 from services.notify import HIGH, LOW, channels, notify
 from utils import readable_time
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -50,7 +51,7 @@ def check_full(device: str, percent: int, charging: Optional[bool], previous: Op
             return
         conn.execute("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                      (key, str(time.time())))
-    notify(f"🔋 {device} ist voll geladen", "100 % erreicht – das Ladekabel kann ab.", priority=LOW, tags=["battery"])
+    notify(_tr("🔋 {device} ist voll geladen", device=device), _tr("100 % erreicht – das Ladekabel kann ab."), priority=LOW, tags=["battery"])
 
 
 def check_battery(device: str, battery: str, timestamp: str,
@@ -79,11 +80,8 @@ def check_battery(device: str, battery: str, timestamp: str,
         )
 
     sent = notify(
-        f"🪫 {device}: Akku bei {percent} %",
-        f"Der Akku von „{device}“ ist auf {percent} % gefallen.\n"
-        f"Gemeldet: {readable_time(timestamp)}\n\n"
-        f"Die nächste Warnung kommt erst, wenn das Gerät zwischendurch "
-        f"auf mindestens {threshold + RESET_MARGIN} % geladen war.",
+        _tr("🪫 {device}: Akku bei {percent} %", device=device, percent=percent),
+        _tr("Der Akku von „{device}“ ist auf {percent} % gefallen.\nGemeldet: {v2}\n\nDie nächste Warnung kommt erst, wenn das Gerät zwischendurch auf mindestens {v3} % geladen war.", device=device, percent=percent, v2=readable_time(timestamp), v3=threshold + RESET_MARGIN),
         priority=HIGH, tags=["battery"],
     )
     if not sent:

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Callable, List
 
 from utils import german_date, num, time_ago
+from services.i18n import t as _tr
 
 
 def _safe(fn: Callable[[], str], fallback: str = "gerade nicht verfügbar") -> str:
@@ -36,7 +37,7 @@ def battery() -> str:
     from services import battery_probe, battery_stats
     devices = latest_per_device()
     if not devices:
-        return "🔋 AKKU\nNoch keine Akkustände gemeldet."
+        return _tr("🔋 AKKU\nNoch keine Akkustände gemeldet.")
     now = datetime.now(timezone.utc)
     from routers.dashboard import _why
     from services import charging
@@ -57,13 +58,13 @@ def battery() -> str:
         detail = [f"gemeldet {st['reported']} % {time_ago(d['timestamp'], now)}"
                   + (f" ({st['report_label']})" if st.get("report_label") else "")]
         if st.get("app") and st["age_hours"] < 4:
-            detail.append(f"▶ {st['app']} läuft")
+            detail.append(_tr("▶ {v0} läuft", v0=st['app']))
         elif st.get("activity") == "hand":
-            detail.append("eben in der Hand")
+            detail.append(_tr("eben in der Hand"))
         elif st.get("activity") == "ruhend":
             detail.append("liegt")
         elif st.get("activity") == "eben":
-            detail.append("eben benutzt")
+            detail.append(_tr("eben benutzt"))
         if st.get("idle_hours") and st.get("state") == "discharging":
             detail.append(f"liegend ≈ {_hours(st['idle_hours'])}")
         lines.append("   " + " · ".join(detail))
@@ -73,10 +74,10 @@ def battery() -> str:
         if rate:
             extra.append(f"Ø {num(rate)} %/Std")
         if h.get("range_hours"):
-            extra.append(f"Ladung reicht ≈ {_hours(h['range_hours'])}")
+            extra.append(_tr("Ladung reicht ≈ {v0}", v0=_hours(h['range_hours'])))
         a = acc.get(d["device"]) or {}
         if a.get("mean_error") is not None:
-            extra.append(f"Schätzung ±{num(a['mean_error'])} %")
+            extra.append(_tr("Schätzung ±{v0} %", v0=num(a['mean_error'])))
         if extra:
             lines.append("   " + " · ".join(extra))
         cl = charging.summary_text(h.get("charge_model"))
@@ -84,7 +85,7 @@ def battery() -> str:
             lines.append("   🔌 " + cl)
         why = _why(st, a)
         if why["lines"]:
-            lines.append("   ℹ️ So rechnet der Pi:")
+            lines.append(_tr("   ℹ️ So rechnet der Pi:"))
             lines += [f"     – {x}" for x in why["lines"][1:]]
     return block("🔋 AKKU", *lines)
 
@@ -100,9 +101,9 @@ def tasks() -> str:
     from routers import tasks as t
     rows = [x for x in t.list_tasks() if not x["done"]]
     if not rows:
-        return "✅ AUFGABEN\nNichts offen. 🎉"
+        return _tr("✅ AUFGABEN\nNichts offen. 🎉")
     due = [x for x in rows if x["overdue"]]
-    head = f"✅ AUFGABEN – {len(rows)} offen" + (f", {len(due)} überfällig" if due else "")
+    head = _tr("✅ AUFGABEN – {v0} offen", v0=len(rows)) + (_tr(", {v0} überfällig", v0=len(due)) if due else "")
     return block(head, *[t.task_line(x) for x in rows])
 
 
@@ -135,7 +136,7 @@ def overview() -> str:
     def wx() -> str:
         data = get_weather()
         if not data["locations"]:
-            return "🌤️ Wetter gerade nicht verfügbar"
+            return _tr("🌤️ Wetter gerade nicht verfügbar")
         w = data["locations"][0]
         line = f"🌤️ {w['location']} {w['temperature']:.0f}°, {w['description']}"
         if w["days"]:
@@ -154,12 +155,12 @@ def overview() -> str:
             if st["now"] is None:
                 continue
             parts.append(f"{d['device']} {'≈' if st['estimated'] else ''}{st['now']} %{' ⚡' if st['charging'] else ''}")
-        return "🔋 " + " · ".join(parts) if parts else "🔋 noch keine Meldungen"
+        return "🔋 " + " · ".join(parts) if parts else _tr("🔋 noch keine Meldungen")
 
     def aufgaben() -> str:
         rows = [x for x in t.list_tasks() if not x["done"]]
         if not rows:
-            return "✅ keine offenen Aufgaben"
+            return _tr("✅ keine offenen Aufgaben")
         line = f"✅ {len(rows)} {'Aufgabe' if len(rows) == 1 else 'Aufgaben'} offen"
         nxt = next((x for x in rows if x["remind_at"] and not x["reminded"]), None)
         return line + (f" – 🔔 {nxt['remind_label']}: {nxt['text']}" if nxt else "")
@@ -169,10 +170,10 @@ def overview() -> str:
         if not st["habits"]:
             return ""
         if not st["planned"]:
-            return "🎯 Gewohnheiten: heute frei 💤"
+            return _tr("🎯 Gewohnheiten: heute frei 💤")
         risk = [h for h in st["habits"] if h["at_risk"]]
         return (f"🎯 Gewohnheiten {st['done']}/{st['planned']}" + (" 🎉" if st["done"] == st["planned"] else "")
-                + (f" · ⚠️ {len(risk)} Serie{'n' if len(risk) > 1 else ''} in Gefahr" if risk else "")
+                + (_tr(" · ⚠️ {v0} Serie{v1} in Gefahr", v0=len(risk), v1='n' if len(risk) > 1 else '') if risk else "")
                 + (f" · 🧊 {len(st['rescues'])} rettbar" if st["rescues"] else ""))
 
     def post() -> str:
@@ -180,7 +181,7 @@ def overview() -> str:
         if not inbox["configured"]:
             return ""
         unread = sum(a["unread"] or 0 for a in inbox["accounts"])
-        return f"📬 {unread} ungelesen" if unread else "📬 keine neuen Mails"
+        return f"📬 {unread} ungelesen" if unread else _tr("📬 keine neuen Mails")
 
     def geld() -> str:
         s = budget.summary()
@@ -188,7 +189,7 @@ def overview() -> str:
             return ""
         line = f"💶 {s['label'].split()[0]}: {budget.euro(s['spent'])} ausgegeben"
         if s["limit"]:
-            line += f", noch {budget.euro(s['left'])}" if s["left"] >= 0 else f", {budget.euro(-s['left'])} über Budget"
+            line += f", noch {budget.euro(s['left'])}" if s["left"] >= 0 else _tr(", {v0} über Budget", v0=budget.euro(-s['left']))
         return line
 
     def blocker() -> str:
@@ -196,7 +197,7 @@ def overview() -> str:
         if not s.get("configured"):
             return ""
         if s["state"] == "fehler":
-            return "🛡️ Werbeblocker nicht erreichbar ⚠️"
+            return _tr("🛡️ Werbeblocker nicht erreichbar ⚠️")
         return f"🛡️ {s['blocked']:,} geblockt ({num(s['percent'])} %)".replace(",", ".", 1) + \
             ("" if s["state"] == "aktiv" else f" – {s['state']}")
 
@@ -205,7 +206,7 @@ def overview() -> str:
         s = get_status()
         temp = f"{num(s['cpu_temp'])} °C" if s["cpu_temp"] is not None else "?"
         mode = power.status()["mode_label"]
-        return f"🖥️ Pi {temp} · {mode} · " + ("alles in Ordnung" if not s["warnings"] else "⚠️ " + "; ".join(s["warnings"]))
+        return f"🖥️ Pi {temp} · {mode} · " + (_tr("alles in Ordnung") if not s["warnings"] else "⚠️ " + "; ".join(s["warnings"]))
 
     def anbord() -> str:
         from services import dive
@@ -230,7 +231,7 @@ def pi_status() -> str:
     return "\n\n".join([
         block("🖥️ PI-STATUS", _safe(report.system_text)),
         block("🌡️ TEMPERATUR", _safe(power.status_text)),
-        block("🛡️ WÄCHTER", _safe(watch.summary_text)),
+        block(_tr("🛡️ WÄCHTER"), _safe(watch.summary_text)),
     ])
 
 
@@ -265,12 +266,12 @@ def statistik() -> str:
     def geld() -> str:
         m = stats.money()
         cur, prev = m["months"][-1], m["months"][-2]
-        line = f"💶 30 Tage: {budget.euro(round(m['total'] * 100))} ausgegeben (Ø {budget.euro(round(m['total'] * 100 / 30))}/Tag)"
+        line = _tr("💶 30 Tage: {v0} ausgegeben (Ø {v1}/Tag)", v0=budget.euro(round(m['total'] * 100)), v1=budget.euro(round(m['total'] * 100 / 30)))
         line += f"\n   {cur['full']}: {budget.euro(round(cur['value'] * 100))}"
         if prev["value"]:
-            line += f" (Vormonat gesamt {budget.euro(round(prev['value'] * 100))})"
+            line += _tr(" (Vormonat gesamt {v0})", v0=budget.euro(round(prev['value'] * 100)))
         if m["categories"]:
-            line += "\n   Meiste Ausgaben: " + ", ".join(f"{c['icon']} {c['name']} {budget.euro(c['cents'])}" for c in m["categories"][:3])
+            line += _tr("\n   Meiste Ausgaben: ") + ", ".join(f"{c['icon']} {c['name']} {budget.euro(c['cents'])}" for c in m["categories"][:3])
         return line
 
     def gewohnheiten() -> str:
@@ -289,7 +290,7 @@ def statistik() -> str:
         t, n = stats.temperature(), stats.internet()
         parts = []
         if t["mean"] is not None:
-            parts.append(f"🌡️ Pi Ø {num(t['mean'])} °C, höchstens {num(t['max'])} °C")
+            parts.append(_tr("🌡️ Pi Ø {v0} °C, höchstens {v1} °C", v0=num(t['mean']), v1=num(t['max'])))
         if n["uptime"] is not None:
             parts.append(f"📶 Internet {num(n['uptime'], 2)} % erreichbar (14 Tage)")
         return "\n".join(parts)
@@ -299,7 +300,7 @@ def statistik() -> str:
         return f"🛡️ {a['total']:,} Anfragen geblockt".replace(",", ".") if a["has"] else ""
 
     parts = [_safe(fn, "") for fn in (geld, gewohnheiten, akku, pi, blocker)]
-    return block("📈 STATISTIK – letzte 30 Tage", *parts)
+    return block(_tr("📈 STATISTIK – letzte 30 Tage"), *parts)
 
 
 # ---------- Versionsverlauf (BunkerOS) ----------
@@ -318,6 +319,6 @@ def versions(limit: int = 8) -> str:
     os_ = updater.bunkeros()
     hist = os_["history"][:limit]
     if not hist:
-        return f"🧾 {os_['name']} {os_['version']}\nNoch kein Verlauf."
-    return block(f"🧾 VERSIONSVERLAUF – installiert: {os_['name']} {os_['version']}",
+        return _tr("🧾 {v0} {v1}\nNoch kein Verlauf.", v0=os_['name'], v1=os_['version'])
+    return block(_tr("🧾 VERSIONSVERLAUF – installiert: {v0} {v1}", v0=os_['name'], v1=os_['version']),
                  *[history_entry(h, details=i < 3) for i, h in enumerate(hist)])

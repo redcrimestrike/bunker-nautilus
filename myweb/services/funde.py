@@ -21,6 +21,7 @@ import re
 import unicodedata
 from datetime import datetime
 from typing import Any, Dict, Iterable, List, Optional
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb.funde")
 
@@ -139,7 +140,7 @@ def _announce(fund: Dict[str, Any]) -> None:
     try:
         from services import notify
         if notify.push_configured():
-            notify.push(f"{fund['symbol']} Geheimes Abzeichen: {fund['name']}", fund["text"] or "Gefunden!")
+            notify.push(_tr("{v0} Geheimes Abzeichen: {v1}", v0=fund['symbol'], v1=fund['name']), fund["text"] or "Gefunden!")
     except Exception as exc:          # Mitteilung ist nett, aber nicht wichtig
         log.info("Fund-Mitteilung nicht gesendet: %s", exc)
 
@@ -181,4 +182,4 @@ def week_text(start_iso: str) -> str:
     new = [f for f in _found() if f.get("at", "") >= start_iso]
     if not new:
         return ""
-    return "Geheimes entdeckt: " + " · ".join(f"{f['symbol']} {f['name']}" for f in new)
+    return _tr("Geheimes entdeckt: ") + " · ".join(f"{f['symbol']} {f['name']}" for f in new)

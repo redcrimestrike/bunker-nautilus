@@ -11,6 +11,7 @@ import config
 from database import get_db, meta_get, meta_set
 from services.notify import HIGH, LOW, NORMAL, channels, notify
 from utils import time_ago
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -50,8 +51,8 @@ def estimated_low() -> None:
                 continue
             conn.execute("INSERT INTO battery_alerts (device, low) VALUES (?, 1) "
                          "ON CONFLICT(device) DO UPDATE SET low = 1", (d["device"],))
-        sent = notify(f"🪫 {d['device']}: vermutlich nur noch ≈{d['now']} %",
-                      f"Zuletzt gemeldet: {d['reported']} % {time_ago(d['timestamp'], now)} – seither geschätzt."
+        sent = notify(_tr("🪫 {v0}: vermutlich nur noch ≈{v1} %", v0=d['device'], v1=d['now']),
+                      _tr("Zuletzt gemeldet: {v0} % {v1} – seither geschätzt.", v0=d['reported'], v1=time_ago(d['timestamp'], now))
                       + (f"\n{d['text'][:1].upper()}{d['text'][1:]}." if d.get("text") else ""),
                       priority=HIGH, tags=["battery"])
         if not sent:
@@ -117,9 +118,8 @@ def charge_reminder(now: datetime = None) -> None:
             continue
         meta_set("charge_reminder", today)
         wake = f"{int(r['wake'])}:{int(r['wake'] % 1 * 60):02d}"
-        notify("🔌 Laden nicht vergessen",
-               f"{d['device']} hat {'≈' if d['estimated'] else ''}{d['now']} % und hängt nicht am Kabel. "
-               f"Bis zum Aufstehen (≈ {wake}) wären es nur noch ≈ {round(morning)} %.",
+        notify(_tr("🔌 Laden nicht vergessen"),
+               _tr("{v0} hat {v1}{v2} % und hängt nicht am Kabel. Bis zum Aufstehen (≈ {wake}) wären es nur noch ≈ {v4} %.", v0=d['device'], v1='≈' if d['estimated'] else '', v2=d['now'], wake=wake, v4=round(morning)),
                priority=NORMAL, tags=["electric_plug"])
         return
 
@@ -149,9 +149,8 @@ def day_forecast(now: datetime = None) -> None:
         meta_set(key, now.date().isoformat())
         empty = now + timedelta(hours=d["eta_hours"])
         bed = f"{int(r['bed'] % 24)}:{int(r['bed'] % 1 * 60):02d}"
-        notify(f"🔋 {d['device']} reicht heute wohl nicht",
-               f"Bei gewohnter Nutzung ist der Akku ({'≈' if d['estimated'] else ''}{d['now']} %) gegen "
-               f"{empty:%H:%M} leer – Schlafenszeit ist meist ≈ {bed}. Lieber zwischendurch laden.",
+        notify(_tr("🔋 {v0} reicht heute wohl nicht", v0=d['device']),
+               _tr("Bei gewohnter Nutzung ist der Akku ({v0}{v1} %) gegen {v2} leer – Schlafenszeit ist meist ≈ {bed}. Lieber zwischendurch laden.", v0='≈' if d['estimated'] else '', v1=d['now'], v2=format(empty, '%H:%M'), bed=bed),
                priority=NORMAL, tags=["battery"])
 
 
@@ -179,12 +178,11 @@ def update_available() -> None:
     latest = info.get("latest")
     if not info.get("update_available") or not latest or meta_get("update_announced") == latest["sha"]:
         return
-    title = f"⬆️ BunkerOS {latest['os']} verfügbar" if latest.get("os") else "⬆️ Update für Bunker: Nautilus"
+    title = _tr("⬆️ BunkerOS {v0} verfügbar", v0=latest['os']) if latest.get("os") else _tr("⬆️ Update für Bunker: Nautilus")
     pending = info.get("os_pending") or []
     from services.shorttext import history_entry
     news = "\n".join(history_entry(h) for h in pending[:4]) if pending else f"Neu: {latest['message']}"
-    if notify(title, f"{news}\nEinspielen: BIG Command → „Nautilus aktualisieren“ "
-              "oder im Dashboard unter System.", priority=LOW, tags=["arrow_up"]):
+    if notify(title, _tr("{news}\nEinspielen: BIG Command → „Nautilus aktualisieren“ oder im Dashboard unter System.", news=news), priority=LOW, tags=["arrow_up"]):
         meta_set("update_announced", latest["sha"])
 
 
@@ -211,8 +209,7 @@ def boot_notice() -> None:
     if not channels():
         return
     when = datetime.fromtimestamp(booted)
-    if notify("🔄 Der Pi wurde neu gestartet", f"Hochgefahren um {when:%H:%M} Uhr – Bunker: Nautilus läuft wieder. "
-              "War das kein geplanter Neustart, gab es vielleicht einen Stromausfall.", priority=NORMAL, tags=["arrows_counterclockwise"]):
+    if notify(_tr("🔄 Der Pi wurde neu gestartet"), _tr("Hochgefahren um {v0} Uhr – Bunker: Nautilus läuft wieder. War das kein geplanter Neustart, gab es vielleicht einen Stromausfall.", v0=format(when, '%H:%M')), priority=NORMAL, tags=["arrows_counterclockwise"]):
         meta_set("boot_time", str(booted))
         _boot_checked = True
     # sonst (noch kein Netz): beim nächsten Durchlauf erneut versuchen
@@ -231,7 +228,7 @@ def _auto_update() -> None:
 def tick() -> None:
     for name, job in (("Update-Meldung", _update_done), ("Neustart-Meldung", boot_notice), ("Akku-Schätzwarnung", estimated_low),
                       ("Lade-Erinnerung", charge_reminder), ("Update-Hinweis", update_available),
-                      ("Automatisches Update", _auto_update), ("Akku-Vorausschau", day_forecast),
+                      (_tr("Automatisches Update"), _auto_update), ("Akku-Vorausschau", day_forecast),
                       ("Akku-Alterung", battery_age)):
         try:
             job()

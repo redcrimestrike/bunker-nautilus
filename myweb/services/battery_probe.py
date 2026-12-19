@@ -19,6 +19,7 @@ import config
 from database import get_db, meta_get, meta_set
 from services import battery_stats
 from services.notify import NORMAL, notify
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -126,15 +127,14 @@ def _hm(hours: float) -> str:
 def probe_message(device: str, state: Optional[Dict[str, Any]], now: datetime) -> str:
     """Text der Mitteilung: Schätzung plus kurze Begründung und Bitte um Rückmeldung."""
     if not state or state.get("now") is None:
-        return (f"Schätzung: noch keine – von {device} gibt es noch keine Meldung.\n"
-                f"Antippen führt den Kurzbefehl „{config.BATTERY_SHORTCUT}“ aus, dann kann der Pi zu schätzen beginnen.")
-    lines = [f"Schätzung: ≈{state['now']} % ({device})"]
+        return (_tr("Schätzung: noch keine – von {device} gibt es noch keine Meldung.\nAntippen führt den Kurzbefehl „{v1}“ aus, dann kann der Pi zu schätzen beginnen.", device=device, v1=config.BATTERY_SHORTCUT))
+    lines = [_tr("Schätzung: ≈{v0} % ({device})", v0=state['now'], device=device)]
     if state.get("reported") is not None:
         since = now - timedelta(hours=state.get("age_hours") or 0)
-        lines.append(f"Zuletzt gemeldet: {state['reported']} % um {since:%H:%M} (vor {_hm(state.get('age_hours') or 0)}).")
+        lines.append(_tr("Zuletzt gemeldet: {v0} % um {v1} (vor {v2}).", v0=state['reported'], v1=format(since, '%H:%M'), v2=_hm(state.get('age_hours') or 0)))
     rate = state.get("rate")
     if state.get("charging"):
-        lines.append(f"Lädt gerade, etwa +{rate:.1f} % pro Stunde.".replace(".", ",", 1) if rate else "Lädt gerade.")
+        lines.append(f"Lädt gerade, etwa +{rate:.1f} % pro Stunde.".replace(".", ",", 1) if rate else _tr("Lädt gerade."))
     elif rate:
         lines.append(f"Verbrauch: etwa {abs(rate):.1f} % pro Stunde".replace(".", ",") + ".")
     acc = accuracy(device)
@@ -142,7 +142,7 @@ def probe_message(device: str, state: Optional[Dict[str, Any]], now: datetime) -
         lines.append(f"Bisher im Schnitt {acc['mean_error']:.1f} % daneben ".replace(".", ",", 1)
                      + _probes_label(acc) + ".")
     until = now + timedelta(minutes=ANSWER_WINDOW_MIN)
-    lines.append(f"Antippen führt den Kurzbefehl „{config.BATTERY_SHORTCUT}“ aus – Antworten bis {until:%H:%M} zählen.")
+    lines.append(_tr("Antippen führt den Kurzbefehl „{v0}“ aus – Antworten bis {v1} zählen.", v0=config.BATTERY_SHORTCUT, v1=format(until, '%H:%M')))
     return "\n".join(lines)
 
 
@@ -253,10 +253,10 @@ def extra_value(device: str, state: Dict[str, Any], now: datetime) -> Dict[str, 
     if wrong >= 0.6 and len(errors) >= 2:
         reason = f"{name} lag die Schätzung zuletzt im Schnitt {mean_err:.1f} % daneben".replace(".", ",")
     elif novelty >= 0.5:
-        reason = f"{name} gibt es " + ("noch keine Probe" if not answered else
+        reason = _tr("{name} gibt es ", name=name) + (_tr("noch keine Probe") if not answered else
                                        f"erst {len(answered)} {'Probe' if len(answered) == 1 else 'Proben'}")
     else:
-        reason = f"seit {_hm(age)} keine Meldung, geschätzter Verlust {drop:.0f} %"
+        reason = _tr("seit {v0} keine Meldung, geschätzter Verlust {v1} %", v0=_hm(age), v1=format(drop, '.0f'))
     return {"score": round(score, 3), "reason": reason, "part": name, "unsure": round(unsure, 2),
             "novelty": round(novelty, 2), "wrong": round(wrong, 2), "reach": round(reach, 2)}
 
@@ -286,7 +286,7 @@ def _maybe_extra(row: Dict[str, Any], entry: Optional[Dict[str, Any]], now: date
     if value["score"] < EXTRA_SCORE:
         return None
     slot = f"{EXTRA_PREFIX} {now:%Y-%m-%d %H:%M}"
-    request(device, slot, now, note=f"Zwischenfrage vom Pi – {value['reason']}.")
+    request(device, slot, now, note=_tr("Zwischenfrage vom Pi – {v0}.", v0=value['reason']))
     return {"slot": slot, **value}
 
 
@@ -452,7 +452,7 @@ def accuracy(device: str) -> Dict[str, Any]:
 def _probes_label(acc: Dict[str, Any]) -> str:
     """"(12 Proben, Schnitt der letzten 10)" bzw. "(7 Proben)"."""
     if acc["probes"] > acc["recent"]:
-        return f"({acc['probes']} Proben, Schnitt der letzten {acc['recent']})"
+        return _tr("({v0} Proben, Schnitt der letzten {v1})", v0=acc['probes'], v1=acc['recent'])
     return f"({acc['probes']} {'Probe' if acc['probes'] == 1 else 'Proben'})"
 
 

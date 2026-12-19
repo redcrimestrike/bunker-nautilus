@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 from auth import require_auth
 from database import get_db
 from services import funde, habits, when
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/tasks", tags=["tasks"], dependencies=[Depends(require_auth)])
 
@@ -30,7 +31,7 @@ class TaskIn(BaseModel):
     @classmethod
     def not_blank(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("darf nicht leer sein")
+            raise ValueError(_tr("darf nicht leer sein"))
         return value.strip()
 
 
@@ -51,7 +52,7 @@ def _remind_value(raw: Optional[str]) -> Optional[str]:
     if moment is None:
         return None
     if (datetime.now() - moment).total_seconds() > 300:   # knapp vorbei → kommt einfach sofort
-        raise HTTPException(status_code=422, detail=f"Die Erinnerung ({when.describe(moment)}) liegt in der Vergangenheit.")
+        raise HTTPException(status_code=422, detail=_tr("Die Erinnerung ({v0}) liegt in der Vergangenheit.", v0=when.describe(moment)))
     return moment.isoformat(timespec="minutes")
 
 
@@ -92,14 +93,14 @@ def task_line(task: Dict[str, Any]) -> str:
 def open_tasks_text() -> str:
     tasks = [t for t in list_tasks() if not t["done"]]
     if not tasks:
-        return "Keine offenen Aufgaben. 🎉"
+        return _tr("Keine offenen Aufgaben. 🎉")
     return "\n".join(task_line(t) for t in tasks)
 
 
 def reminders_text() -> str:
     tasks = [t for t in list_tasks() if not t["done"] and t["remind_at"]]
     if not tasks:
-        return "Keine Erinnerungen geplant."
+        return _tr("Keine Erinnerungen geplant.")
     return "\n".join(f"🔔 {t['remind_label']}: {t['text']}" for t in tasks)
 
 
@@ -145,7 +146,7 @@ def add_task(task: TaskIn) -> Dict[str, Any]:
         result["remind_at"] = remind_at
         result["message"] = f"Erinnerung {when.describe(datetime.fromisoformat(remind_at))}: {task.text}"
     else:
-        result["message"] = f"Aufgabe gespeichert: {task.text}"
+        result["message"] = _tr("Aufgabe gespeichert: {v0}", v0=task.text)
     return result
 
 
@@ -155,7 +156,7 @@ def set_reminder(task_id: int, body: RemindIn) -> Dict[str, Any]:
     with get_db() as conn:
         cur = conn.execute("UPDATE tasks SET remind_at = ?, reminded = 0 WHERE id = ?", (remind_at, task_id))
     if cur.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Aufgabe nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Aufgabe nicht gefunden"))
     return {"status": "ok", "remind_at": remind_at}
 
 
@@ -168,7 +169,7 @@ def set_done(task_id: int, body: DoneIn, request: Request) -> Dict[str, Any]:
         )
         row = conn.execute("SELECT text FROM tasks WHERE id = ?", (task_id,)).fetchone()
     if cur.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Aufgabe nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Aufgabe nicht gefunden"))
     out: Dict[str, Any] = {"status": "ok"}
     if body.done and cur.rowcount:
         # Geheime Abzeichen (versiegelt, services/funde.py) – nur beim Abhaken im Dashboard
@@ -193,5 +194,5 @@ def delete_task(task_id: int) -> Dict[str, str]:
     with get_db() as conn:
         cur = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
     if cur.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Aufgabe nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Aufgabe nicht gefunden"))
     return {"status": "ok"}

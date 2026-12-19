@@ -17,6 +17,7 @@ from fastapi import HTTPException
 
 import config
 from database import get_db, meta_get, meta_set
+from services.i18n import t as _tr
 
 META_KEY = "modules"
 
@@ -132,7 +133,7 @@ def state() -> List[Dict[str, Any]]:
 
 def set_on(key: str, on: bool) -> Dict[str, Any]:
     if key not in BY_KEY:
-        raise ModuleError("Unbekanntes Modul.")
+        raise ModuleError(_tr("Unbekanntes Modul."))
     data = _stored()
     data[key] = {"on": bool(on), "removed": False if on else bool(data.get(key, {}).get("removed"))}
     meta_set(META_KEY, json.dumps(data))
@@ -149,7 +150,7 @@ def remove(key: str) -> Dict[str, Any]:
     """Ausschalten und alle Daten des Moduls löschen."""
     mod = BY_KEY.get(key)
     if not mod:
-        raise ModuleError("Unbekanntes Modul.")
+        raise ModuleError(_tr("Unbekanntes Modul."))
     deleted = 0
     with get_db() as conn:
         existing = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
@@ -169,7 +170,7 @@ def remove(key: str) -> Dict[str, Any]:
     data[key] = {"on": False, "removed": True}
     meta_set(META_KEY, json.dumps(data))
     return {"status": "ok", "key": key, "deleted": deleted,
-            "message": f"{mod['icon']} {mod['name']} entfernt – {deleted} Einträge gelöscht."}
+            "message": _tr("{v0} {v1} entfernt – {deleted} Einträge gelöscht.", v0=mod['icon'], v1=mod['name'], deleted=deleted)}
 
 
 # ---------- Wo Module eingreifen ----------
@@ -178,7 +179,7 @@ def require(key: str) -> Callable[[], None]:
     """FastAPI-Abhängigkeit: Schnittstellen eines ausgeschalteten Moduls antworten mit 404."""
     def dep() -> None:
         if not is_on(key):
-            raise HTTPException(status_code=404, detail=f"Das Modul „{BY_KEY[key]['name']}“ ist ausgeschaltet.")
+            raise HTTPException(status_code=404, detail=_tr("Das Modul „{v0}“ ist ausgeschaltet.", v0=BY_KEY[key]['name']))
     return dep
 
 

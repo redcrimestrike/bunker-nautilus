@@ -9,6 +9,7 @@ import config
 from auth import require_auth
 from services import files
 from templating import templates
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/files", tags=["files"], dependencies=[Depends(require_auth)])
 
@@ -33,9 +34,9 @@ async def upload(request: Request, name: str = Query("", max_length=300), device
     length = request.headers.get("content-length")
     if length and length.isdigit():
         if int(length) > limit:
-            raise HTTPException(status_code=413, detail=f"Datei zu groß (höchstens {config.FILES_MAX_MB} MB).")
+            raise HTTPException(status_code=413, detail=_tr("Datei zu groß (höchstens {v0} MB).", v0=config.FILES_MAX_MB))
         if files.free_bytes() - int(length) < files.KEEP_FREE_BYTES:
-            raise HTTPException(status_code=507, detail="Zu wenig Platz auf der SD-Karte.")
+            raise HTTPException(status_code=507, detail=_tr("Zu wenig Platz auf der SD-Karte."))
     name = name or urllib.parse.unquote(request.headers.get("x-filename", ""))
     temp = files.new_temp()
     written = 0
@@ -44,9 +45,9 @@ async def upload(request: Request, name: str = Query("", max_length=300), device
             async for chunk in request.stream():
                 written += len(chunk)
                 if written > limit:
-                    raise HTTPException(status_code=413, detail=f"Datei zu groß (höchstens {config.FILES_MAX_MB} MB).")
+                    raise HTTPException(status_code=413, detail=_tr("Datei zu groß (höchstens {v0} MB).", v0=config.FILES_MAX_MB))
                 if written % (32 * 1024 * 1024) < len(chunk) and files.free_bytes() < files.KEEP_FREE_BYTES:
-                    raise HTTPException(status_code=507, detail="Zu wenig Platz auf der SD-Karte.")
+                    raise HTTPException(status_code=507, detail=_tr("Zu wenig Platz auf der SD-Karte."))
                 out.write(chunk)
         mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
         if mime in ("", "application/x-www-form-urlencoded", "multipart/form-data", "application/octet-stream"):
@@ -61,7 +62,7 @@ async def upload(request: Request, name: str = Query("", max_length=300), device
 def _send(entry: Dict[str, Any], download: bool = False) -> FileResponse:
     path = files.path_of(entry)
     if not path.exists():
-        raise HTTPException(status_code=404, detail="Datei fehlt im Ordner")
+        raise HTTPException(status_code=404, detail=_tr("Datei fehlt im Ordner"))
     inline = entry["mime"] in files.INLINE and not download
     media = entry["mime"] if inline else "application/octet-stream"
     if media == "text/plain":
@@ -78,7 +79,7 @@ def latest(download: bool = False):
     """Neueste Datei – z. B. für den Kurzbefehl „Vom Pi holen“."""
     entry = files.latest()
     if not entry:
-        raise HTTPException(status_code=404, detail="Die Ablage ist leer.")
+        raise HTTPException(status_code=404, detail=_tr("Die Ablage ist leer."))
     return _send(entry, download)
 
 
@@ -110,7 +111,7 @@ def view_file(request: Request, file_id: int):
     """Ansehen direkt im Browser – Bild, Video, Ton, PDF oder Text, ohne Herunterladen."""
     entry = files.get(file_id)
     if not entry:
-        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Datei nicht gefunden"))
     kind, text, cut = _kind(entry), "", False
     if kind == "text":
         path = files.path_of(entry)
@@ -118,7 +119,7 @@ def view_file(request: Request, file_id: int):
             with open(path, "rb") as fh:
                 raw = fh.read(TEXT_MAX + 1)
         except OSError:
-            raise HTTPException(status_code=404, detail="Datei fehlt im Ordner")
+            raise HTTPException(status_code=404, detail=_tr("Datei fehlt im Ordner"))
         cut = len(raw) > TEXT_MAX
         if b"\x00" in raw[:4096]:
             kind = "other"              # doch keine Textdatei
@@ -138,12 +139,12 @@ def view_file(request: Request, file_id: int):
 def get_file(file_id: int, download: bool = False):
     entry = files.get(file_id)
     if not entry:
-        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Datei nicht gefunden"))
     return _send(entry, download)
 
 
 @router.delete("/{file_id}")
 def delete_file(file_id: int) -> Dict[str, str]:
     if not files.delete(file_id):
-        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Datei nicht gefunden"))
     return {"status": "ok"}

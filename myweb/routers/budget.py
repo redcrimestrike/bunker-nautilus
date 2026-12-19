@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from auth import require_auth
 from services import budget, funde
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/budget", tags=["budget"], dependencies=[Depends(require_auth)])
 
@@ -54,5 +55,5 @@ def add_entry(body: EntryIn, request: Request) -> Dict[str, Any]:
 @router.delete("/{entry_id}")
 def delete_entry(entry_id: int) -> Dict[str, str]:
     if not budget.delete(entry_id):
-        raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Eintrag nicht gefunden"))
     return {"status": "ok"}

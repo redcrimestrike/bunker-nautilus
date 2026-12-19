@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 
 import config
 from database import get_db
+from services.i18n import t as _tr
 
 KEEP_FREE_BYTES = 1_000_000_000   # SD-Karte nie ganz vollmachen
 
@@ -74,7 +75,7 @@ def store(temp: Path, name: str, mime: str, device: str = "") -> Dict[str, Any]:
     size = temp.stat().st_size
     if size == 0:
         temp.unlink(missing_ok=True)
-        raise FileError("Die Datei ist leer.")
+        raise FileError(_tr("Die Datei ist leer."))
     with open(temp, "rb") as f:
         head = f.read(16)
     mime = sniff(head, (mime or "").split(";")[0].strip().lower())
@@ -92,7 +93,7 @@ def store(temp: Path, name: str, mime: str, device: str = "") -> Dict[str, Any]:
                            (name, stored, size, mime, device[:60],
                             datetime.now().astimezone().isoformat(timespec="seconds")))
     return {"status": "ok", "id": cur.lastrowid, "name": name, "size": size, "mime": mime,
-            "message": f"„{name}“ ({human_size(size)}) liegt jetzt in der Ablage."}
+            "message": _tr("„{name}“ ({v1}) liegt jetzt in der Ablage.", name=name, v1=human_size(size))}
 
 
 def human_size(size: float) -> str:
@@ -157,9 +158,9 @@ def usage() -> Dict[str, Any]:
 def files_text() -> str:
     rows = list_files(10)
     if not rows:
-        return "Die Ablage ist leer."
+        return _tr("Die Ablage ist leer.")
     u = usage()
-    lines = [f"{u['count']} Dateien ({u['human']}). Die neuesten:"]
+    lines = [_tr("{v0} Dateien ({v1}). Die neuesten:", v0=u['count'], v1=u['human'])]
     lines += [f"{r['icon']} {r['name']} ({r['human']})" for r in rows]
     return "\n".join(lines)
 

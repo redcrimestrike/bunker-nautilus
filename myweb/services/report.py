@@ -13,12 +13,13 @@ from services import power
 from services.system import get_status
 from services.weather import get_weather
 from utils import duration, german_date, num, time_ago
+from services.i18n import t as _tr
 
 
 def battery_text() -> str:
     devices = latest_per_device()
     if not devices:
-        return "Noch keine Akkustände gemeldet."
+        return _tr("Noch keine Akkustände gemeldet.")
     now = datetime.now(timezone.utc)
     lines = []
     for d in devices:
@@ -35,7 +36,7 @@ def battery_text() -> str:
         if state.get("activity") == "ruhend":
             line += " · liegt"
         elif state.get("activity") == "eben":
-            line += " · eben benutzt"
+            line += _tr(" · eben benutzt")
         if state.get("idle_hours") and state.get("state") == "discharging":
             from templating import hours_text
             line += f" (liegend ≈ {hours_text(state['idle_hours'])})"
@@ -46,20 +47,20 @@ def battery_text() -> str:
 def health_text() -> str:
     rows = battery_stats.health()
     if not rows:
-        return "Noch zu wenig Akku-Daten."
+        return _tr("Noch zu wenig Akku-Daten.")
     return "\n".join(battery_stats.health_text_line(h) for h in rows)
 
 
 def weather_text() -> str:
     weather = get_weather()
     if not weather["locations"]:
-        return "Wetter ist gerade nicht verfügbar."
+        return _tr("Wetter ist gerade nicht verfügbar.")
     lines = []
     for w in weather["locations"]:
         line = f"{w['location']}: {w['temperature']:.0f} °C, {w['description']}"
         if w["days"]:
             today = w["days"][0]
-            line += f" – heute {today['temp_min']:.0f} bis {today['temp_max']:.0f} °C"
+            line += _tr(" – heute {v0} bis {v1} °C", v0=format(today['temp_min'], '.0f'), v1=format(today['temp_max'], '.0f'))
             if today["precipitation_probability"] is not None:
                 line += f", Regen {today['precipitation_probability']} %"
         lines.append(line)
@@ -76,18 +77,18 @@ def weather_text() -> str:
 def notes_text(limit: int = 10) -> str:
     notes = list_notes(limit)
     if not notes:
-        return "Keine Notizen."
+        return _tr("Keine Notizen.")
     return "\n".join(f"• {n['text']}" for n in notes)
 
 
 def inbox_text() -> str:
     inbox = get_inbox()
     if not inbox["configured"]:
-        return "Kein Postfach eingerichtet."
+        return _tr("Kein Postfach eingerichtet.")
     lines = []
     for acc in inbox["accounts"]:
         if acc["unread"] is None:
-            lines.append(f"{acc['name']}: nicht abrufbar")
+            lines.append(_tr("{v0}: nicht abrufbar", v0=acc['name']))
         else:
             lines.append(f"{acc['name']}: {acc['unread']} ungelesen")
     return "\n".join(lines)
@@ -95,7 +96,7 @@ def inbox_text() -> str:
 
 def system_text() -> str:
     s = get_status()
-    lines: List[str] = [f"{s['hostname']} läuft seit {duration(s['uptime_seconds'] or 0, dative=True)}."]
+    lines: List[str] = [_tr("{v0} läuft seit {v1}.", v0=s['hostname'], v1=duration(s['uptime_seconds'] or 0, dative=True))]
     if s["cpu_temp"] is not None:
         lines.append(f"CPU-Temperatur: {num(s['cpu_temp'])} °C")
     p = power.status()
@@ -105,12 +106,12 @@ def system_text() -> str:
     lines.append(load_text())
     if s["memory"]:
         m = s["memory"]
-        lines.append(f"Arbeitsspeicher: {m['percent']} % belegt ({m['used_mb']} von {m['total_mb']} MB)")
+        lines.append(_tr("Arbeitsspeicher: {v0} % belegt ({v1} von {v2} MB)", v0=m['percent'], v1=m['used_mb'], v2=m['total_mb']))
     d = s["disk"]
-    lines.append(f"SD-Karte: {num(d['free_gb'])} GB frei von {num(d['total_gb'])} GB")
+    lines.append(_tr("SD-Karte: {v0} GB frei von {v1} GB", v0=num(d['free_gb']), v1=num(d['total_gb'])))
     if s["power"] is not None:
-        lines.append("Stromversorgung: " + (", ".join(s["power"]["now"]) or "in Ordnung"))
-    lines.append("Alles in Ordnung." if not s["warnings"] else "⚠️ " + "\n⚠️ ".join(s["warnings"]))
+        lines.append("Stromversorgung: " + (", ".join(s["power"]["now"]) or _tr("in Ordnung")))
+    lines.append(_tr("Alles in Ordnung.") if not s["warnings"] else "⚠️ " + "\n⚠️ ".join(s["warnings"]))
     return "\n".join(lines)
 
 
@@ -119,16 +120,16 @@ def habits_morning() -> str:
     st = habits.state(award=False)
     rows = st["habits"]
     if not rows:
-        return "Noch keine Gewohnheiten angelegt."
-    lines = [f"Heute {st['planned']} geplant · 🧊 {st['freezers']}/{st['freezer_max']} Freezer" if st["planned"] else "Heute frei 💤"]
+        return _tr("Noch keine Gewohnheiten angelegt.")
+    lines = [_tr("Heute {v0} geplant · 🧊 {v1}/{v2} Freezer", v0=st['planned'], v1=st['freezers'], v2=st['freezer_max']) if st["planned"] else _tr("Heute frei 💤")]
     for r in st["rescues"]:
-        lines.append(f"⚠️ {r['emoji']} {r['name']}: {r['label']} verpasst – {r['streak']}-Tage-Serie mit einem Freezer rettbar (BIG POST → 🧊)")
+        lines.append(_tr("⚠️ {v0} {v1}: {v2} verpasst – {v3}-Tage-Serie mit einem Freezer rettbar (BIG POST → 🧊)", v0=r['emoji'], v1=r['name'], v2=r['label'], v3=r['streak']))
     for h in rows:
         name = f"{h['emoji']} {h['name']}".strip()
-        free = "" if h["planned"] else " · heute frei 💤"
+        free = "" if h["planned"] else _tr(" · heute frei 💤")
         lines.append((f"{name}: 🔥 {h['streak']} {'Tag' if h['streak'] == 1 else 'Tage'}" if h["streak"]
-                      else f"{name}: heute neu starten 💪") + free
-                     + (f" · noch {h['to_next']} bis Meilenstein {h['next_milestone']}" if h["next_milestone"] and h["to_next"] and h["to_next"] <= 3 else ""))
+                      else _tr("{name}: heute neu starten 💪", name=name)) + free
+                     + (_tr(" · noch {v0} bis Meilenstein {v1}", v0=h['to_next'], v1=h['next_milestone']) if h["next_milestone"] and h["to_next"] and h["to_next"] <= 3 else ""))
     return "\n".join(lines)
 
 
@@ -143,21 +144,21 @@ def morning_report() -> str:
             return fallback
     sections = [
         ("🌤️ WETTER", weather_text()),
-        ("🔋 GERÄTE", battery_text()),
+        (_tr("🔋 GERÄTE"), battery_text()),
         ("📧 E-MAIL", inbox_text()),
         ("✅ AUFGABEN", open_tasks_text()),
         ("🎯 GEWOHNHEITEN", habits_morning()),
-        ("⚓ AN BORD", safe(dive.report_morning)),
+        (_tr("⚓ AN BORD"), safe(dive.report_morning)),
         ("💶 HAUSHALTSBUCH", budget.summary_text()),
-        ("📍 GESTERN UNTERWEGS", safe(places.report_line)),
+        (_tr("📍 GESTERN UNTERWEGS"), safe(places.report_line)),
         ("📝 NOTIZEN", notes_text()),
         ("🖥️ PI-STATUS", system_text()),
     ]
     sections = modules.keep_sections(sections)
     greet = safe(birthday.greeting)
-    parts = [(config.hello(greet) + "! 🎁 Im Dashboard warten Geschenke.\n" if greet else config.hello("Guten Morgen") + "! ☀️\n") + german_date(today)]
+    parts = [(config.hello(greet) + _tr("! 🎁 Im Dashboard warten Geschenke.\n") if greet else config.hello(_tr("Guten Morgen")) + "! ☀️\n") + german_date(today)]
     parts += [f"{title}\n{body}" for title, body in sections if body]
-    parts.append("– Bunker: Nautilus")
+    parts.append(_tr("– Bunker: Nautilus"))
     return "\n\n".join(parts)
 
 
@@ -176,7 +177,7 @@ def latest_mail_text(max_chars: int = 1500) -> str:
             if newest is None or when(m) > when(newest[1]):
                 newest = (acc["index"], m)
     if newest is None:
-        return "Keine ungelesenen Mails."
+        return _tr("Keine ungelesenen Mails.")
     msg = get_message(newest[0], newest[1]["uid"])
     body = msg["body"]
     if len(body) > max_chars:

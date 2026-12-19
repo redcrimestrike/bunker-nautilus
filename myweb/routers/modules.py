@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from auth import require_auth
 from services import modules
 from templating import templates
+from services.i18n import t as _tr
 
 router = APIRouter(tags=["modules"], dependencies=[Depends(require_auth)])
 CONFIRM_WORD = "ENTFERNEN"
@@ -24,7 +25,7 @@ class RemoveIn(BaseModel):
 def _from_app(request: Request) -> None:
     """Schalten und Löschen nur aus Bunker Nautilus heraus (nicht von fremden Seiten)."""
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Nur aus Bunker: Nautilus heraus erlaubt")
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
 
 
 @router.get("/module", response_class=HTMLResponse)
@@ -50,7 +51,7 @@ def module_switch(key: str, body: SwitchIn, request: Request) -> Dict[str, Any]:
 def module_remove(key: str, body: RemoveIn, request: Request) -> Dict[str, Any]:
     _from_app(request)
     if body.confirm.strip().upper() != CONFIRM_WORD:
-        raise HTTPException(status_code=422, detail=f"Zur Sicherheit bitte „{CONFIRM_WORD}“ eintippen.")
+        raise HTTPException(status_code=422, detail=_tr("Zur Sicherheit bitte „{v0}“ eintippen.", v0=CONFIRM_WORD))
     try:
         return modules.remove(key)
     except modules.ModuleError as exc:

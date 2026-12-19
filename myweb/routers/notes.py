@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 from auth import require_auth
 from services import funde, habits
 from database import get_db
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/notes", tags=["notes"], dependencies=[Depends(require_auth)])
 
@@ -19,7 +20,7 @@ class NoteIn(BaseModel):
     @classmethod
     def not_blank(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("darf nicht leer sein")
+            raise ValueError(_tr("darf nicht leer sein"))
         return value.strip()
 
 
@@ -44,7 +45,7 @@ def add_note(note: NoteIn, request: Request) -> Dict[str, Any]:
             "INSERT INTO notes (text, created_at) VALUES (?, ?)", (note.text, created_at)
         )
     found = habits.maybe_chest("notiz", str(cur.lastrowid))
-    out = {"status": "ok", "id": cur.lastrowid, "message": "Notiz gespeichert." + (" " + found if found else ""), "chest": bool(found)}
+    out = {"status": "ok", "id": cur.lastrowid, "message": _tr("Notiz gespeichert.") + (" " + found if found else ""), "chest": bool(found)}
     fund = funde.safely(funde.on_note, note.text) if request.headers.get("x-myweb") == "1" else None
     if fund:
         out["fund"] = fund
@@ -56,5 +57,5 @@ def delete_note(note_id: int) -> Dict[str, str]:
     with get_db() as conn:
         cur = conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
     if cur.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Notiz nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Notiz nicht gefunden"))
     return {"status": "ok"}

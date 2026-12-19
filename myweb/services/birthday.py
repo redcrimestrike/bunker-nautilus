@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 import config
 from database import get_db, meta_get, meta_set
 from services import habits
+from services.i18n import t as _tr
 
 GIFT_METERS = 500
 
@@ -27,14 +28,14 @@ def parse(text: str) -> Optional[str]:
     else:
         m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", t)
         if not m:
-            raise habits.HabitError("Bitte als TT.MM. oder TT.MM.JJJJ eingeben, z. B. 14.03. oder 14.03.1995.")
+            raise habits.HabitError(_tr("Bitte als TT.MM. oder TT.MM.JJJJ eingeben, z. B. 14.03. oder 14.03.1995."))
         y, mo, d = m.group(1), int(m.group(2)), int(m.group(3))
     if y and not 1900 <= int(y) <= date.today().year:
-        raise habits.HabitError("Das Jahr passt nicht – bitte vierstellig, z. B. 14.03.1995.")
+        raise habits.HabitError(_tr("Das Jahr passt nicht – bitte vierstellig, z. B. 14.03.1995."))
     try:
         date(int(y) if y else 2000, mo, d)
     except ValueError:
-        raise habits.HabitError("Dieses Datum gibt es nicht.")
+        raise habits.HabitError(_tr("Dieses Datum gibt es nicht."))
     return (f"{int(y):04d}-" if y else "") + f"{mo:02d}-{d:02d}"
 
 
@@ -52,7 +53,7 @@ def set_birthday(text: str) -> Dict[str, Any]:
     v = parse(text)
     meta_set("birthday", v)
     b = get()
-    return {"status": "ok", "birthday": b, "message": f"🎂 Gespeichert: {b['label']}" if b else "Geburtstag gelöscht."}
+    return {"status": "ok", "birthday": b, "message": f"🎂 Gespeichert: {b['label']}" if b else _tr("Geburtstag gelöscht.")}
 
 
 def is_today(today: Optional[date] = None) -> bool:
@@ -86,31 +87,31 @@ def greeting() -> Optional[str]:
     if not is_today():
         return None
     a = age()
-    return f"🎂 Alles Gute zum {a}. Geburtstag" if a else "🎂 Alles Gute zum Geburtstag"
+    return _tr("🎂 Alles Gute zum {a}. Geburtstag", a=a) if a else _tr("🎂 Alles Gute zum Geburtstag")
 
 
 def open_gifts() -> Dict[str, Any]:
     today = date.today()
     if not is_today(today):
-        raise habits.HabitError("Heute ist nicht Dein Geburtstag – die Geschenke warten noch. 🎁")
+        raise habits.HabitError(_tr("Heute ist nicht Dein Geburtstag – die Geschenke warten noch. 🎁"))
     ts = datetime.now().astimezone().isoformat(timespec="seconds")
     gifts = [f"🌊 +{GIFT_METERS} m Geburtstags-Tiefe"]
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT 1 FROM habit_events WHERE kind = 'birthday' AND detail = ?", (str(today.year),)).fetchone():
-            return {"status": "ok", "already": True, "gifts": [], "message": "🎁 Die Geschenke sind schon ausgepackt – hab einen schönen Tag!"}
+            return {"status": "ok", "already": True, "gifts": [], "message": _tr("🎁 Die Geschenke sind schon ausgepackt – hab einen schönen Tag!")}
         conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'birthday', NULL, ?, ?, ?)",
                      (ts, today.isoformat(), GIFT_METERS, str(today.year)))
         if habits._add_chest(conn, f"geburtstag:{today.year}", "geburtstag", 3, today):
-            gifts.append("🎁 eine legendäre Schatzkiste (dreimal antippen – vielleicht wird sie RAR!)")
+            gifts.append(_tr("🎁 eine legendäre Schatzkiste (dreimal antippen – vielleicht wird sie RAR!)"))
         stock = 0
         for e in conn.execute("SELECT kind FROM habit_events WHERE kind IN ('freezer_earned', 'freezer_used') ORDER BY id"):
             stock += 1 if e["kind"] == "freezer_earned" else -1
         if stock < habits.FREEZER_MAX:
             conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'freezer_earned', NULL, ?, 0, 'geburtstag')",
                          (ts, today.isoformat()))
-            gifts.append("🧊 ein Streak-Freezer")
-        gifts.append("🎂 das Abzeichen „Geburtstagskind“")
+            gifts.append(_tr("🧊 ein Streak-Freezer"))
+        gifts.append(_tr("🎂 das Abzeichen „Geburtstagskind“"))
     a = age(today)
     return {"status": "ok", "already": False, "gifts": gifts,
-            "message": ("🎂 " + config.hello(f"Alles Gute zum {a}. Geburtstag" if a else "Alles Gute zum Geburtstag") + "!") + "\n" + "\n".join(gifts)}
+            "message": ("🎂 " + config.hello(_tr("Alles Gute zum {a}. Geburtstag", a=a) if a else _tr("Alles Gute zum Geburtstag")) + "!") + "\n" + "\n".join(gifts)}

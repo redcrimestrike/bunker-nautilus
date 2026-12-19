@@ -10,6 +10,7 @@ from database import get_db, meta_get, meta_set
 from services import battery_stats, budget, habits, watch
 from services.mailer import is_configured
 from utils import german_date, num
+from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
 
@@ -31,7 +32,7 @@ def _money(start: date, end: date) -> str:
     spent = sum(r["cents"] for r in rows if r["kind"] == "aus")
     income = sum(r["cents"] for r in rows if r["kind"] == "ein")
     if not rows:
-        return "Diese Woche nichts eingetragen."
+        return _tr("Diese Woche nichts eingetragen.")
     by_cat: Dict[str, int] = {}
     for r in rows:
         if r["kind"] == "aus":
@@ -43,7 +44,7 @@ def _money(start: date, end: date) -> str:
         lines.append(f"  {budget.ICONS.get(name, '🏷️')} {name}: {budget.euro(cents)}")
     month = budget.summary()
     if month["limit"]:
-        lines.append(f"Monatsbudget: {month['limit_percent']} % verbraucht, noch {budget.euro(max(month['left'], 0))} übrig.")
+        lines.append(_tr("Monatsbudget: {v0} % verbraucht, noch {v1} übrig.", v0=month['limit_percent'], v1=budget.euro(max(month['left'], 0))))
     return "\n".join(lines)
 
 
@@ -51,13 +52,13 @@ def _habits(start: date, end: date) -> str:
     st = habits.state(award=False)
     rows = st["habits"]
     if not rows:
-        return "Keine Gewohnheiten angelegt."
+        return _tr("Keine Gewohnheiten angelegt.")
     days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
     with get_db() as conn:
         log = {(r["habit_id"], r["day"]): r["kind"] or "done" for r in conn.execute(
             "SELECT habit_id, day, kind FROM habit_log WHERE day >= ? AND day <= ?", (start.isoformat(), end.isoformat()))}
     lines = [f"🌊 {st['depth_label']} Tiefe · ⚓ {st['rank']} · 🧊 {st['freezers']}/{st['freezer_max']} Freezer"
-             + (f" · 🌟 {st['perfect_weeks']} perfekte Wochen" if st["perfect_weeks"] else "")]
+             + (_tr(" · 🌟 {v0} perfekte Wochen", v0=st['perfect_weeks']) if st["perfect_weeks"] else "")]
     for h in rows:
         marks, done, planned = [], 0, 0
         for d in days:
@@ -73,11 +74,11 @@ def _habits(start: date, end: date) -> str:
                 marks.append("○" if is_planned else "·")
         streak = f" · 🔥 {h['streak']}" if h["streak"] else ""
         lines.append(f"{h['emoji'] + ' ' if h['emoji'] else ''}{h['name']}: {''.join(marks)} {done}/{planned}{streak}")
-    lines.append("● erledigt · ❄ mit Freezer gerettet · ○ verpasst · · frei")
+    lines.append(_tr("● erledigt · ❄ mit Freezer gerettet · ○ verpasst · · frei"))
     wk = habits.week_review(end)
     if wk and wk["quote"] is not None:
         lines.append(f"📊 {wk['quote']} % erledigt · +{wk['gained']} m Tiefe"
-                     + (f" · 🎁 {wk['chests']} Kisten gefunden" if wk["chests"] else ""))
+                     + (_tr(" · 🎁 {v0} Kisten gefunden", v0=wk['chests']) if wk["chests"] else ""))
         c = wk["challenge"]
         if c:
             lines.append(f"🧭 Expedition {c['title']}: " + ("geschafft ✅" if c["done"] else f"{c['cur']}/{c['target']}"))
@@ -91,10 +92,10 @@ def _tasks(start: date) -> str:
         open_ = conn.execute("SELECT COUNT(*) AS n FROM tasks WHERE done = 0").fetchone()["n"]
         new = conn.execute("SELECT COUNT(*) AS n FROM tasks WHERE substr(created_at, 1, 10) >= ?",
                            (start.isoformat(),)).fetchone()["n"]
-    lines = [f"Erledigt: {len(done)} · neu: {new} · noch offen: {open_}"]
+    lines = [_tr("Erledigt: {v0} · neu: {new} · noch offen: {open_}", v0=len(done), new=new, open_=open_)]
     lines += [f"  ✓ {r['text']}" for r in done[:8]]
     if len(done) > 8:
-        lines.append(f"  … und {len(done) - 8} weitere")
+        lines.append(_tr("  … und {v0} weitere", v0=len(done) - 8))
     return "\n".join(lines)
 
 
@@ -113,16 +114,16 @@ def _pi(start: date) -> str:
         longest = max((o["seconds"] for o in net["outages"]), default=0)
         count = len(net["outages"])
         lines.append(f"Internet: {num(net['available'])} % erreichbar, Ø {net['avg_ms']} ms, "
-                     + (f"{count} {'Ausfall' if count == 1 else 'Ausfälle'} (längster {round(longest / 60)} min)" if count
-                        else "keine Ausfälle"))
+                     + (_tr("{count} {v1} (längster {v2} min)", count=count, v1=_tr('Ausfall') if count == 1 else _tr('Ausfälle'), v2=round(longest / 60)) if count
+                        else _tr("keine Ausfälle")))
     st = watch.storage_level()
-    lines.append(f"SD-Karte: {num(st['free_gb'])} GB frei ({st['free_percent']} %)")
+    lines.append(_tr("SD-Karte: {v0} GB frei ({v1} %)", v0=num(st['free_gb']), v1=st['free_percent']))
     sec = watch.security_summary(24 * days)["counts"]
-    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", "falsche Passwörter"), ("ssh_fail", "SSH-Fehlversuche"),
-                                                  ("ssh_ok", "SSH-Anmeldungen"), ("new_device", "neue Geräte")) if sec.get(k)]
-    lines.append("Sicherheit: " + (", ".join(parts) if parts else "alles ruhig"))
+    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", _tr("falsche Passwörter")), ("ssh_fail", "SSH-Fehlversuche"),
+                                                  ("ssh_ok", "SSH-Anmeldungen"), ("new_device", _tr("neue Geräte"))) if sec.get(k)]
+    lines.append("Sicherheit: " + (", ".join(parts) if parts else _tr("alles ruhig")))
     if files:
-        lines.append(f"Datei-Ablage: {files} neue Datei{'en' if files != 1 else ''}")
+        lines.append(_tr("Datei-Ablage: {files} neue Datei{v1}", files=files, v1='en' if files != 1 else ''))
     return "\n".join(lines)
 
 
@@ -148,18 +149,18 @@ def _batteries(start: date) -> str:
         state = f"≈ {live['now']} %" if live["estimated"] else f"{live['now']} %"
         lines.append(f"  Jetzt: {state}" + (f" – {live['text']}" if live["text"] else ""))
         if w.get("drain"):
-            line = f"  Verbrauch: Ø {num(w['drain'])} %/Std im Akkubetrieb"
+            line = _tr("  Verbrauch: Ø {v0} %/Std im Akkubetrieb", v0=num(w['drain']))
             if prof.get("rate_last_week"):
                 change = round((w["drain"] - prof["rate_last_week"]) / prof["rate_last_week"] * 100)
                 if abs(change) >= 5:
-                    line += f" ({'+' if change > 0 else ''}{change} % ggü. Vorwoche)"
+                    line += _tr(" ({v0}{change} % ggü. Vorwoche)", v0='+' if change > 0 else '', change=change)
                 else:
-                    line += " (wie in der Vorwoche)"
+                    line += _tr(" (wie in der Vorwoche)")
             lines.append(line)
-            lines.append(f"  Eine Ladung reicht ≈ {battery_stats._duration_text(100 / w['drain']).replace('Tagen', 'Tage')}")
-        lines.append(f"  Verbraucht: {w['used']} % · geladen: {w['charged']} % (≈ {num(w['charged'] / 100)} volle Ladungen)")
+            lines.append(_tr("  Eine Ladung reicht ≈ {v0}", v0=battery_stats._duration_text(100 / w['drain']).replace('Tagen', _tr('Tage'))))
+        lines.append(_tr("  Verbraucht: {v0} % · geladen: {v1} % (≈ {v2} volle Ladungen)", v0=w['used'], v1=w['charged'], v2=num(w['charged'] / 100)))
         if w.get("sessions"):
-            line = f"  Ladevorgänge: {w['sessions']}, davon {w['overnight']} über Nacht · Ø +{w.get('avg_session', 0)} % pro Ladung"
+            line = _tr("  Ladevorgänge: {v0}, davon {v1} über Nacht · Ø +{v2} % pro Ladung", v0=w['sessions'], v1=w['overnight'], v2=w.get('avg_session', 0))
             lines.append(line)
         from services import charging
         curve = charging.summary_text(prof.get("charge_model"))
@@ -169,33 +170,33 @@ def _batteries(start: date) -> str:
             lines.append(f"  Ladetempo: 20→80 % in ≈ {battery_stats._duration_text(60 / prof['charge_fast'])}"
                          + (f", 80→100 % in ≈ {battery_stats._duration_text(20 / prof['charge_slow'])}" if prof.get("charge_slow") else ""))
         low_at = w["lowest_at"]
-        lines.append(f"  Tiefster Stand: {w['lowest']} % ({WD[low_at.weekday()]} {low_at:%H:%M})"
+        lines.append(_tr("  Tiefster Stand: {v0} % ({v1} {v2})", v0=w['lowest'], v1=WD[low_at.weekday()], v2=format(low_at, '%H:%M'))
                      + (f" · {w['below']}× unter {config.BATTERY_ALERT_THRESHOLD} %" if w["below"] else ""))
         if w.get("top_day"):
             d = date.fromisoformat(w["top_day"][0])
-            lines.append(f"  Stärkster Tag: {WD[d.weekday()]} {d:%d.%m.} mit {w['top_day'][1]} % Verbrauch")
+            lines.append(_tr("  Stärkster Tag: {v0} {v1} mit {v2} % Verbrauch", v0=WD[d.weekday()], v1=format(d, '%d.%m.'), v2=w['top_day'][1]))
         # Tipps
         tips = []
         if w["full_hours"] >= 20:
-            tips.append(f"{w['full_hours']} Std bei 100 % am Kabel – „Optimiertes Laden“ bzw. „80 %-Limit“ schont den Akku")
+            tips.append(_tr("{v0} Std bei 100 % am Kabel – „Optimiertes Laden“ bzw. „80 %-Limit“ schont den Akku", v0=w['full_hours']))
         if w["below"] >= 3:
-            tips.append("oft fast leer – tagsüber zwischendurch laden, tiefe Entladung stresst den Akku")
+            tips.append(_tr("oft fast leer – tagsüber zwischendurch laden, tiefe Entladung stresst den Akku"))
         if w.get("drain") and prof.get("rate_last_week") and w["drain"] > prof["rate_last_week"] * 1.3:
-            tips.append("deutlich mehr Verbrauch als letzte Woche – evtl. eine App, die im Hintergrund läuft?")
+            tips.append(_tr("deutlich mehr Verbrauch als letzte Woche – evtl. eine App, die im Hintergrund läuft?"))
         lines += [f"  💡 {t}" for t in tips]
         try:
             from services import battery_probe
             acc = battery_probe.accuracy(device)
             if acc["probes"]:
                 fac = battery_probe.factor(device)
-                lines.append(f"  🎯 Schätzproben: Ø {num(acc['mean_error'])} % daneben ({acc['answered']} beantwortet"
+                lines.append(_tr("  🎯 Schätzproben: Ø {v0} % daneben ({v1} beantwortet", v0=num(acc['mean_error']), v1=acc['answered'])
                              + (f", {acc['missed']} verpasst" if acc["missed"] else "") + ")"
                              + (f" · Verbrauch ×{num(fac, 2)}" if abs(fac - 1) >= 0.05 else ""))
         except Exception:
             pass
-        lines.append(f"  ({w['reports']} Meldungen diese Woche)")
+        lines.append(_tr("  ({v0} Meldungen diese Woche)", v0=w['reports']))
         blocks.append("\n".join(lines))
-    return "\n\n".join(blocks) or "Diese Woche keine Akku-Meldungen."
+    return "\n\n".join(blocks) or _tr("Diese Woche keine Akku-Meldungen.")
 
 
 def _outlook(today: date) -> str:
@@ -208,21 +209,21 @@ def _outlook(today: date) -> str:
             "SELECT text, remind_at FROM tasks WHERE done = 0 AND remind_at IS NOT NULL AND remind_at >= ? AND remind_at < ? "
             "ORDER BY remind_at", (nxt.isoformat(), until.isoformat())).fetchall()
         open_tasks = conn.execute("SELECT text, created_at FROM tasks WHERE done = 0 ORDER BY created_at").fetchall()
-    lines.append("🔔 Erinnerungen:" if reminders else "🔔 Keine Erinnerungen geplant.")
+    lines.append("🔔 Erinnerungen:" if reminders else _tr("🔔 Keine Erinnerungen geplant."))
     for r in reminders[:10]:
         d = datetime.fromisoformat(r["remind_at"])
         lines.append(f"  {WD[d.weekday()]} {d:%d.%m. %H:%M} – {r['text']}")
     if open_tasks:
         oldest = open_tasks[0]
         age = (today - date.fromisoformat(oldest["created_at"][:10])).days
-        lines.append(f"✅ {len(open_tasks)} offene Aufgaben" + (f", die älteste seit {age} Tagen: „{oldest['text']}“" if age >= 3 else ""))
+        lines.append(_tr("✅ {v0} offene Aufgaben", v0=len(open_tasks)) + (_tr(", die älteste seit {age} Tagen: „{v1}“", age=age, v1=oldest['text']) if age >= 3 else ""))
 
     rows = habits.list_habits()
     streaks = [h for h in rows if h["streak"] >= 2]
     for h in sorted(streaks, key=lambda h: -h["streak"])[:3]:
-        goal = f" – Rekord ({h['best']}) in Reichweite!" if h["best"] > h["streak"] and h["best"] - h["streak"] <= 7 else \
-            " – neuer Rekord läuft! 🏆" if h["streak"] >= h["best"] and h["streak"] >= 5 else ""
-        lines.append(f"🔥 {h['name']}: Serie {h['streak']} Tage weiterführen{goal}")
+        goal = _tr(" – Rekord ({v0}) in Reichweite!", v0=h['best']) if h["best"] > h["streak"] and h["best"] - h["streak"] <= 7 else \
+            _tr(" – neuer Rekord läuft! 🏆") if h["streak"] >= h["best"] and h["streak"] >= 5 else ""
+        lines.append(_tr("🔥 {v0}: Serie {v1} Tage weiterführen{goal}", v0=h['name'], v1=h['streak'], goal=goal))
 
     month = budget.summary()
     if month["limit"]:
@@ -230,7 +231,7 @@ def _outlook(today: date) -> str:
         days_left = (last - today).days
         if days_left > 0 and month["left"] is not None:
             per_day = max(month["left"], 0) / days_left
-            lines.append(f"💶 Budget: noch {budget.euro(max(month['left'], 0))} für {days_left} Tage → ≈ {budget.euro(round(per_day))} pro Tag")
+            lines.append(_tr("💶 Budget: noch {v0} für {days_left} Tage → ≈ {v2} pro Tag", v0=budget.euro(max(month['left'], 0)), days_left=days_left, v2=budget.euro(round(per_day))))
 
     try:
         from services.weather import week_outlook
@@ -277,10 +278,10 @@ def _places(start: date, end: date) -> str:
         return ""
     top = sorted(by_place.items(), key=lambda x: -x[1])[:4]
     new = [p["name"] for p in data["places"] if start.isoformat() <= p["first"][:10] <= end.isoformat()]
-    lines = [" · ".join(f"{n} {places._fmt_h(m)}" for n, m in top) or "nur unterwegs",
-             f"🚶 rund {places._km(total_km)} an {days} {'Tag' if days == 1 else 'Tagen'}"]
+    lines = [" · ".join(f"{n} {places._fmt_h(m)}" for n, m in top) or _tr("nur unterwegs"),
+             _tr("🚶 rund {v0} an {days} {v2}", v0=places._km(total_km), days=days, v2=_tr('Tag') if days == 1 else _tr('Tagen'))]
     if new:
-        lines.append("✨ Neu entdeckt: " + ", ".join(new[:5]))
+        lines.append(_tr("✨ Neu entdeckt: ") + ", ".join(new[:5]))
     return "\n".join(lines)
 
 
@@ -289,26 +290,26 @@ def weekly_report(today: Optional[date] = None) -> str:
     sections = [
         ("💶 HAUSHALTSBUCH", _money(start, end)),
         ("🎯 GEWOHNHEITEN", _habits(start, end)),
-        ("⚓ AN BORD", "\n".join(x for x in (
+        (_tr("⚓ AN BORD"), "\n".join(x for x in (
             _safe(lambda: __import__("services.dive", fromlist=["x"]).report_week(start, end)),
             _safe(lambda: __import__("services.funde", fromlist=["x"]).week_text(start.isoformat()))) if x)),
         ("📍 UNTERWEGS", _safe(lambda: _places(start, end))),
         ("✅ AUFGABEN", _tasks(start)),
-        ("🔋 AKKUS DER WOCHE", _batteries(start)),
-        ("🖥️ PI & WÄCHTER", _pi(start)),
-        ("🔭 AUSBLICK AUF DIE NÄCHSTE WOCHE", _outlook(end)),
+        (_tr("🔋 AKKUS DER WOCHE"), _batteries(start)),
+        (_tr("🖥️ PI & WÄCHTER"), _pi(start)),
+        (_tr("🔭 AUSBLICK AUF DIE NÄCHSTE WOCHE"), _outlook(end)),
     ]
     sections = modules.keep_sections(sections)
-    head = f"Dein Wochenrückblick 📊\n{start:%d.%m.} – {end:%d.%m.%Y}"
-    parts = [head] + [f"{title}\n{body}" for title, body in sections if body] + ["Schönen Sonntag! – Bunker: Nautilus"]
+    head = _tr("Dein Wochenrückblick 📊\n{v0} – {v1}", v0=format(start, '%d.%m.'), v1=format(end, '%d.%m.%Y'))
+    parts = [head] + [f"{title}\n{body}" for title, body in sections if body] + [_tr("Schönen Sonntag! – Bunker: Nautilus")]
     return "\n\n".join(parts)
 
 
 def send() -> None:
     from services import scheduler
     from services.notify import report
-    report(f"📊 Wochenrückblick – {german_date(datetime.now())}", weekly_report(),
-           "📊 Dein Wochenrückblick ist da", ["bar_chart"], scheduler._teaser())
+    report(_tr("📊 Wochenrückblick – {v0}", v0=german_date(datetime.now())), weekly_report(),
+           _tr("📊 Dein Wochenrückblick ist da"), ["bar_chart"], scheduler._teaser())
 
 
 def due(now: Optional[datetime] = None) -> bool:

@@ -7,6 +7,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from config import DB_PATH
+from services.i18n import t as _tr
 
 TEMP_WARN = 75.0      # °C – ab 80 °C drosselt der Pi
 DISK_WARN_PERCENT = 10  # Warnung, wenn weniger frei ist
@@ -93,15 +94,15 @@ def get_status() -> Dict[str, Any]:
 def _warnings(s: Dict[str, Any]) -> List[str]:
     warnings = []
     if s["cpu_temp"] is not None and s["cpu_temp"] >= TEMP_WARN:
-        warnings.append(f"CPU ist sehr warm ({s['cpu_temp']:.0f} °C)")
+        warnings.append(_tr("CPU ist sehr warm ({v0} °C)", v0=format(s['cpu_temp'], '.0f')))
     if s["disk"]["free_percent"] < DISK_WARN_PERCENT:
-        warnings.append(f"SD-Karte fast voll (nur {s['disk']['free_gb']} GB frei)")
+        warnings.append(_tr("SD-Karte fast voll (nur {v0} GB frei)", v0=s['disk']['free_gb']))
     if s["memory"] and s["memory"]["percent"] >= MEM_WARN_PERCENT:
-        warnings.append(f"Arbeitsspeicher fast voll ({s['memory']['percent']} %)")
+        warnings.append(_tr("Arbeitsspeicher fast voll ({v0} %)", v0=s['memory']['percent']))
     if s["power"] and s["power"]["now"]:
-        warnings.append("Stromversorgung: " + ", ".join(s["power"]["now"]) + " – Netzteil prüfen")
+        warnings.append("Stromversorgung: " + ", ".join(s["power"]["now"]) + _tr(" – Netzteil prüfen"))
     elif s["power"] and "Unterspannung" in s["power"]["since_boot"]:
-        warnings.append("Seit dem Start gab es Unterspannung – Netzteil/Kabel prüfen")
+        warnings.append(_tr("Seit dem Start gab es Unterspannung – Netzteil/Kabel prüfen"))
     return warnings
 
 
@@ -120,7 +121,7 @@ def _own_cpu_seconds() -> Optional[float]:
     try:
         rel = next(l.split(":", 2)[2] for l in _read("/proc/self/cgroup").splitlines() if l.startswith("0::"))
         if rel.strip() in ("", "/"):
-            raise ValueError("keine eigene cgroup")     # sonst wäre es die CPU-Zeit des ganzen Systems
+            raise ValueError(_tr("keine eigene cgroup"))     # sonst wäre es die CPU-Zeit des ganzen Systems
         for line in open(f"/sys/fs/cgroup{rel.strip()}/cpu.stat"):
             if line.startswith("usage_usec"):
                 return int(line.split()[1]) / 1e6
@@ -179,8 +180,8 @@ def load_info() -> Dict[str, Any]:
 def load_text() -> str:
     info = load_info()
     if info["nautilus"] is None:
-        return "Last-Messung läuft noch (braucht etwa eine Minute nach dem Start)."
-    text = f"Nautilus selbst: {str(info['nautilus']).replace('.', ',')} % der CPU"
+        return _tr("Last-Messung läuft noch (braucht etwa eine Minute nach dem Start).")
+    text = _tr("Nautilus selbst: {v0} % der CPU", v0=str(info['nautilus']).replace('.', ','))
     if info["top"]:
-        text += "\nGrößte Verbraucher: " + ", ".join(f"{n} {str(p).replace('.', ',')} %" for n, p in info["top"])
+        text += _tr("\nGrößte Verbraucher: ") + ", ".join(f"{n} {str(p).replace('.', ',')} %" for n, p in info["top"])
     return text

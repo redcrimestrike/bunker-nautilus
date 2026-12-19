@@ -11,6 +11,7 @@ Während eines Ladevorgangs verfeinert jede neue Meldung das Tempo dieses einen 
 import math
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
+from services.i18n import t as _tr
 
 Point = Tuple[float, int, Optional[int]]
 
@@ -317,12 +318,12 @@ def summary_text(model: Optional[Dict[str, Any]]) -> str:
     if s["cap"]:
         parts.append(f"Ladegrenze {s['cap']} %")
     if s["hold"] and not s["cap"]:
-        parts.append(f"nachts Halt bei 80 % bis ≈ {clock(s['hold']['release'])}")
+        parts.append(_tr("nachts Halt bei 80 % bis ≈ {v0}", v0=clock(s['hold']['release'])))
     if s["chargers"]:
         parts.append(f"Netzteil {s['chargers']}")
     text = "Ladekurve: " + " · ".join(parts)
     if s["accuracy"] is not None:
-        text += f" · Lade-Schätzung ±{str(s['accuracy']).replace('.', ',')} %"
+        text += _tr(" · Lade-Schätzung ±{v0} %", v0=str(s['accuracy']).replace('.', ','))
     return text
 
 

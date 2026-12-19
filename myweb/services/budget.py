@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import config
 from database import get_db
 from services.notify import HIGH, NORMAL, notify
+from services.i18n import t as _tr
 
 MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli",
           "August", "September", "Oktober", "November", "Dezember"]
@@ -115,7 +116,7 @@ def parse_amount(raw: Any) -> int:
     try:
         return round(float(text) * 100)
     except ValueError:
-        raise BudgetError(f"Betrag nicht verstanden: „{raw}“")
+        raise BudgetError(_tr("Betrag nicht verstanden: „{raw}“", raw=raw))
 
 
 WEEKDAYS = ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag"]
@@ -144,11 +145,11 @@ def parse_day(line: str, today: Optional[date] = None) -> Tuple[date, str]:
         try:
             day = date(int(y) if y else today.year, mo, d)
         except ValueError:
-            raise BudgetError(f"Das Datum {d}.{mo}. gibt es nicht.")
+            raise BudgetError(_tr("Das Datum {d}.{mo}. gibt es nicht.", d=d, mo=mo))
         if not y and day > today:
             day = day.replace(year=today.year - 1)
         if day > today:
-            raise BudgetError("Das Datum liegt in der Zukunft.")
+            raise BudgetError(_tr("Das Datum liegt in der Zukunft."))
         return day, cut(m)
     return today, line
 
@@ -173,7 +174,7 @@ def parse_line(text: str) -> Dict[str, Any]:
     # dann mit Kommastellen, sonst die letzte Zahl.
     found = list(AMOUNT.finditer(line))
     if not found:
-        raise BudgetError("Kein Betrag gefunden – z. B. „12,50 Mittagessen“")
+        raise BudgetError(_tr("Kein Betrag gefunden – z. B. „12,50 Mittagessen“"))
     def rank(item):
         index, match = item
         marked = bool(match.group(3)) or bool(match.group(1)) or "€" in line[max(0, match.start() - 2):match.start()]
@@ -210,7 +211,7 @@ def add(text: str = "", amount: Any = None, category: str = "", note: str = "",
                  "note": (note or text).strip()[:200], "day": date.today()}
     else:
         if not text.strip():
-            raise BudgetError("Bitte Betrag und wofür angeben – z. B. „12,50 Mittagessen“")
+            raise BudgetError(_tr("Bitte Betrag und wofür angeben – z. B. „12,50 Mittagessen“"))
         entry = parse_line(text)
         if category:
             entry["category"] = _known_category(category)
@@ -218,13 +219,13 @@ def add(text: str = "", amount: Any = None, category: str = "", note: str = "",
         try:
             entry["day"] = date.fromisoformat(day[:10])
         except ValueError:
-            raise BudgetError("Datum bitte als JJJJ-MM-TT")
+            raise BudgetError(_tr("Datum bitte als JJJJ-MM-TT"))
         if entry["day"] > date.today():
-            raise BudgetError("Das Datum liegt in der Zukunft.")
+            raise BudgetError(_tr("Das Datum liegt in der Zukunft."))
     if entry["cents"] <= 0:
-        raise BudgetError("Der Betrag muss größer als 0 sein.")
+        raise BudgetError(_tr("Der Betrag muss größer als 0 sein."))
     if entry["cents"] > 100_000_000:
-        raise BudgetError("Der Betrag ist unrealistisch hoch.")
+        raise BudgetError(_tr("Der Betrag ist unrealistisch hoch."))
 
     with get_db() as conn:
         cur = conn.execute(
@@ -236,15 +237,15 @@ def add(text: str = "", amount: Any = None, category: str = "", note: str = "",
     what = f"{euro(entry['cents'])} {ICONS.get(entry['category'], '🏷️')} {entry['category']}"
     if entry["note"]:
         what += f" ({entry['note']})"
-    when = "" if entry["day"] == date.today() else (" für gestern" if entry["day"] == date.today() - timedelta(days=1)
-                                                     else f" für {entry['day']:%d.%m.%Y}")
+    when = "" if entry["day"] == date.today() else (_tr(" für gestern") if entry["day"] == date.today() - timedelta(days=1)
+                                                     else _tr(" für {v0}", v0=format(entry['day'], '%d.%m.%Y')))
     if entry["kind"] == "ein":
-        message = f"Einnahme eingetragen{when}: {what}."
+        message = _tr("Einnahme eingetragen{when}: {what}.", when=when, what=what)
     else:
-        message = f"Eingetragen{when}: {what}. {MONTHS[entry['day'].month - 1]} bisher: {euro(month['spent'])}."
+        message = _tr("Eingetragen{when}: {what}. {v2} bisher: {v3}.", when=when, what=what, v2=MONTHS[entry['day'].month - 1], v3=euro(month['spent']))
         if month["limit"]:
-            message += f" Noch {euro(month['left'])} übrig." if month["left"] >= 0 else \
-                f" Budget um {euro(-month['left'])} überschritten!"
+            message += _tr(" Noch {v0} übrig.", v0=euro(month['left'])) if month["left"] >= 0 else \
+                _tr(" Budget um {v0} überschritten!", v0=euro(-month['left']))
         _check_limit(month)
     from services import habits
     found = habits.maybe_chest("haushalt", str(cur.lastrowid))
@@ -263,7 +264,7 @@ def _month_bounds(month: str) -> Tuple[date, date]:
     try:
         first = datetime.strptime(month, "%Y-%m").date()
     except ValueError:
-        raise BudgetError("Monat bitte als JJJJ-MM")
+        raise BudgetError(_tr("Monat bitte als JJJJ-MM"))
     nxt = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
     return first, nxt
 
@@ -316,20 +317,20 @@ def summary(month: Optional[str] = None) -> Dict[str, Any]:
 def summary_text(month: Optional[str] = None) -> str:
     s = summary(month)
     if not s["entries"]:
-        return f"{s['label']}: noch nichts eingetragen."
+        return _tr("{v0}: noch nichts eingetragen.", v0=s['label'])
     lines = [f"{s['label']}: {euro(s['spent'])} ausgegeben"
              + (f", {euro(s['income'])} eingenommen" if s["income"] else "") + "."]
     if s["limit"]:
         if s["left"] >= 0:
-            lines.append(f"Budget: {s['limit_percent']} % von {euro(s['limit'])} – noch {euro(s['left'])} übrig.")
+            lines.append(_tr("Budget: {v0} % von {v1} – noch {v2} übrig.", v0=s['limit_percent'], v1=euro(s['limit']), v2=euro(s['left'])))
         else:
-            lines.append(f"Budget überschritten um {euro(-s['left'])}!")
+            lines.append(_tr("Budget überschritten um {v0}!", v0=euro(-s['left'])))
     if s["previous"]:
         diff = s["spent"] - s["previous"]
-        lines.append(f"Vormonat bis heute: {euro(s['previous'])} ({euro(diff, sign=True)}).")
+        lines.append(_tr("Vormonat bis heute: {v0} ({v1}).", v0=euro(s['previous']), v1=euro(diff, sign=True)))
     if s["categories"]:
         top = ", ".join(f"{c['name']} {euro(c['cents'])}" for c in s["categories"][:3])
-        lines.append(f"Größte Posten: {top}.")
+        lines.append(_tr("Größte Posten: {top}.", top=top))
     return "\n".join(lines)
 
 
@@ -350,10 +351,10 @@ def _check_limit(month: Dict[str, Any]) -> None:
         conn.execute("INSERT INTO meta (key, value) VALUES (?, ?) "
                      "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, mark))
     if level == 100:
-        notify("💸 Monatsbudget aufgebraucht",
-               f"{month['label']}: {euro(month['spent'])} von {euro(month['limit'])} ausgegeben.",
+        notify(_tr("💸 Monatsbudget aufgebraucht"),
+               _tr("{v0}: {v1} von {v2} ausgegeben.", v0=month['label'], v1=euro(month['spent']), v2=euro(month['limit'])),
                priority=HIGH, tags=["money_with_wings"])
     else:
-        notify("💶 80 % vom Monatsbudget",
-               f"{month['label']}: {euro(month['spent'])} von {euro(month['limit'])} – noch {euro(month['left'])} übrig.",
+        notify(_tr("💶 80 % vom Monatsbudget"),
+               _tr("{v0}: {v1} von {v2} – noch {v3} übrig.", v0=month['label'], v1=euro(month['spent']), v2=euro(month['limit']), v3=euro(month['left'])),
                priority=NORMAL, tags=["moneybag"])

@@ -1,6 +1,6 @@
 {% extends "page.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}{{ message.subject if message else "Mail" }} {{ _("· Bunker: Nautilus") }}{% endblock %}
+{% block title %}{{ message.subject if message else _("Mail") }} {{ _("· Bunker: Nautilus") }}{% endblock %}
 {% block style %}
     article.card { overflow: hidden; } .meta { grid-template-columns: auto minmax(0, 1fr) !important; } .head { padding-bottom: 14px; border-bottom: 1px solid var(--border); } .meta { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: .88rem; margin: 0; } .meta dt { color: var(--muted); } .meta dt, .meta dd { min-width: 0; } .meta dd { margin: 0; word-break: break-word; overflow-wrap: anywhere; } .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .body { padding: 16px 0 4px; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; max-width: 100%; font-size: .95rem; line-height: 1.55; } .attachments { padding-top: 12px; border-top: 1px solid var(--border); font-size: .88rem; margin-top: 12px; } .attachments ul { margin: 6px 0 0; padding-left: 18px; } #reply { margin-top: 16px; display: none; } #reply.open { display: block; } #reply h2 { font-size: 1rem; margin: 0 0 4px; display: flex; gap: 8px; align-items: center; } #reply textarea { min-height: 160px; margin: 10px 0; } .reply-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; } .check { display: inline-flex; gap: 6px; align-items: center; font-size: .85rem; color: var(--text-2); } .sent { color: var(--good); font-weight: 600; display: none; }
 {% endblock %}
@@ -24,11 +24,11 @@
           <button class="btn primary" type="button" id="reply-open">{{ icon("reply", 16) }} {{ _("Antworten") }}</button>
           {% endif %}
           <button class="btn" type="button" id="toggle" data-seen="{{ 'true' if message.seen else 'false' }}">
-            {{ "Als ungelesen markieren" if message.seen else "Als gelesen markieren" }}
+            {{ _("Als ungelesen markieren") if message.seen else _("Als gelesen markieren") }}
           </button>
         </div>
       </div>
-      <div class="body">{{ message.body|urlize(70, true, target="_blank") if message.body else "(Diese Mail enthält keinen Text.)" }}</div>
+      <div class="body">{{ message.body|urlize(70, true, target="_blank") if message.body else _("(Diese Mail enthält keinen Text.)") }}</div>
       {% if message.attachments or message.truncated %}
       <div class="attachments">
         {% if message.truncated %}<p class="notice">{{ _("Die Mail ist sehr groß – es wurde nur der Anfang geladen.") }}</p>{% endif %}

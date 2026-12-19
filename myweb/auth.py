@@ -9,6 +9,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 import config
 from services import api_tokens, login_link, watch
+from services.i18n import t as _tr
 
 security = HTTPBasic(realm="Bunker Nautilus", auto_error=False)
 
@@ -23,7 +24,7 @@ def require_auth(request: Request, credentials: Optional[HTTPBasicCredentials] =
         if api_tokens.check(header[7:].strip(), ip) is not None:
             watch.login_ok(ip)
             return config.USERNAME
-        watch.login_failed(ip, "ungültiger Kurzbefehl-Schlüssel")
+        watch.login_failed(ip, _tr("ungültiger Kurzbefehl-Schlüssel"))
     elif credentials is not None:
         user_ok = secrets.compare_digest(credentials.username.encode(), config.USERNAME.encode())
         pass_ok = secrets.compare_digest(credentials.password.encode(), config.PASSWORD.encode())
@@ -33,6 +34,6 @@ def require_auth(request: Request, credentials: Optional[HTTPBasicCredentials] =
         watch.login_failed(ip, f"Benutzer „{credentials.username[:40]}“")
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Ungültige Zugangsdaten",
+        detail=_tr("Ungültige Zugangsdaten"),
         headers={"WWW-Authenticate": 'Basic realm="Bunker Nautilus"'},
     )

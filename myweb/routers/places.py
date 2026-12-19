@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from auth import require_auth
 from services import places
 from templating import templates
+from services.i18n import t as _tr
 
 router = APIRouter(tags=["places"], dependencies=[Depends(require_auth)])
 
@@ -38,7 +39,7 @@ async def add_location(request: Request) -> Dict[str, Any]:
         else:
             data = dict(await request.form())
     except Exception:
-        raise HTTPException(status_code=422, detail="Bitte JSON oder Formular mit lat und lon schicken.")
+        raise HTTPException(status_code=422, detail=_tr("Bitte JSON oder Formular mit lat und lon schicken."))
     try:
         return places.add(data)
     except places.PlaceError as exc:

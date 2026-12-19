@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Dict, Optional
 
 import config
+from services.i18n import t as _tr
 
 ENV_PATH = config.BASE_DIR / ".env"
 
@@ -50,9 +51,9 @@ def update(values: Dict[str, str], path: Optional[Path] = None) -> None:
     path = path or ENV_PATH
     for key, value in values.items():
         if key not in ALLOWED:
-            raise EnvError(f"„{key}“ darf hier nicht geändert werden.")
+            raise EnvError(_tr("„{key}“ darf hier nicht geändert werden.", key=key))
         if "\n" in str(value) or "\r" in str(value) or len(str(value)) > 500:
-            raise EnvError(f"Ungültiger Wert für {key}.")
+            raise EnvError(_tr("Ungültiger Wert für {key}.", key=key))
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
     done = set()
     for i, line in enumerate(lines):

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from auth import require_auth
 from services import power
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/power", tags=["power"], dependencies=[Depends(require_auth)])
 
@@ -39,9 +40,9 @@ def set_power(body: ModeIn) -> Dict[str, Any]:
         power.end_emergency("manuell")
         return _with_message(power.status())
     if mode not in power.MODES:
-        raise HTTPException(status_code=422, detail="Modus: auto, leistung, ausgewogen, kuehl, brutal oder normal")
+        raise HTTPException(status_code=422, detail=_tr("Modus: auto, leistung, ausgewogen, kuehl, brutal oder normal"))
     if power.emergency_active():
-        power.end_emergency("Modus gewechselt")
+        power.end_emergency(_tr("Modus gewechselt"))
     return _with_message(power.set_mode(mode))
 
 

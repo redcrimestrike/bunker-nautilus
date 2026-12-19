@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from auth import require_auth
 from database import get_db
+from services.i18n import t as _tr
 
 router = APIRouter(prefix="/clipboard", tags=["clipboard"], dependencies=[Depends(require_auth)])
 
@@ -39,7 +40,7 @@ def latest_clip() -> str:
     """Nur der neueste Text als reiner Text – ideal für einen iPhone-Kurzbefehl."""
     clips = recent_clips(1)
     if not clips:
-        raise HTTPException(status_code=404, detail="Zwischenablage ist leer")
+        raise HTTPException(status_code=404, detail=_tr("Zwischenablage ist leer"))
     return clips[0]["text"]
 
 
@@ -55,7 +56,7 @@ def add_clip(clip: ClipIn) -> Dict[str, Any]:
             "DELETE FROM clipboard WHERE id NOT IN (SELECT id FROM clipboard ORDER BY id DESC LIMIT ?)",
             (KEEP_ENTRIES,),
         )
-    return {"status": "ok", "id": cur.lastrowid, "message": "Auf dem Pi-Clipboard abgelegt."}
+    return {"status": "ok", "id": cur.lastrowid, "message": _tr("Auf dem Pi-Clipboard abgelegt.")}
 
 
 @router.delete("/{clip_id}")
@@ -63,5 +64,5 @@ def delete_clip(clip_id: int) -> Dict[str, str]:
     with get_db() as conn:
         cur = conn.execute("DELETE FROM clipboard WHERE id = ?", (clip_id,))
     if cur.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
+        raise HTTPException(status_code=404, detail=_tr("Eintrag nicht gefunden"))
     return {"status": "ok"}
