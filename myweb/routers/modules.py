@@ -30,7 +30,7 @@ def _from_app(request: Request) -> None:
 
 @router.get("/module", response_class=HTMLResponse)
 def module_page(request: Request):
-    return templates.TemplateResponse(request, "module.html", {"mods": modules.state(), "confirm_word": CONFIRM_WORD})
+    return templates.TemplateResponse(request, "module.html", {"mods": modules.state(), "confirm_word": _tr(CONFIRM_WORD)})
 
 
 @router.get("/modules")
@@ -50,8 +50,8 @@ def module_switch(key: str, body: SwitchIn, request: Request) -> Dict[str, Any]:
 @router.post("/modules/{key}/remove")
 def module_remove(key: str, body: RemoveIn, request: Request) -> Dict[str, Any]:
     _from_app(request)
-    if body.confirm.strip().upper() != CONFIRM_WORD:
-        raise HTTPException(status_code=422, detail=_tr("Zur Sicherheit bitte „{v0}“ eintippen.", v0=CONFIRM_WORD))
+    if body.confirm.strip().upper() not in (CONFIRM_WORD, _tr(CONFIRM_WORD).upper()):
+        raise HTTPException(status_code=422, detail=_tr("Zur Sicherheit bitte „{v0}“ eintippen.", v0=_tr(CONFIRM_WORD)))
     try:
         return modules.remove(key)
     except modules.ModuleError as exc:

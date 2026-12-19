@@ -1,5 +1,7 @@
 # 📖 Anleitung: Bunker: Nautilus
 
+<p><b>🇩🇪 Deutsch</b> · <a href="en/README.md">🇬🇧 English</a></p>
+
 Diese Anleitung führt Dich vom leeren Raspberry Pi bis zur fertigen Kontrollzentrale – Schritt für Schritt, mit Bildern
 und ohne Vorwissen. Rechne für alles zusammen mit etwa einer Stunde.
 

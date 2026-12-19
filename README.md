@@ -1,5 +1,7 @@
 <p align="center"><img src="design/banner.svg" alt="Bunker: Nautilus – Deine Kontrollzentrale auf dem Raspberry Pi" width="100%"></p>
 
+<p align="center"><b>🇩🇪 Deutsch</b> · <a href="README.en.md">🇬🇧 English</a></p>
+
 # 🌊 Bunker: Nautilus
 
 **Deine eigene Kontrollzentrale für den Raspberry Pi** – im Look eines alten Forschungs-U-Boots.

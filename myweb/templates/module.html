@@ -49,12 +49,12 @@
     try {
       await send("PUT", "/modules/" + box.dataset.switch, { on: box.checked });
       card.classList.toggle("off", !box.checked);
-      card.querySelector(".state").textContent = box.checked ? "eingeschaltet" : T("ausgeschaltet – Daten bleiben erhalten");
-      toast((box.checked ? "✅ Eingeschaltet: " : "⏸️ Ausgeschaltet: ") + card.querySelector("h2").textContent);
+      card.querySelector(".state").textContent = box.checked ? T("eingeschaltet") : T("ausgeschaltet – Daten bleiben erhalten");
+      toast((box.checked ? T("✅ Eingeschaltet: ") : T("⏸️ Ausgeschaltet: ")) + card.querySelector("h2").textContent);
     } catch (e) { box.checked = !box.checked; toast("⚠️ " + e.message); }
   }));
   document.querySelectorAll("[data-remove]").forEach(btn => btn.addEventListener("click", async () => {
-    const word = prompt("„" + btn.dataset.name + "“ entfernen? Alle Daten dieses Moduls werden endgültig gelöscht.\n\nZur Sicherheit bitte {{ confirm_word }} eintippen:");
+    const word = prompt(T("„{n}“ entfernen? Alle Daten dieses Moduls werden endgültig gelöscht.\n\nZur Sicherheit bitte {w} eintippen:", { n: btn.dataset.name, w: "{{ confirm_word }}" }));
     if (word === null) return;
     try {
       const r = await send("POST", "/modules/" + btn.dataset.remove + "/remove", { confirm: word });

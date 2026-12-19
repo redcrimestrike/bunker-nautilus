@@ -6,6 +6,7 @@ Bunker Nautilus lernt pro Gerät aus den letzten 30 Tagen:
 Damit wird geschätzt, wo der Akku JETZT steht, auch wenn die letzte Meldung ein paar Stunden alt ist,
 und wann er voll bzw. leer ist.
 """
+import re
 import math
 import time
 from datetime import datetime, timedelta, timezone
@@ -63,7 +64,11 @@ _TAG_ALIASES = {"probe": "antwort", "schätzung": "antwort", "schaetzung": "antw
                 "sparen an": "spar an", "sparmodus an": "spar an", "stromsparmodus an": "spar an", "stromsparen an": "spar an",
                 "low power an": "spar an", "spar ein": "spar an",
                 "sparen aus": "spar aus", "sparmodus aus": "spar aus", "stromsparmodus aus": "spar aus",
-                "stromsparen aus": "spar aus", "low power aus": "spar aus"}
+                "stromsparen aus": "spar aus", "low power aus": "spar aus",
+                # Englisch
+                "self": "antwort", "me": "antwort", "manual": "antwort", "answer": "antwort", "estimate": "antwort",
+                "threshold": "schwelle", "low power on": "spar an", "low power off": "spar aus", "saver on": "spar an",
+                "saver off": "spar aus", "time": "zeit"}
 SAVE_ON, SAVE_OFF = "spar an", "spar aus"
 
 
@@ -72,6 +77,7 @@ def clean_tag(value: Any) -> Optional[str]:
     if value is None or isinstance(value, bool):
         return None
     text = " ".join(str(value).lower().split())[:40]
+    text = re.sub(r"^open (.+)", r"auf \1", re.sub(r"^close (.+)", r"zu \1", text))   # englisch: open Video / close Video
     return _TAG_ALIASES.get(text, text) or None
 
 

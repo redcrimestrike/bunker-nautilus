@@ -1,0 +1,82 @@
+# 7. Everyday use
+
+[← 6. Ad blocker](6-ad-blocker.md) · Next: [8. When something doesn't work →](8-troubleshooting.md)
+
+## The dashboard
+
+At the very top you see at a glance what matters: devices, open tasks, the depth of your Nautilus, weather and
+new mails. Below follow the cards – each can be collapsed with the arrow at the top right. On the iPhone you jump
+between the sections via the bar at the bottom. The menus arrange themselves by what you use most.
+
+<table><tr>
+<td width="33%"><img src="bilder/dashboard.png" alt="Dashboard light"></td>
+<td width="33%"><img src="bilder/dashboard-dunkel.png" alt="Dashboard dark"></td>
+<td width="33%"><img src="bilder/karte-gewohnheiten.png" alt="Habits"></td>
+</tr><tr><td align="center">Light …</td><td align="center">… and dark (follows the iPhone)</td><td align="center">Habits with a diving world</td></tr></table>
+
+| Card | What it does |
+|---|---|
+| 🔋 **Devices** | battery level of all devices, history, health and an estimate of when the battery will be empty |
+| ✅ **Tasks** | tasks with a reminder via notification (“tomorrow 9”, “in 30 min”, “friday 6 pm”, “14.10. 18:00”) |
+| 🎯 **Habits** | tick off, streaks, milestones – the more consistently you stick with it, the deeper the Nautilus dives |
+| 📝 **Notes** | jot something down quickly, also via shortcut |
+| 🌤️ **Weather** | your places with warnings and rain radar |
+| 🖥️ **Pi status** | temperature, storage, uptime – and warnings when something is wrong |
+
+<table><tr>
+<td width="33%"><img src="bilder/karte-aufgaben.png" alt="Tasks"></td>
+<td width="33%"><img src="bilder/karte-notizen.png" alt="Notes"></td>
+<td width="33%"><img src="bilder/karte-pi.png" alt="Pi status"></td>
+</tr></table>
+
+On top of that there are **reports**: an overview of the day in the morning, a summary in the evening and a weekly review
+on Sundays – via notification and, if set up, by mail.
+
+**Household budget:** type e.g. `12.50 lunch`, `+2000 salary` or `9.90 cinema yesterday` – Nautilus detects the
+category itself (`#leisure` sets it explicitly).
+
+**Language:** palette icon (top right) → **Display** → *Sprache · Language*. It applies to all devices.
+
+## Story mode (German)
+
+Under **On board** a game of its own is waiting: **“Nautilus – Deeper than ever”**. Tap **▶ Play** – you are the
+captain of the Nautilus and experience a story in five acts with puzzles, a sea chart, a workshop for
+parts, an on-board computer and several endings (some are well hidden).
+
+> 🇩🇪 The story is currently **only available in German** – even when the interface is set to English.
+
+- **Your name:** the story addresses you with the name from the setup. In the game menu (☰) you can change it
+  under **“Name des Kapitäns”** at any time.
+- **Save game:** stored on your Pi – you can start on the iPhone and continue on the PC.
+- **Reward:** whoever finds all endings gets a hidden badge and an **epic treasure chest** in the habits.
+- **Sound:** music and sounds can be switched off in the game menu; as soon as you leave the app, everything goes quiet.
+- **Secrets:** not everything in the story reveals itself. And in the game menu there is a **sealed logbook** –
+  only a radio message can open it. When will it come? Who knows.
+- Not your thing? Simply switch off the story mode under **Modules**.
+
+## Modules
+
+**Menu → Modules** shows everything Nautilus can do – with one switch per module.
+
+<p align="center"><img src="bilder/module.png" width="280" alt="The modules page"></p>
+
+- **Switch off:** the module disappears from dashboard, menu, shortcuts and reports and no longer runs in the
+  background. **Your data is kept** – if you switch it back on, everything is still there.
+- **Remove and delete data:** additionally deletes all data of this module. To be safe you have to type the word
+  `REMOVE`. This cannot be undone.
+
+## Updates
+
+New versions appear as a **release** with a version number (e.g. V1.1.1) – half-finished intermediate states never
+reach you. When a new version is available, you get a notification.
+
+**Install:** Dashboard → **System** section → *Update Nautilus* → **Update now**.
+You see what's new; afterwards Nautilus is unreachable for about 15 seconds. Your data, settings and
+passwords stay untouched.
+
+If you don't want to tap yourself, tick **Update automatically** there – then Nautilus installs new
+versions by itself and lets you know afterwards.
+
+> ℹ️ The version history (“What's new”) is written in German.
+
+Continue with **[8. When something doesn't work →](8-troubleshooting.md)**
