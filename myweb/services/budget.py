@@ -318,8 +318,8 @@ def summary_text(month: Optional[str] = None) -> str:
     s = summary(month)
     if not s["entries"]:
         return _tr("{v0}: noch nichts eingetragen.", v0=s['label'])
-    lines = [f"{s['label']}: {euro(s['spent'])} ausgegeben"
-             + (f", {euro(s['income'])} eingenommen" if s["income"] else "") + "."]
+    lines = [_tr("{v0}: {v1} ausgegeben", v0=s['label'], v1=euro(s['spent']))
+             + (_tr(", {v0} eingenommen", v0=euro(s['income'])) if s["income"] else "") + "."]
     if s["limit"]:
         if s["left"] >= 0:
             lines.append(_tr("Budget: {v0} % von {v1} – noch {v2} übrig.", v0=s['limit_percent'], v1=euro(s['limit']), v2=euro(s['left'])))

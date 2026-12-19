@@ -81,7 +81,7 @@ def open_door(n: int, today: Optional[date] = None) -> Dict[str, Any]:
         raise habits.HabitError(_tr("Türchen {n} ist noch zu – Geduld bis zum {n}. Dezember. 🎄", n=n))
     title, text, meters, chest, freezer = DOORS[n - 1]
     ts = datetime.now().astimezone().isoformat(timespec="seconds")
-    gifts = [f"🌊 +{meters} m Tiefe"]
+    gifts = [_tr("🌊 +{meters} m Tiefe", meters=meters)]
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT 1 FROM habit_events WHERE kind = 'advent' AND detail = ?", (f"{year}-{n}",)).fetchone():
@@ -89,7 +89,7 @@ def open_door(n: int, today: Optional[date] = None) -> Dict[str, Any]:
                     "message": _tr("🎄 Türchen {n}: {title}\n{text}", n=n, title=title, text=text)}
         conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'advent', NULL, ?, ?, ?)",
                      (ts, today.isoformat(), meters, f"{year}-{n}"))
-        if chest is not None and habits._add_chest(conn, f"advent:{year}:{n}", "advent", chest, today):
+        if chest is not None and habits._add_chest(conn, _tr("advent:{year}:{n}", year=year, n=n), "advent", chest, today):
             gifts.append(_tr("🎁 eine Schatzkiste ({v0}) – sie wartet bei den Gewohnheiten", v0=habits.TIERS[chest][0]))
         if freezer:
             stock = 0

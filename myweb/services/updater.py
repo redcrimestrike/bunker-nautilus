@@ -68,18 +68,18 @@ def bunkeros() -> Dict[str, Any]:
         return {"name": data.get("name", "BunkerOS"), "version": data.get("version", "V1.1.1"),
                 "history": data.get("history") or []}
     except (OSError, ValueError):
-        return {"name": "BunkerOS", "version": "V1.1.1", "history": []}
+        return {"name": _tr("BunkerOS"), "version": "V1.1.1", "history": []}
 
 
 def version_label() -> str:
-    return f"BunkerOS {bunkeros()['version']}"
+    return _tr("BunkerOS {v0}", v0=bunkeros()['version'])
 
 
 def _remote_os(ref: str) -> Optional[Dict[str, Any]]:
     url = (f"https://api.github.com/repos/{config.UPDATE_REPO}/contents/myweb/bunkeros.json"
            f"?ref={urllib.parse.quote(ref)}")
     req = _request(url)
-    req.add_header("Accept", "application/vnd.github.raw+json")
+    req.add_header(_tr("Accept"), "application/vnd.github.raw+json")
     try:
         with urllib.request.urlopen(req, timeout=15) as response:
             return json.load(response)
@@ -117,7 +117,7 @@ def _latest_release() -> Dict[str, Any]:
         raise
     tag = release["tag_name"]
     req = _request(f"https://api.github.com/repos/{config.UPDATE_REPO}/commits/{urllib.parse.quote(tag)}")
-    req.add_header("Accept", "application/vnd.github.sha")
+    req.add_header(_tr("Accept"), "application/vnd.github.sha")
     with urllib.request.urlopen(req, timeout=15) as response:
         sha = response.read().decode().strip()
     name = (release.get("name") or "").strip()
@@ -368,7 +368,7 @@ def announce_done() -> None:
         return                                     # uralt (z. B. Pi war lange aus) – nicht mehr melden
     pause = max(1, round(time.time() - float(info["at"])))
     how = SOURCE_TEXT.get(info.get("source") or "", "")
-    footer = _tr("\nNautilus läuft wieder – nach {pause} Sek. Neustart", pause=pause) + (f" · {how} gestartet" if how else "") + "."
+    footer = _tr("\nNautilus läuft wieder – nach {pause} Sek. Neustart", pause=pause) + (_tr(" · {how} gestartet", how=how) if how else "") + "."
     _push_result(_tr("✅ BunkerOS {v0} ist fertig installiert", v0=info.get('new')), (info.get("text") or "") + footer)
 
 

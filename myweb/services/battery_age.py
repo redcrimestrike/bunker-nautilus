@@ -68,8 +68,8 @@ def text(device: str) -> str:
         return _tr("Akku-Alterung: sammelt Daten seit {v0} (aussagekräftig ab 2 Monaten)", v0=s['since'])
     parts = []
     if s["idle_change"] is not None:
-        parts.append(f"Standby {'+' if s['idle_change'] > 0 else ''}{s['idle_change']} %")
+        parts.append(_tr("Standby {v0}{v1} %", v0='+' if s['idle_change'] > 0 else '', v1=s['idle_change']))
     if s["charge_change"] is not None:
-        parts.append(f"Ladetempo {'+' if s['charge_change'] > 0 else ''}{s['charge_change']} %")
+        parts.append(_tr("Ladetempo {v0}{v1} %", v0='+' if s['charge_change'] > 0 else '', v1=s['charge_change']))
     cap = _tr(", Kapazität grob {v0} %", v0=format(s['capacity_change'], '+d')) if s["capacity_change"] is not None else ""
     return _tr("Akku-Alterung seit {v0}: {v1} ({v2}{cap})", v0=s['since'], v1=s['verdict'], v2=' · '.join(parts), cap=cap)

@@ -264,10 +264,10 @@ def add_battery(report: BatteryReport, background: BackgroundTasks, request: Req
         state += _tr(" – Schätzprobe zählt nicht (zwischendurch geladen)")
     elif probe and probe.get("error") is not None:
         miss = abs(probe["error"])
-        state += _tr(" – Schätzprobe: ") + (_tr("genau getroffen 🎯") if miss < 1 else f"{miss:.0f} % daneben")
+        state += _tr(" – Schätzprobe: ") + (_tr("genau getroffen 🎯") if miss < 1 else _tr("{v0} % daneben", v0=format(miss, '.0f')))
         if not probe.get("by_hand"):
             state += _tr(" (automatische Meldung)")
-    return {"status": "ok", "percent": percent, "message": f"{report.device}: {percent} %{state} gespeichert."}
+    return {"status": "ok", "percent": percent, "message": _tr("{v0}: {percent} %{state} gespeichert.", v0=report.device, percent=percent, state=state)}
 
 
 @router.get("")

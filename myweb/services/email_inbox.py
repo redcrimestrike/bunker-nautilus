@@ -106,7 +106,7 @@ def _fetch_headers(imap: imaplib.IMAP4_SSL, uids: List[bytes]) -> List[Dict[str,
     if not uids:
         return []
     _, data = imap.uid("fetch", b",".join(uids),
-                       _tr("(UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])"))
+                       "(UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
     messages = [{**_meta(meta), **_header_summary(raw)} for meta, raw in _parse_fetch(data)]
     messages.sort(key=lambda m: int(m["uid"] or 0), reverse=True)
     return messages
@@ -222,7 +222,7 @@ def get_message(index: int, uid: str) -> Dict[str, Any]:
         raise MailError(_tr("Ungültige Mail-Kennung"))
     account = _account(index)
     with _mailbox(account) as imap:
-        _, data = imap.uid("fetch", uid, _tr("(UID FLAGS RFC822.SIZE)"))
+        _, data = imap.uid("fetch", uid, "(UID FLAGS RFC822.SIZE)")
         first = next((d[0] if isinstance(d, tuple) else d for d in data if d), b"")
         if b"UID" not in first:
             raise MailError(_tr("Mail nicht gefunden (vielleicht gelöscht oder verschoben)"))

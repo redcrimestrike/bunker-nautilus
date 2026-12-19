@@ -54,7 +54,7 @@ def _fetch() -> List[Dict[str, Any]]:
         try:
             return [{"location": loc["name"], "slots": met_no.rain_slots(loc["lat"], loc["lon"])} for loc in locs]
         except RuntimeError as second:
-            raise RuntimeError(f"{exc} · Ersatzquelle: {second}")
+            raise RuntimeError(_tr("{exc} · Ersatzquelle: {second}", exc=exc, second=second))
     results = data if isinstance(data, list) else [data]
     out = []
     for loc, item in zip(locs, results):
@@ -70,7 +70,7 @@ _cache = TTLCache(CACHE_SECONDS, _fetch, name="Regen-Radar")
 
 def _intensity(mm15: float) -> str:
     per_hour = mm15 * 4
-    return _tr("leichter Regen") if per_hour < 1.5 else "Regen" if per_hour < 5 else _tr("starker Regen")
+    return _tr("leichter Regen") if per_hour < 1.5 else _tr("Regen") if per_hour < 5 else _tr("starker Regen")
 
 
 def analyse(place: Dict[str, Any], now: Optional[datetime] = None) -> Dict[str, Any]:

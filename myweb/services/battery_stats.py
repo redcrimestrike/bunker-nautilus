@@ -1087,7 +1087,7 @@ def live(entry: Dict[str, Any]) -> Dict[str, Any]:
         result["activity"] = "hand"
     now_level = result["now"]
     if chg and chg.get("cap") and now_level >= chg["cap"] - 0.5:
-        result.update(state="full", text=f"Ladegrenze {chg['cap']} % erreicht")
+        result.update(state="full", text=_tr("Ladegrenze {v0} % erreicht", v0=chg['cap']))
     elif charging and now_level >= 100:
         result.update(state="full", text=_tr("voll geladen"))
     elif chg:
@@ -1095,7 +1095,7 @@ def live(entry: Dict[str, Any]) -> Dict[str, Any]:
         if chg["holding"]:
             text = _tr("hält {v0} % (Optimiertes Laden) bis ≈ {v1}", v0=round(now_level), v1=charging_model.clock(chg['release']))
             if eta is not None:
-                text += f" · voll {_clock(eta)}"
+                text += _tr(" · voll {v0}", v0=_clock(eta))
         elif eta is None:
             text = _tr("lädt sehr langsam")
         elif chg.get("cap"):

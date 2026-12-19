@@ -100,7 +100,7 @@ def _warnings(s: Dict[str, Any]) -> List[str]:
     if s["memory"] and s["memory"]["percent"] >= MEM_WARN_PERCENT:
         warnings.append(_tr("Arbeitsspeicher fast voll ({v0} %)", v0=s['memory']['percent']))
     if s["power"] and s["power"]["now"]:
-        warnings.append("Stromversorgung: " + ", ".join(s["power"]["now"]) + _tr(" – Netzteil prüfen"))
+        warnings.append(_tr("Stromversorgung: ") + ", ".join(s["power"]["now"]) + _tr(" – Netzteil prüfen"))
     elif s["power"] and "Unterspannung" in s["power"]["since_boot"]:
         warnings.append(_tr("Seit dem Start gab es Unterspannung – Netzteil/Kabel prüfen"))
     return warnings

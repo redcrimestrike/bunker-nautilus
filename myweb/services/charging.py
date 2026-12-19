@@ -303,7 +303,7 @@ def summary(model: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     n, d = out["night"], out["day"]
     out["chargers"] = None
     if n and d and max(n, d) / min(n, d) >= 1.25:
-        out["chargers"] = ("tagsüber" if d > n else "nachts") + f" ≈ {round(max(n, d) / min(n, d) * 100 - 100)} % schneller"
+        out["chargers"] = ("tagsüber" if d > n else "nachts") + _tr(" ≈ {v0} % schneller", v0=round(max(n, d) / min(n, d) * 100 - 100))
     return out
 
 
@@ -316,12 +316,12 @@ def summary_text(model: Optional[Dict[str, Any]]) -> str:
     if s["to100"]:
         parts.append(f"80→100 % ≈ {_duration_text(s['to100'])}")
     if s["cap"]:
-        parts.append(f"Ladegrenze {s['cap']} %")
+        parts.append(_tr("Ladegrenze {v0} %", v0=s['cap']))
     if s["hold"] and not s["cap"]:
         parts.append(_tr("nachts Halt bei 80 % bis ≈ {v0}", v0=clock(s['hold']['release'])))
     if s["chargers"]:
-        parts.append(f"Netzteil {s['chargers']}")
-    text = "Ladekurve: " + " · ".join(parts)
+        parts.append(_tr("Netzteil {v0}", v0=s['chargers']))
+    text = _tr("Ladekurve: ") + " · ".join(parts)
     if s["accuracy"] is not None:
         text += _tr(" · Lade-Schätzung ±{v0} %", v0=str(s['accuracy']).replace('.', ','))
     return text

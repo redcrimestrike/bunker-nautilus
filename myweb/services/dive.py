@@ -86,7 +86,7 @@ def _pick(day: date, st: Dict[str, Any], c: Dict[str, Any]) -> List[str]:
         pool.append("book")
     if c["chests_pending"] or c["chests_opened"]:
         pool.append("chest")
-    rng = random.Random(f"tauchgang:{day.isoformat()}")
+    rng = random.Random(_tr("tauchgang:{v0}", v0=day.isoformat()))
     rng.shuffle(pool)
     out: List[str] = []
     for q in ([first] if first else []) + pool:
@@ -180,8 +180,8 @@ def state(award: bool = True, st: Optional[Dict[str, Any]] = None) -> Dict[str, 
             conn.execute("INSERT INTO habit_events (ts, kind, habit_id, day, amount, detail) VALUES (?, 'dive', NULL, ?, ?, 'dive')",
                          (ts, today.isoformat(), DIVE_BONUS))
             news.append(_tr("🤿 Tauchgang geschafft – alle Tagesaufgaben erledigt! +{v0} m", v0=DIVE_BONUS))
-            if random.Random(f"tauchgang-kiste:{today}").random() < DIVE_CHEST_CHANCE and \
-                    habits._add_chest(conn, f"tauchgang:{today}", "tauchgang", 1, today):
+            if random.Random(_tr("tauchgang-kiste:{today}", today=today)).random() < DIVE_CHEST_CHANCE and \
+                    habits._add_chest(conn, _tr("tauchgang:{today}", today=today), "tauchgang", 1, today):
                 news.append(_tr("🎁 Beim Auftauchen gefunden: eine seltene Schatzkiste!"))
     streak = _streaks(_dive_days(), today)
     return {"quests": quests, "complete": complete, "done": sum(q["done"] for q in quests), "total": len(quests),
@@ -259,19 +259,19 @@ def logbook(days: int = 14) -> Dict[str, Any]:
                 d += timedelta(days=1)
         gained = habits._depth(hs, log, events, end) - habits._depth(hs, log, events, first - timedelta(days=1))
         dives = sum(1 for x in dive_set if first.isoformat() <= x <= end.isoformat())
-        names = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+        names = [_tr("Jänner"), _tr("Februar"), _tr("März"), _tr("April"), "Mai", _tr("Juni"), _tr("Juli"), _tr("August"), _tr("September"), _tr("Oktober"), _tr("November"), _tr("Dezember")]
         return {"label": f"{names[m - 1]} {y}", "quote": round(hit * 100 / planned) if planned else None, "gained": gained,
                 "dives": dives, "planned": planned, "hit": hit}
 
     lm_y, lm_m = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
     return {"rows": rows, "dive": dv, "st": st,
             "records": [
-                ("🌊", "Gesamttiefe", habits._fmt_m(st["depth"]) + f" · {st['rank']}"),
+                ("🌊", _tr("Gesamttiefe"), habits._fmt_m(st["depth"]) + f" · {st['rank']}"),
                 ("📈", _tr("Tiefster Tag (14 Tage)"), f"{habits._fmt_m(deepest['gained'])} am {deepest['label']}" if deepest and deepest["gained"] > 0 else "–"),
-                ("🔥", _tr("Längste Serie"), f"{best_habit['best']} Tage · {best_habit['name']}" if best_habit and best_habit["best"] else "–"),
-                ("🤿", "Tauchgänge", _tr("{v0} insgesamt · beste Serie {v1}", v0=dv['streak']['total'], v1=dv['streak']['best'])),
+                ("🔥", _tr("Längste Serie"), _tr("{v0} Tage · {v1}", v0=best_habit['best'], v1=best_habit['name']) if best_habit and best_habit["best"] else "–"),
+                ("🤿", _tr("Tauchgänge"), _tr("{v0} insgesamt · beste Serie {v1}", v0=dv['streak']['total'], v1=dv['streak']['best'])),
                 ("🌟", _tr("Perfekte Tage / Wochen"), f"{st['perfect_days']} / {st['perfect_weeks']}"),
-                ("🏛️", "Schatzkammer", f"{st['treasury']['found']}/{st['treasury']['total']} Fundstücke · {st['treasury']['opened']} Kisten geöffnet"),
+                ("🏛️", _tr("Schatzkammer"), f"{st['treasury']['found']}/{st['treasury']['total']} Fundstücke · {st['treasury']['opened']} Kisten geöffnet"),
             ],
             "months": [x for x in (month(today.year, today.month), month(lm_y, lm_m)) if x]}
 
@@ -283,7 +283,7 @@ def status_text() -> str:
     lines = [_tr("⚓ An Bord der Nautilus"), f"🌊 {st['depth_label']} · {st['zone_icon']} {st['zone']} · ⚓ {st['rank']}"
              + (_tr(" (noch {v0} bis {v1})", v0=habits._fmt_m(st['to_next']), v1=st['next_rank']) if st["next_rank"] else "")]
     if dv["quests"]:
-        lines.append(_tr("\n🤿 Tauchgang heute: {v0}/{v1}", v0=dv['done'], v1=dv['total']) + (" – geschafft! ✅" if dv["complete"] else ""))
+        lines.append(_tr("\n🤿 Tauchgang heute: {v0}/{v1}", v0=dv['done'], v1=dv['total']) + (_tr(" – geschafft! ✅") if dv["complete"] else ""))
         lines += [f"{'✅' if q['done'] else '⬜'} {q['icon']} {q['label']} (+{q['bonus']} m)" for q in dv["quests"]]
         if not dv["complete"]:
             lines.append(_tr("Alle drei: +{v0} m extra, manchmal eine Schatzkiste.", v0=dv['bonus']))
@@ -297,7 +297,7 @@ def status_text() -> str:
         lines.append(_tr("Als Nächstes: {v0} {v1} – {v2} ({v3} %)", v0=nxt['icon'], v1=nxt['name'], v2=nxt['cond'], v3=nxt['progress']))
     c = st["challenge"]
     if c:
-        state_txt = ("✅ geschafft!" if c["done"] else _tr("✖️ diese Woche nicht mehr schaffbar") if c["lost"]
+        state_txt = (_tr("✅ geschafft!") if c["done"] else _tr("✖️ diese Woche nicht mehr schaffbar") if c["lost"]
                      else f"{c['cur']}/{c['target']} · noch {c['days_left']} {'Tag' if c['days_left'] == 1 else 'Tage'}")
         lines.append(_tr("\n🧭 Expedition der Woche: {v0} {v1} – {v2}\n{state_txt}", v0=c['icon'], v1=c['title'], v2=c['text'], state_txt=state_txt)
                      + ("" if c["done"] else _tr(" · Belohnung: +{v0} m und eine epische Kiste", v0=c['bonus'])))
@@ -356,18 +356,18 @@ def report_evening() -> str:
     dv = state(award=True, st=st)
     gained = _gained(today, today)
     out = [(_tr("🤿 Tauchgang geschafft! ✅") if dv["complete"] else f"🤿 Tauchgang: {dv['done']}/{dv['total']} Tagesaufgaben")
-           + (f" · 🔥 Serie {dv['streak']['current']}" if dv["streak"]["current"] else "")]
+           + (_tr(" · 🔥 Serie {v0}", v0=dv['streak']['current']) if dv["streak"]["current"] else "")]
     left = [q for q in dv["quests"] if not q["done"]]
     if left and not dv["complete"]:
         out.append(_tr("Noch offen: ") + ", ".join(f"{q['icon']} {q['label']}" for q in left))
-    out.append(f"🌊 Heute +{habits._fmt_m(max(gained, 0))} getaucht · jetzt {st['depth_label']} ({st['rank']})")
+    out.append(_tr("🌊 Heute +{v0} getaucht · jetzt {v1} ({v2})", v0=habits._fmt_m(max(gained, 0)), v1=st['depth_label'], v2=st['rank']))
     with get_db() as conn:
         found = conn.execute("SELECT COUNT(*) AS n FROM habit_chests WHERE day = ?", (today.isoformat(),)).fetchone()["n"]
     if found:
         out.append(_tr("🎁 Heute {found} Schatzkiste{v1} gefunden", found=found, v1='n' if found > 1 else ''))
     c = st["challenge"]
     if c:
-        out.append(f"🧭 Expedition {c['title']}: " + ("geschafft ✅" if c["done"] else _tr("nicht mehr schaffbar") if c["lost"] else f"{c['cur']}/{c['target']}"))
+        out.append(_tr("🧭 Expedition {v0}: ", v0=c['title']) + (_tr("geschafft ✅") if c["done"] else _tr("nicht mehr schaffbar") if c["lost"] else f"{c['cur']}/{c['target']}"))
     return "\n".join(out)
 
 
@@ -378,9 +378,9 @@ def report_week(start: date, end: date) -> str:
     days = [d for d in _dive_days() if start <= d <= end]
     have = [e for e in dv["equipment"] if e["have"]]
     nxt = next((e for e in dv["equipment"] if not e["have"]), None)
-    out = [f"🌊 +{habits._fmt_m(max(_gained(start, end), 0))} getaucht · jetzt {st['depth_label']} ({st['rank']})",
+    out = [_tr("🌊 +{v0} getaucht · jetzt {v1} ({v2})", v0=habits._fmt_m(max(_gained(start, end), 0)), v1=st['depth_label'], v2=st['rank']),
            _tr("🤿 {v0} von 7 Tauchgängen · beste Serie bisher {v1}", v0=len(days), v1=dv['streak']['best']),
-           _tr("🛠️ Ausrüstung {v0}/{v1}", v0=len(have), v1=len(dv['equipment'])) + (_tr(" · als Nächstes {v0} {v1} ({v2} %)", v0=nxt['icon'], v1=nxt['name'], v2=nxt['progress']) if nxt else " – komplett! 🏆")]
+           _tr("🛠️ Ausrüstung {v0}/{v1}", v0=len(have), v1=len(dv['equipment'])) + (_tr(" · als Nächstes {v0} {v1} ({v2} %)", v0=nxt['icon'], v1=nxt['name'], v2=nxt['progress']) if nxt else _tr(" – komplett! 🏆"))]
     return "\n".join(out)
 
 

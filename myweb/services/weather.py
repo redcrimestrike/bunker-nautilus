@@ -91,7 +91,7 @@ def _fallback(exc: Exception, fetch) -> List[Dict[str, Any]]:
     try:
         return [fetch(loc) for loc in LOCATIONS]
     except RuntimeError as second:
-        raise RuntimeError(f"{exc} · Ersatzquelle: {second}")
+        raise RuntimeError(_tr("{exc} · Ersatzquelle: {second}", exc=exc, second=second))
 
 
 def _fetch() -> List[Dict[str, Any]]:

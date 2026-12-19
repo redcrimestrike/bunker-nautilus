@@ -21,6 +21,7 @@ def _safe(fn: Callable[[], str], fallback: str = "gerade nicht verfügbar") -> s
 def block(title: str, *parts: str) -> str:
     """Überschrift + Inhalt; leere Teile fallen weg."""
     body = [p.strip("\n") for p in parts if p and p.strip()]
+    title = _tr(title)
     return title + "\n" + "\n".join(body) if body else title
 
 
@@ -55,7 +56,7 @@ def battery() -> str:
         if st["text"]:
             head += f" – {st['text']}"
         lines.append(head)
-        detail = [f"gemeldet {st['reported']} % {time_ago(d['timestamp'], now)}"
+        detail = [_tr("gemeldet {v0} % {v1}", v0=st['reported'], v1=time_ago(d['timestamp'], now))
                   + (f" ({st['report_label']})" if st.get("report_label") else "")]
         if st.get("app") and st["age_hours"] < 4:
             detail.append(_tr("▶ {v0} läuft", v0=st['app']))
@@ -66,7 +67,7 @@ def battery() -> str:
         elif st.get("activity") == "eben":
             detail.append(_tr("eben benutzt"))
         if st.get("idle_hours") and st.get("state") == "discharging":
-            detail.append(f"liegend ≈ {_hours(st['idle_hours'])}")
+            detail.append(_tr("liegend ≈ {v0}", v0=_hours(st['idle_hours'])))
         lines.append("   " + " · ".join(detail))
         extra = []
         h = health.get(d["device"]) or {}
@@ -87,14 +88,14 @@ def battery() -> str:
         if why["lines"]:
             lines.append(_tr("   ℹ️ So rechnet der Pi:"))
             lines += [f"     – {x}" for x in why["lines"][1:]]
-    return block("🔋 AKKU", *lines)
+    return block(_tr("🔋 AKKU"), *lines)
 
 
 # ---------- Wetter, Aufgaben, Mails ----------
 
 def weather() -> str:
     from services import report
-    return block("🌤️ WETTER", _safe(report.weather_text))
+    return block(_tr("🌤️ WETTER"), _safe(report.weather_text))
 
 
 def tasks() -> str:
@@ -111,9 +112,9 @@ def mails() -> str:
     from services import report
     summary = _safe(report.inbox_text)
     if "Kein Postfach" in summary:
-        return block("📬 MAILS", summary)
+        return block(_tr("📬 MAILS"), summary)
     latest = _safe(lambda: report.latest_mail_text(max_chars=600), "")
-    return block("📬 MAILS", summary, ("— Neueste —\n" + latest) if latest else "")
+    return block(_tr("📬 MAILS"), summary, (_tr("— Neueste —\n") + latest) if latest else "")
 
 
 def daily_report() -> str:
@@ -142,7 +143,7 @@ def overview() -> str:
         if w["days"]:
             d = w["days"][0]
             line += f" ({d['temp_min']:.0f}–{d['temp_max']:.0f}°"
-            line += f", Regen {d['precipitation_probability']} %)" if d["precipitation_probability"] is not None else ")"
+            line += _tr(", Regen {v0} %)", v0=d['precipitation_probability']) if d["precipitation_probability"] is not None else ")"
         warn = weather_alerts.detect(data)
         if warn:
             line += "\n" + "\n".join(f"{x['icon']} {x['short']} – {x['location']}" for x in warn[:2])
@@ -161,7 +162,7 @@ def overview() -> str:
         rows = [x for x in t.list_tasks() if not x["done"]]
         if not rows:
             return _tr("✅ keine offenen Aufgaben")
-        line = f"✅ {len(rows)} {'Aufgabe' if len(rows) == 1 else 'Aufgaben'} offen"
+        line = _tr("✅ {v0} {v1} offen", v0=len(rows), v1=_tr('Aufgabe') if len(rows) == 1 else _tr('Aufgaben'))
         nxt = next((x for x in rows if x["remind_at"] and not x["reminded"]), None)
         return line + (f" – 🔔 {nxt['remind_label']}: {nxt['text']}" if nxt else "")
 
@@ -174,22 +175,22 @@ def overview() -> str:
         risk = [h for h in st["habits"] if h["at_risk"]]
         return (f"🎯 Gewohnheiten {st['done']}/{st['planned']}" + (" 🎉" if st["done"] == st["planned"] else "")
                 + (_tr(" · ⚠️ {v0} Serie{v1} in Gefahr", v0=len(risk), v1='n' if len(risk) > 1 else '') if risk else "")
-                + (f" · 🧊 {len(st['rescues'])} rettbar" if st["rescues"] else ""))
+                + (_tr(" · 🧊 {v0} rettbar", v0=len(st['rescues'])) if st["rescues"] else ""))
 
     def post() -> str:
         inbox = get_inbox()
         if not inbox["configured"]:
             return ""
         unread = sum(a["unread"] or 0 for a in inbox["accounts"])
-        return f"📬 {unread} ungelesen" if unread else _tr("📬 keine neuen Mails")
+        return _tr("📬 {unread} ungelesen", unread=unread) if unread else _tr("📬 keine neuen Mails")
 
     def geld() -> str:
         s = budget.summary()
         if not s["entries"]:
             return ""
-        line = f"💶 {s['label'].split()[0]}: {budget.euro(s['spent'])} ausgegeben"
+        line = _tr("💶 {v0}: {v1} ausgegeben", v0=s['label'].split()[0], v1=budget.euro(s['spent']))
         if s["limit"]:
-            line += f", noch {budget.euro(s['left'])}" if s["left"] >= 0 else _tr(", {v0} über Budget", v0=budget.euro(-s['left']))
+            line += _tr(", noch {v0}", v0=budget.euro(s['left'])) if s["left"] >= 0 else _tr(", {v0} über Budget", v0=budget.euro(-s['left']))
         return line
 
     def blocker() -> str:
@@ -229,8 +230,8 @@ def pi_status() -> str:
     """Status, Temperatur/Last und Wächter in einer Antwort."""
     from services import power, report, watch
     return "\n\n".join([
-        block("🖥️ PI-STATUS", _safe(report.system_text)),
-        block("🌡️ TEMPERATUR", _safe(power.status_text)),
+        block(_tr("🖥️ PI-STATUS"), _safe(report.system_text)),
+        block(_tr("🌡️ TEMPERATUR"), _safe(power.status_text)),
         block(_tr("🛡️ WÄCHTER"), _safe(watch.summary_text)),
     ])
 
@@ -254,7 +255,7 @@ def adventkalender() -> str:
 def fehlerbericht() -> str:
     """Bereinigter Fehlerbericht: Zustand, Dienste, Wächter und die Warnungen/Fehler der letzten 24 Std."""
     from services import diagnose
-    return "🩺 Fehlerbericht\n\n" + diagnose.report(24, compact=True)
+    return _tr("🩺 Fehlerbericht\n\n") + diagnose.report(24, compact=True)
 
 
 # ---------- Statistik (Rückblick 30 Tage) ----------
@@ -278,7 +279,7 @@ def statistik() -> str:
         h = stats.habits()
         if not h["habits"]:
             return ""
-        return "🎯 Gewohnheiten (14 Tage): " + " · ".join(
+        return _tr("🎯 Gewohnheiten (14 Tage): ") + " · ".join(
             f"{x['emoji']} {x['name']} {x['percent']} %" + (f" 🔥{x['streak']}" if x["streak"] > 1 else "") for x in h["habits"])
 
     def akku() -> str:
@@ -292,7 +293,7 @@ def statistik() -> str:
         if t["mean"] is not None:
             parts.append(_tr("🌡️ Pi Ø {v0} °C, höchstens {v1} °C", v0=num(t['mean']), v1=num(t['max'])))
         if n["uptime"] is not None:
-            parts.append(f"📶 Internet {num(n['uptime'], 2)} % erreichbar (14 Tage)")
+            parts.append(_tr("📶 Internet {v0} % erreichbar (14 Tage)", v0=num(n['uptime'], 2)))
         return "\n".join(parts)
 
     def blocker() -> str:

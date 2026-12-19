@@ -28,18 +28,18 @@ def battery_text() -> str:
             lines.append(f"{d['device']}: {d['battery']} ({time_ago(d['timestamp'], now)})")
             continue
         if state["estimated"]:
-            line = f"{d['device']}: etwa {state['now']} % (gemeldet {state['reported']} % {time_ago(d['timestamp'], now)})"
+            line = _tr("{v0}: etwa {v1} % (gemeldet {v2} % {v3})", v0=d['device'], v1=state['now'], v2=state['reported'], v3=time_ago(d['timestamp'], now))
         else:
             line = f"{d['device']}: {state['reported']} % ({time_ago(d['timestamp'], now)})"
         if state["text"]:
             line += f" – {state['text']}"
         if state.get("activity") == "ruhend":
-            line += " · liegt"
+            line += _tr(" · liegt")
         elif state.get("activity") == "eben":
             line += _tr(" · eben benutzt")
         if state.get("idle_hours") and state.get("state") == "discharging":
             from templating import hours_text
-            line += f" (liegend ≈ {hours_text(state['idle_hours'])})"
+            line += _tr(" (liegend ≈ {v0})", v0=hours_text(state['idle_hours']))
         lines.append(line)
     return "\n".join(lines)
 
@@ -62,7 +62,7 @@ def weather_text() -> str:
             today = w["days"][0]
             line += _tr(" – heute {v0} bis {v1} °C", v0=format(today['temp_min'], '.0f'), v1=format(today['temp_max'], '.0f'))
             if today["precipitation_probability"] is not None:
-                line += f", Regen {today['precipitation_probability']} %"
+                line += _tr(", Regen {v0} %", v0=today['precipitation_probability'])
         lines.append(line)
     warnings = weather_alerts.detect(weather)
     lines += [f"{w['icon']} {w['title']}: {w['text']}" for w in warnings]
@@ -90,7 +90,7 @@ def inbox_text() -> str:
         if acc["unread"] is None:
             lines.append(_tr("{v0}: nicht abrufbar", v0=acc['name']))
         else:
-            lines.append(f"{acc['name']}: {acc['unread']} ungelesen")
+            lines.append(_tr("{v0}: {v1} ungelesen", v0=acc['name'], v1=acc['unread']))
     return "\n".join(lines)
 
 
@@ -98,10 +98,10 @@ def system_text() -> str:
     s = get_status()
     lines: List[str] = [_tr("{v0} läuft seit {v1}.", v0=s['hostname'], v1=duration(s['uptime_seconds'] or 0, dative=True))]
     if s["cpu_temp"] is not None:
-        lines.append(f"CPU-Temperatur: {num(s['cpu_temp'])} °C")
+        lines.append(_tr("CPU-Temperatur: {v0} °C", v0=num(s['cpu_temp'])))
     p = power.status()
-    lines.append(f"Betriebsmodus: {p['mode_label']}" + (f" (gerade {p['active_label']})" if p["mode"] == "auto" and p["active"] else ""))
-    lines.append(f"CPU-Auslastung: {s['load_percent']} %")
+    lines.append(_tr("Betriebsmodus: {v0}", v0=p['mode_label']) + (_tr(" (gerade {v0})", v0=p['active_label']) if p["mode"] == "auto" and p["active"] else ""))
+    lines.append(_tr("CPU-Auslastung: {v0} %", v0=s['load_percent']))
     from services.system import load_text
     lines.append(load_text())
     if s["memory"]:
@@ -110,7 +110,7 @@ def system_text() -> str:
     d = s["disk"]
     lines.append(_tr("SD-Karte: {v0} GB frei von {v1} GB", v0=num(d['free_gb']), v1=num(d['total_gb'])))
     if s["power"] is not None:
-        lines.append("Stromversorgung: " + (", ".join(s["power"]["now"]) or _tr("in Ordnung")))
+        lines.append(_tr("Stromversorgung: ") + (", ".join(s["power"]["now"]) or _tr("in Ordnung")))
     lines.append(_tr("Alles in Ordnung.") if not s["warnings"] else "⚠️ " + "\n⚠️ ".join(s["warnings"]))
     return "\n".join(lines)
 
@@ -143,16 +143,16 @@ def morning_report() -> str:
         except Exception:
             return fallback
     sections = [
-        ("🌤️ WETTER", weather_text()),
+        (_tr("🌤️ WETTER"), weather_text()),
         (_tr("🔋 GERÄTE"), battery_text()),
-        ("📧 E-MAIL", inbox_text()),
-        ("✅ AUFGABEN", open_tasks_text()),
-        ("🎯 GEWOHNHEITEN", habits_morning()),
+        (_tr("📧 E-MAIL"), inbox_text()),
+        (_tr("✅ AUFGABEN"), open_tasks_text()),
+        (_tr("🎯 GEWOHNHEITEN"), habits_morning()),
         (_tr("⚓ AN BORD"), safe(dive.report_morning)),
-        ("💶 HAUSHALTSBUCH", budget.summary_text()),
+        (_tr("💶 HAUSHALTSBUCH"), budget.summary_text()),
         (_tr("📍 GESTERN UNTERWEGS"), safe(places.report_line)),
-        ("📝 NOTIZEN", notes_text()),
-        ("🖥️ PI-STATUS", system_text()),
+        (_tr("📝 NOTIZEN"), notes_text()),
+        (_tr("🖥️ PI-STATUS"), system_text()),
     ]
     sections = modules.keep_sections(sections)
     greet = safe(birthday.greeting)
@@ -183,4 +183,4 @@ def latest_mail_text(max_chars: int = 1500) -> str:
     if len(body) > max_chars:
         body = body[:max_chars].rsplit(" ", 1)[0] + " …"
     sender = msg["from_name"] or msg["from_address"]
-    return f"Von {sender}\nBetreff: {msg['subject']}\n\n{body}"
+    return _tr("Von {sender}\nBetreff: {v1}\n\n{body}", sender=sender, v1=msg['subject'], body=body)

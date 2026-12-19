@@ -140,7 +140,7 @@ def _announce(fund: Dict[str, Any]) -> None:
     try:
         from services import notify
         if notify.push_configured():
-            notify.push(_tr("{v0} Geheimes Abzeichen: {v1}", v0=fund['symbol'], v1=fund['name']), fund["text"] or "Gefunden!")
+            notify.push(_tr("{v0} Geheimes Abzeichen: {v1}", v0=fund['symbol'], v1=fund['name']), fund["text"] or _tr("Gefunden!"))
     except Exception as exc:          # Mitteilung ist nett, aber nicht wichtig
         log.info("Fund-Mitteilung nicht gesendet: %s", exc)
 

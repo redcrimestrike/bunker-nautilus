@@ -29,7 +29,7 @@ async def upload(request: Request, name: str = Query("", max_length=300), device
     """Rohe Datei im Anfragetext (Kurzbefehl: Anfragetext „Datei“). Header „X-MyWeb: 1“ ist Pflicht –
     so kann keine fremde Webseite etwas hochladen. Name optional (?name=… oder Header X-Filename)."""
     if request.headers.get("x-myweb") != "1":
-        raise HTTPException(status_code=403, detail="Header „X-MyWeb: 1“ fehlt.")
+        raise HTTPException(status_code=403, detail=_tr("Header „X-MyWeb: 1“ fehlt."))
     limit = files.max_bytes()
     length = request.headers.get("content-length")
     if length and length.isdigit():

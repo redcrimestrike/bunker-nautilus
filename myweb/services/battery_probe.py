@@ -178,7 +178,7 @@ def request(device: str, slot: str, now: Optional[datetime] = None, note: str = 
     # Mehrere Geräte eingeschaltet → Gerätename in den Titel, sonst wäre unklar, wer gemeint ist
     with get_db() as conn:
         several = conn.execute("SELECT COUNT(*) FROM battery_probe_settings WHERE enabled = 1").fetchone()[0] > 1
-    title = "Akkustandschätzung" + (" ✨" if note else "") + (f" · {device}" if several else "")
+    title = _tr("Akkustandschätzung") + (" ✨" if note else "") + (f" · {device}" if several else "")
     send_probe_push(title, (note + "\n" if note else "") + probe_message(device, state, now))
     return {"device": device, "slot": slot, "predicted": predicted}
 

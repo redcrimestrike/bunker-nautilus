@@ -153,7 +153,7 @@ def _journal(args: List[str], since: float) -> Tuple[Optional[List[str]], str]:
     except (OSError, subprocess.TimeoutExpired) as exc:
         return None, str(exc)
     if res.returncode != 0 or "insufficient permissions" in res.stderr.lower() or "no journal files" in res.stderr.lower():
-        return None, (res.stderr.strip() or f"Fehlercode {res.returncode}")[:200]
+        return None, (res.stderr.strip() or _tr("Fehlercode {v0}", v0=res.returncode))[:200]
     return [l for l in res.stdout.splitlines() if l.strip()], ""
 
 
@@ -197,7 +197,7 @@ def storage_tick() -> None:
         if time.time() - last > 6 * 3600:
             meta_set("storage_io_alert", str(time.time()))
             sample = errors[-1].split(":", 3)[-1].strip()[:160]
-            notify(_tr("⚠️ Lesefehler auf der SD-Karte"), f"{len(errors)} Fehlermeldung(en), z. B.: {sample}",
+            notify(_tr("⚠️ Lesefehler auf der SD-Karte"), _tr("{v0} Fehlermeldung(en), z. B.: {sample}", v0=len(errors), sample=sample),
                    priority=HIGH, tags=["warning"])
         record("io_error", errors[-1][-200:])
 
@@ -344,8 +344,8 @@ def security_summary(hours: int = 24) -> Dict[str, Any]:
     counts: Dict[str, int] = {}
     for r in rows:
         counts[r["kind"]] = counts.get(r["kind"], 0) + 1
-    labels = {"login_fail": _tr("❌ Falsches Passwort"), "ssh_fail": "❌ SSH-Fehlversuch", "ssh_ok": "🔑 SSH-Anmeldung",
-              "new_device": _tr("🆕 Neues Gerät"), "io_error": "⚠️ Lesefehler"}
+    labels = {"login_fail": _tr("❌ Falsches Passwort"), "ssh_fail": _tr("❌ SSH-Fehlversuch"), "ssh_ok": _tr("🔑 SSH-Anmeldung"),
+              "new_device": _tr("🆕 Neues Gerät"), "io_error": _tr("⚠️ Lesefehler")}
     events = [{"time": datetime.fromtimestamp(r["ts"]).strftime("%d.%m. %H:%M"), "kind": r["kind"],
                "label": labels.get(r["kind"], r["kind"]), "detail": r["detail"]} for r in rows[:8]]
     return {"counts": counts, "events": events, "ssh_available": _sec["ssh_ok"], "ssh_why": _sec["ssh_why"],
@@ -354,7 +354,7 @@ def security_summary(hours: int = 24) -> Dict[str, Any]:
 
 def tick() -> None:
     """Vom Hintergrund-Zeitplan aufgerufen."""
-    for name, job in (("Internet-Wächter", net_tick), ("Speicher-Wächter", storage_tick), ("SSH-Wächter", ssh_tick)):
+    for name, job in ((_tr("Internet-Wächter"), net_tick), (_tr("Speicher-Wächter"), storage_tick), (_tr("SSH-Wächter"), ssh_tick)):
         try:
             job()
         except Exception as exc:
@@ -372,9 +372,9 @@ def summary_text() -> str:
     lines = []
     if n["checks"]:
         state = "online" if n["online"] else "OFFLINE"
-        lines.append(f"🌐 Internet: {state}, {num(n['available'])} % erreichbar (24 h)" + (f", Ø {n['avg_ms']} ms" if n['avg_ms'] is not None else "") + ".")
+        lines.append(_tr("🌐 Internet: {state}, {v1} % erreichbar (24 h)", state=state, v1=num(n['available'])) + (f", Ø {n['avg_ms']} ms" if n['avg_ms'] is not None else "") + ".")
         if n["outages"]:
-            lines.append(f"   {len(n['outages'])} {'Ausfall' if len(n['outages']) == 1 else 'Ausfälle'}, zuletzt {n['outages'][0]['label']}.")
+            lines.append(_tr("   {v0} {v1}, zuletzt {v2}.", v0=len(n['outages']), v1=_tr('Ausfall') if len(n['outages']) == 1 else _tr('Ausfälle'), v2=n['outages'][0]['label']))
     else:
         lines.append(_tr("🌐 Internet: noch keine Messungen."))
     st = s["storage"]
@@ -385,10 +385,10 @@ def summary_text() -> str:
     if c.get("login_fail"):
         sec.append(_tr("{v0} falsche Passwörter", v0=c['login_fail']))
     if c.get("ssh_fail"):
-        sec.append(f"{c['ssh_fail']} SSH-Fehlversuche")
+        sec.append(_tr("{v0} SSH-Fehlversuche", v0=c['ssh_fail']))
     if c.get("ssh_ok"):
-        sec.append(f"{c['ssh_ok']} SSH-Anmeldungen")
+        sec.append(_tr("{v0} SSH-Anmeldungen", v0=c['ssh_ok']))
     if c.get("new_device"):
         sec.append(_tr("{v0} neue Geräte", v0=c['new_device']))
-    lines.append("🛡️ Sicherheit (24 h): " + (", ".join(sec) if sec else _tr("alles ruhig")) + ".")
+    lines.append(_tr("🛡️ Sicherheit (24 h): ") + (", ".join(sec) if sec else _tr("alles ruhig")) + ".")
     return "\n".join(lines)

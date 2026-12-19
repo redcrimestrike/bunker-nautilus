@@ -71,7 +71,7 @@ def _money() -> str:
     for r in rows[:10]:
         sign = "+" if r["kind"] == "ein" else "−"
         lines.append(f"  {budget.ICONS.get(r['category'], '🏷️')} {sign}{budget.euro(r['cents'])} {r['note'] or r['category']}")
-    line = f"{month['label']} bisher: {budget.euro(month['spent'])}"
+    line = _tr("{v0} bisher: {v1}", v0=month['label'], v1=budget.euro(month['spent']))
     if month["limit"]:
         line += _tr(" · noch {v0} übrig", v0=budget.euro(max(month['left'], 0))) if month["left"] >= 0 else \
             _tr(" · Budget um {v0} überschritten", v0=budget.euro(-month['left']))
@@ -105,7 +105,7 @@ def _tomorrow() -> str:
             d = w["days"][1]
             line = f"{w['location']}: {d['description']}, {d['temp_min']:.0f} bis {d['temp_max']:.0f} °C"
             if d["precipitation_probability"] is not None:
-                line += f", Regen {d['precipitation_probability']} %"
+                line += _tr(", Regen {v0} %", v0=d['precipitation_probability'])
             lines.append(line)
     try:
         from services import weather_alerts
@@ -128,14 +128,14 @@ def _pi() -> str:
     net = watch.net_summary(hours)
     if net["checks"]:
         n = len(net["outages"])
-        lines.append(f"Internet: {num(net['available'])} % erreichbar"
+        lines.append(_tr("Internet: {v0} % erreichbar", v0=num(net['available']))
                      + (f", {n} {'Ausfall' if n == 1 else 'Ausfälle'}" if n else _tr(", keine Ausfälle")))
     st = watch.storage_level()
     lines.append(_tr("SD-Karte: {v0} GB frei", v0=num(st['free_gb'])))
     sec = watch.security_summary(hours)["counts"]
-    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", _tr("falsche Passwörter")), ("ssh_fail", "SSH-Fehlversuche"),
-                                                  ("ssh_ok", "SSH-Anmeldungen"), ("new_device", _tr("neue Geräte"))) if sec.get(k)]
-    lines.append("Sicherheit: " + (", ".join(parts) if parts else _tr("alles ruhig")))
+    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", _tr("falsche Passwörter")), ("ssh_fail", _tr("SSH-Fehlversuche")),
+                                                  ("ssh_ok", _tr("SSH-Anmeldungen")), ("new_device", _tr("neue Geräte"))) if sec.get(k)]
+    lines.append(_tr("Sicherheit: ") + (", ".join(parts) if parts else _tr("alles ruhig")))
     if files:
         lines.append(_tr("Datei-Ablage: {files} neue Datei{v1}", files=files, v1='en' if files != 1 else ''))
     return "\n".join(lines)
@@ -152,13 +152,13 @@ def _safe_call(module: str, fn: str, *args) -> str:
 
 def evening_report() -> str:
     sections = [
-        ("✅ AUFGABEN", _tasks()),
-        ("🎯 GEWOHNHEITEN", _habits()),
+        (_tr("✅ AUFGABEN"), _tasks()),
+        (_tr("🎯 GEWOHNHEITEN"), _habits()),
         (_tr("⚓ AN BORD"), _safe_call("dive", "report_evening")),
-        ("💶 HAUSHALTSBUCH", _money()),
+        (_tr("💶 HAUSHALTSBUCH"), _money()),
         (_tr("📍 HEUTE UNTERWEGS"), _safe_call("places", "report_line", date.today())),
-        ("🔋 AKKUS", _batteries()),
-        ("🌤️ MORGEN", _tomorrow()),
+        (_tr("🔋 AKKUS"), _batteries()),
+        (_tr("🌤️ MORGEN"), _tomorrow()),
         (_tr("🖥️ PI & WÄCHTER"), _pi()),
     ]
     sections = modules.keep_sections(sections)
@@ -171,7 +171,7 @@ def evening_report() -> str:
 def send() -> None:
     from services import scheduler
     from services.notify import report
-    report(f"🌙 Abendbericht – {german_date(datetime.now())}", evening_report(),
+    report(_tr("🌙 Abendbericht – {v0}", v0=german_date(datetime.now())), evening_report(),
            _tr("🌙 Dein Abendbericht ist da"), ["crescent_moon"], scheduler._teaser())
 
 

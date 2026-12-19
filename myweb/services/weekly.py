@@ -37,9 +37,9 @@ def _money(start: date, end: date) -> str:
     for r in rows:
         if r["kind"] == "aus":
             by_cat[r["category"]] = by_cat.get(r["category"], 0) + r["cents"]
-    lines = [f"Ausgegeben: {budget.euro(spent)}" + (f" · eingenommen: {budget.euro(income)}" if income else "")]
+    lines = [_tr("Ausgegeben: {v0}", v0=budget.euro(spent)) + (_tr(" · eingenommen: {v0}", v0=budget.euro(income)) if income else "")]
     if prev:
-        lines.append(f"Vorwoche: {budget.euro(prev)} ({budget.euro(spent - prev, sign=True)})")
+        lines.append(_tr("Vorwoche: {v0} ({v1})", v0=budget.euro(prev), v1=budget.euro(spent - prev, sign=True)))
     for name, cents in sorted(by_cat.items(), key=lambda x: -x[1])[:5]:
         lines.append(f"  {budget.ICONS.get(name, '🏷️')} {name}: {budget.euro(cents)}")
     month = budget.summary()
@@ -77,11 +77,11 @@ def _habits(start: date, end: date) -> str:
     lines.append(_tr("● erledigt · ❄ mit Freezer gerettet · ○ verpasst · · frei"))
     wk = habits.week_review(end)
     if wk and wk["quote"] is not None:
-        lines.append(f"📊 {wk['quote']} % erledigt · +{wk['gained']} m Tiefe"
+        lines.append(_tr("📊 {v0} % erledigt · +{v1} m Tiefe", v0=wk['quote'], v1=wk['gained'])
                      + (_tr(" · 🎁 {v0} Kisten gefunden", v0=wk['chests']) if wk["chests"] else ""))
         c = wk["challenge"]
         if c:
-            lines.append(f"🧭 Expedition {c['title']}: " + ("geschafft ✅" if c["done"] else f"{c['cur']}/{c['target']}"))
+            lines.append(_tr("🧭 Expedition {v0}: ", v0=c['title']) + (_tr("geschafft ✅") if c["done"] else f"{c['cur']}/{c['target']}"))
     return "\n".join(lines)
 
 
@@ -113,15 +113,15 @@ def _pi(start: date) -> str:
     if net["checks"]:
         longest = max((o["seconds"] for o in net["outages"]), default=0)
         count = len(net["outages"])
-        lines.append(f"Internet: {num(net['available'])} % erreichbar, Ø {net['avg_ms']} ms, "
+        lines.append(_tr("Internet: {v0} % erreichbar, Ø {v1} ms, ", v0=num(net['available']), v1=net['avg_ms'])
                      + (_tr("{count} {v1} (längster {v2} min)", count=count, v1=_tr('Ausfall') if count == 1 else _tr('Ausfälle'), v2=round(longest / 60)) if count
                         else _tr("keine Ausfälle")))
     st = watch.storage_level()
     lines.append(_tr("SD-Karte: {v0} GB frei ({v1} %)", v0=num(st['free_gb']), v1=st['free_percent']))
     sec = watch.security_summary(24 * days)["counts"]
-    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", _tr("falsche Passwörter")), ("ssh_fail", "SSH-Fehlversuche"),
-                                                  ("ssh_ok", "SSH-Anmeldungen"), ("new_device", _tr("neue Geräte"))) if sec.get(k)]
-    lines.append("Sicherheit: " + (", ".join(parts) if parts else _tr("alles ruhig")))
+    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", _tr("falsche Passwörter")), ("ssh_fail", _tr("SSH-Fehlversuche")),
+                                                  ("ssh_ok", _tr("SSH-Anmeldungen")), ("new_device", _tr("neue Geräte"))) if sec.get(k)]
+    lines.append(_tr("Sicherheit: ") + (", ".join(parts) if parts else _tr("alles ruhig")))
     if files:
         lines.append(_tr("Datei-Ablage: {files} neue Datei{v1}", files=files, v1='en' if files != 1 else ''))
     return "\n".join(lines)
@@ -147,7 +147,7 @@ def _batteries(start: date) -> str:
         live = battery_stats.live(entry)
         lines = [f"{device}"]
         state = f"≈ {live['now']} %" if live["estimated"] else f"{live['now']} %"
-        lines.append(f"  Jetzt: {state}" + (f" – {live['text']}" if live["text"] else ""))
+        lines.append(_tr("  Jetzt: {state}", state=state) + (f" – {live['text']}" if live["text"] else ""))
         if w.get("drain"):
             line = _tr("  Verbrauch: Ø {v0} %/Std im Akkubetrieb", v0=num(w['drain']))
             if prof.get("rate_last_week"):
@@ -167,11 +167,11 @@ def _batteries(start: date) -> str:
         if curve:
             lines.append("  " + curve)
         elif prof.get("charge_fast"):
-            lines.append(f"  Ladetempo: 20→80 % in ≈ {battery_stats._duration_text(60 / prof['charge_fast'])}"
+            lines.append(_tr("  Ladetempo: 20→80 % in ≈ {v0}", v0=battery_stats._duration_text(60 / prof['charge_fast']))
                          + (f", 80→100 % in ≈ {battery_stats._duration_text(20 / prof['charge_slow'])}" if prof.get("charge_slow") else ""))
         low_at = w["lowest_at"]
         lines.append(_tr("  Tiefster Stand: {v0} % ({v1} {v2})", v0=w['lowest'], v1=WD[low_at.weekday()], v2=format(low_at, '%H:%M'))
-                     + (f" · {w['below']}× unter {config.BATTERY_ALERT_THRESHOLD} %" if w["below"] else ""))
+                     + (_tr(" · {v0}× unter {v1} %", v0=w['below'], v1=config.BATTERY_ALERT_THRESHOLD) if w["below"] else ""))
         if w.get("top_day"):
             d = date.fromisoformat(w["top_day"][0])
             lines.append(_tr("  Stärkster Tag: {v0} {v1} mit {v2} % Verbrauch", v0=WD[d.weekday()], v1=format(d, '%d.%m.'), v2=w['top_day'][1]))
@@ -190,8 +190,8 @@ def _batteries(start: date) -> str:
             if acc["probes"]:
                 fac = battery_probe.factor(device)
                 lines.append(_tr("  🎯 Schätzproben: Ø {v0} % daneben ({v1} beantwortet", v0=num(acc['mean_error']), v1=acc['answered'])
-                             + (f", {acc['missed']} verpasst" if acc["missed"] else "") + ")"
-                             + (f" · Verbrauch ×{num(fac, 2)}" if abs(fac - 1) >= 0.05 else ""))
+                             + (_tr(", {v0} verpasst", v0=acc['missed']) if acc["missed"] else "") + ")"
+                             + (_tr(" · Verbrauch ×{v0}", v0=num(fac, 2)) if abs(fac - 1) >= 0.05 else ""))
         except Exception:
             pass
         lines.append(_tr("  ({v0} Meldungen diese Woche)", v0=w['reports']))
@@ -209,7 +209,7 @@ def _outlook(today: date) -> str:
             "SELECT text, remind_at FROM tasks WHERE done = 0 AND remind_at IS NOT NULL AND remind_at >= ? AND remind_at < ? "
             "ORDER BY remind_at", (nxt.isoformat(), until.isoformat())).fetchall()
         open_tasks = conn.execute("SELECT text, created_at FROM tasks WHERE done = 0 ORDER BY created_at").fetchall()
-    lines.append("🔔 Erinnerungen:" if reminders else _tr("🔔 Keine Erinnerungen geplant."))
+    lines.append(_tr("🔔 Erinnerungen:") if reminders else _tr("🔔 Keine Erinnerungen geplant."))
     for r in reminders[:10]:
         d = datetime.fromisoformat(r["remind_at"])
         lines.append(f"  {WD[d.weekday()]} {d:%d.%m. %H:%M} – {r['text']}")
@@ -239,7 +239,7 @@ def _outlook(today: date) -> str:
     except Exception:
         week = []
     if week:
-        lines.append("🌤️ Wetter:")
+        lines.append(_tr("🌤️ Wetter:"))
         days = [d for d in week[0]["days"] if d["date"] > today.isoformat()][:7]
         for i, d in enumerate(days):
             day = date.fromisoformat(d["date"])
@@ -288,13 +288,13 @@ def _places(start: date, end: date) -> str:
 def weekly_report(today: Optional[date] = None) -> str:
     start, end = _week(today)
     sections = [
-        ("💶 HAUSHALTSBUCH", _money(start, end)),
-        ("🎯 GEWOHNHEITEN", _habits(start, end)),
+        (_tr("💶 HAUSHALTSBUCH"), _money(start, end)),
+        (_tr("🎯 GEWOHNHEITEN"), _habits(start, end)),
         (_tr("⚓ AN BORD"), "\n".join(x for x in (
             _safe(lambda: __import__("services.dive", fromlist=["x"]).report_week(start, end)),
             _safe(lambda: __import__("services.funde", fromlist=["x"]).week_text(start.isoformat()))) if x)),
-        ("📍 UNTERWEGS", _safe(lambda: _places(start, end))),
-        ("✅ AUFGABEN", _tasks(start)),
+        (_tr("📍 UNTERWEGS"), _safe(lambda: _places(start, end))),
+        (_tr("✅ AUFGABEN"), _tasks(start)),
         (_tr("🔋 AKKUS DER WOCHE"), _batteries(start)),
         (_tr("🖥️ PI & WÄCHTER"), _pi(start)),
         (_tr("🔭 AUSBLICK AUF DIE NÄCHSTE WOCHE"), _outlook(end)),

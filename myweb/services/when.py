@@ -12,17 +12,23 @@ from services.i18n import t as _tr
 DEFAULT_HOUR = 9   # nur ein Tag angegeben → um 9 Uhr erinnern
 
 MONTHS = {"jän": 1, "jan": 1, "feb": 2, "mär": 3, "mar": 3, "mrz": 3, "apr": 4, "mai": 5,
-          "jun": 6, "jul": 7, "aug": 8, "sep": 9, "okt": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12}
+          "jun": 6, "jul": 7, "aug": 8, "sep": 9, "okt": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12, "may": 5}
 WEEKDAYS = {"montag": 0, "mo": 0, "dienstag": 1, "di": 1, "mittwoch": 2, "mi": 2, "donnerstag": 3,
-            "do": 3, "freitag": 4, "fr": 4, "samstag": 5, "sa": 5, "sonntag": 6, "so": 6}
+            "do": 3, "freitag": 4, "fr": 4, "samstag": 5, "sa": 5, "sonntag": 6, "so": 6,
+            # Englisch
+            "monday": 0, "mon": 0, "tuesday": 1, "tue": 1, "wednesday": 2, "wed": 2, "thursday": 3, "thu": 3,
+            "friday": 4, "fri": 4, "saturday": 5, "sat": 5, "sunday": 6, "sun": 6}
 UNITS = {"min": 1, "minute": 1, "minuten": 1, "m": 1, "h": 60, "std": 60, "stunde": 60,
-         "stunden": 60, "tag": 1440, "tage": 1440, "tagen": 1440, "d": 1440}
+         "stunden": 60, "tag": 1440, "tage": 1440, "tagen": 1440, "d": 1440,
+         "mins": 1, "minutes": 1, "hr": 60, "hrs": 60, "hour": 60, "hours": 60, "day": 1440, "days": 1440}
 
 
 # Tageszeiten in Worten ("morgen früh", "heute abend", "Sonntag mittag")
 DAYTIMES = {"früh": (8, 0), "frueh": (8, 0), "morgens": (8, 0), "vormittag": (10, 0), "vormittags": (10, 0),
             "mittag": (12, 0), "mittags": (12, 0), "nachmittag": (15, 0), "nachmittags": (15, 0),
-            "abend": (19, 0), "abends": (19, 0), "nacht": (21, 0), "nachts": (21, 0)}
+            "abend": (19, 0), "abends": (19, 0), "nacht": (21, 0), "nachts": (21, 0),
+            "morning": (8, 0), "noon": (12, 0), "afternoon": (15, 0), "evening": (19, 0), "night": (21, 0),
+            "tonight": (21, 0)}
 
 
 class WhenError(ValueError):
@@ -34,10 +40,13 @@ def _time(text: str):
     text = text.strip()
     if text in DAYTIMES:
         return DAYTIMES[text]
-    m = re.fullmatch(r"(?:um\s+)?(\d{1,2})(?:[:.](\d{2}))?(?:\s*uhr)?", text)
+    m = re.fullmatch(r"(?:(?:um|at|in the)\s+)?(\d{1,2})(?:[:.](\d{2}))?(?:\s*(uhr|am|pm|a\.m\.|p\.m\.))?", text)
     if not m:
         return None
     hour, minute = int(m.group(1)), int(m.group(2) or 0)
+    suffix = (m.group(3) or "").replace(".", "")
+    if suffix in ("am", "pm") and 1 <= hour <= 12:
+        hour = hour % 12 + (12 if suffix == "pm" else 0)
     if hour > 23 or minute > 59:
         raise WhenError(_tr("Uhrzeit ungültig"))
     return hour, minute
@@ -68,6 +77,11 @@ def parse(value: Optional[str], now: Optional[datetime] = None) -> Optional[date
     text = re.sub(r"\b(einer|einem|eine|ein) halbe[n]? stunde\b", "30 min", text)
     text = re.sub(r"\bhalbe[n]? stunde\b", "30 min", text)
     text = re.sub(r"\b(einer|einem|eine|ein)\b", "1", text)
+    text = re.sub(r"\b(an|a) (half )?(hour|minute|day)\b", lambda m: "30 min" if m.group(2) else "1 " + m.group(3), text)
+    text = re.sub(r"^tonight\b", "today night", text)
+    text = re.sub(r"\bday after tomorrow\b", "übermorgen", text)
+    text = re.sub(r"^(today|tomorrow)\b", lambda m: {"today": "heute", "tomorrow": "morgen"}[m.group(1)], text)
+    text = re.sub(r"\bat (\d)", r"\1", text)
     m = re.fullmatch(r"in (\d+(?:[.,]\d+)?) ?([a-zä]+)", text)
     if m:
         unit = UNITS.get(m.group(2))

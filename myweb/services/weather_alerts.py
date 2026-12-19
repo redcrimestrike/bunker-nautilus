@@ -73,7 +73,7 @@ def _hours(w: Dict[str, Any], now: datetime, span: int) -> List[Dict[str, Any]]:
 
         rows.append({"time": moment, "code": val("weather_code"), "temp": val("temperature_2m"),
                      "rain": val("precipitation") or 0, "snow": val("snowfall") or 0,
-                     "gust": val("wind_gusts_10m") or 0})
+                     "gust": val(_tr("wind_gusts_10m")) or 0})
     return rows
 
 
@@ -99,12 +99,12 @@ def detect(weather: Optional[Dict[str, Any]] = None, now: Optional[datetime] = N
             hail = any(r["code"] in HAIL for r in storm)
             gust = max(r["gust"] for r in storm)
             rain = max(r["rain"] for r in storm)
-            text = "Gewitter" + (_tr(" mit Hagel") if hail else "")
+            text = _tr("Gewitter") + (_tr(" mit Hagel") if hail else "")
             if gust >= GUST_STORM:
                 text += _tr(", Sturmböen bis {v0} km/h", v0=format(gust, '.0f'))
             if rain >= RAIN_HOUR:
                 text += _tr(", Starkregen bis {v0} mm pro Stunde", v0=format(rain, '.0f'))
-            add("gewitter", "⛈️", "Gewitter" + (_tr(" mit Hagel") if hail else ""), text + ".", storm[0]["time"], True)
+            add("gewitter", "⛈️", _tr("Gewitter") + (_tr(" mit Hagel") if hail else ""), text + ".", storm[0]["time"], True)
         # Böen und Regen, die schon in der Gewitterwarnung stehen, nicht noch einmal extra melden
         storm_hours = {r["time"] for r in storm}
         calm = [r for r in acute if r["time"] not in storm_hours]
@@ -112,7 +112,7 @@ def detect(weather: Optional[Dict[str, Any]] = None, now: Optional[datetime] = N
         windy = [r for r in calm if r["gust"] >= GUST_STORM]
         if windy:
             gust = max(r["gust"] for r in windy)
-            label = _tr("Schwere Sturmböen") if gust >= GUST_HEAVY else "Sturmböen"
+            label = _tr("Schwere Sturmböen") if gust >= GUST_HEAVY else _tr("Sturmböen")
             add("sturm", "💨", label, _tr("{label} bis {v1} km/h.", label=label, v1=format(gust, '.0f')), windy[0]["time"], True)
 
         if calm:
@@ -120,12 +120,12 @@ def detect(weather: Optional[Dict[str, Any]] = None, now: Optional[datetime] = N
             six = max(sum(r["rain"] for r in calm[i:i + 6]) for i in range(len(calm)))
             if hourly_max >= RAIN_HOUR or six >= RAIN_6H:
                 start = next((r["time"] for r in calm if r["rain"] >= 3), calm[0]["time"])
-                add("regen", "🌧️", "Starkregen",
+                add("regen", "🌧️", _tr("Starkregen"),
                     _tr("Starkregen, bis {v0} mm pro Stunde ({v1} mm in 6 Stunden).", v0=format(hourly_max, '.0f'), v1=format(six, '.0f')), start, True)
 
         ice = [r for r in acute if r["code"] in FREEZING_RAIN]
         if ice:
-            add("glatteis", "🧊", "Glatteisgefahr", _tr("Gefrierender Regen – Straßen und Gehsteige können spiegelglatt werden."),
+            add("glatteis", "🧊", _tr("Glatteisgefahr"), _tr("Gefrierender Regen – Straßen und Gehsteige können spiegelglatt werden."),
                 ice[0]["time"], True)
 
         snow_total = sum(r["snow"] for r in acute)
@@ -139,11 +139,11 @@ def detect(weather: Optional[Dict[str, Any]] = None, now: Optional[datetime] = N
         cold = [r for r in temps if r["temp"] <= FROST_AT]
         if cold:
             low = min(r["temp"] for r in cold)
-            add("frost", "🥶", "Frost", _tr("Frost bis {v0} °C.", v0=format(low, '.0f')), cold[0]["time"], False)
+            add("frost", "🥶", _tr("Frost"), _tr("Frost bis {v0} °C.", v0=format(low, '.0f')), cold[0]["time"], False)
         hot = [r for r in temps if r["temp"] >= HEAT_AT]
         if hot:
             high = max(r["temp"] for r in hot)
-            add("hitze", "🥵", "Hitze", _tr("Bis {v0} °C – viel trinken, Pi und Akkus nicht in die Sonne.", v0=format(high, '.0f')),
+            add("hitze", "🥵", _tr("Hitze"), _tr("Bis {v0} °C – viel trinken, Pi und Akkus nicht in die Sonne.", v0=format(high, '.0f')),
                 hot[0]["time"], False)
 
     return warnings

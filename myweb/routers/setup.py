@@ -121,7 +121,7 @@ def setup_pihole(body: PiholeIn, request: Request):
 def setup_token(request: Request):
     """Neuer Kurzbefehl-Schlüssel (wird genau einmal angezeigt)."""
     _from_app(request)
-    return api_tokens.create("iPhone-Kurzbefehle")
+    return api_tokens.create(_tr("iPhone-Kurzbefehle"))
 
 
 @router.post("/setup/tailscale")

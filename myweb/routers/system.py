@@ -97,7 +97,7 @@ def notify_test(request: Request, variant: str = "") -> Dict[str, Any]:
             notify.push(_tr("Akkustandschätzung (Test)"), battery_probe.probe_message("Testgerät", sample, datetime.now()),
                         tags=["battery"], click=battery_probe.shortcut_url())
         else:
-            notify.push("🔔 Nautilus-Test", _tr("Push-Mitteilungen funktionieren!"), tags=["tada"])
+            notify.push(_tr("🔔 Nautilus-Test"), _tr("Push-Mitteilungen funktionieren!"), tags=["tada"])
     except Exception as exc:
         raise HTTPException(status_code=502, detail=_tr("ntfy nicht erreichbar: {exc}", exc=exc))
     return {"status": "ok"}

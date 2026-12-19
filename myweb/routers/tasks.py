@@ -144,7 +144,7 @@ def add_task(task: TaskIn) -> Dict[str, Any]:
     result: Dict[str, Any] = {"status": "ok", "id": cur.lastrowid}
     if remind_at:
         result["remind_at"] = remind_at
-        result["message"] = f"Erinnerung {when.describe(datetime.fromisoformat(remind_at))}: {task.text}"
+        result["message"] = _tr("Erinnerung {v0}: {v1}", v0=when.describe(datetime.fromisoformat(remind_at)), v1=task.text)
     else:
         result["message"] = _tr("Aufgabe gespeichert: {v0}", v0=task.text)
     return result

@@ -131,7 +131,7 @@ def _probe_text() -> str:
         line = f"🎯 {st['device']}: ≈{live.get('now', '?')} %"
         if live.get("text"):
             line += f" – {live['text']}"
-        line += f"\n   Proben {'an (' + st['times'] + ')' if st['enabled'] else 'aus'}"
+        line += _tr("\n   Proben {v0}", v0=_tr('an (') + st['times'] + ')' if st['enabled'] else 'aus')
         if st.get("mean_error") is not None:
             line += _tr(" · im Schnitt {v0} % daneben {v1}", v0=str(st['mean_error']).replace('.', ','), v1=battery_probe._probes_label(st))
         if abs(st.get("factor", 1.0) - 1.0) >= 0.02:
@@ -231,7 +231,7 @@ def _test_push(_a, _c):
     from services import notify
     if not notify.push_configured():
         return _tr("ntfy ist noch nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt).")
-    notify.push("🔔 Nautilus-Test", _tr("Push-Mitteilungen funktionieren! (über BIG POST)"), tags=["tada"])
+    notify.push(_tr("🔔 Nautilus-Test"), _tr("Push-Mitteilungen funktionieren! (über BIG POST)"), tags=["tada"])
     return _tr("Test-Mitteilung ist unterwegs. 🔔")
 
 
@@ -339,7 +339,7 @@ def _send_report(a, _c):
         return _weekly(a, _c)
     if which.startswith(("m", "früh", "frueh")):
         return _report(a, _c)
-    if which.startswith(("a", "tag")):
+    if which.startswith(("a", "tag", "e", "night")):
         return _evening(a, _c)
     # leer → passend zur Tageszeit
     return _evening(a, _c) if datetime.now().hour >= 14 else _report(a, _c)
@@ -454,7 +454,7 @@ def _update_check(_a, _c):
     from services import updater
     info = updater.check(force=True)
     cur, new = info["current"] or {}, info["latest"] or {}
-    lines = [f"Installiert: {_os(info)['name']} {_os(info)['version']} ({cur.get('sha', '?')[:7]})"]
+    lines = [_tr("Installiert: {v0} {v1}", v0=_os(info)['name'], v1=_os(info)['version']) + f" ({cur.get('sha', '?')[:7]})"]
     if info["error"]:
         lines.append(f"⚠️ {info['error']}")
     elif info["update_available"]:
@@ -485,13 +485,16 @@ def _restart(_a, _c):
 MODE_WORDS = {"auto": "auto", "automatik": "auto", "kühl": "kuehl", "kuehl": "kuehl", "kuhl": "kuehl", "kalt": "kuehl",
               "ausgewogen": "ausgewogen", "mittel": "ausgewogen", "leistung": "leistung", "volleleistung": "leistung",
               "voll": "leistung", "schnell": "leistung", "brutal": "brutal", "brutaleskühlen": "brutal",
-              "notfall": "brutal", "normal": "normal", "notfallbeenden": "normal", "ende": "normal", "beenden": "normal"}
+              "notfall": "brutal", "normal": "normal", "notfallbeenden": "normal", "ende": "normal", "beenden": "normal",
+              # Englisch
+              "cool": "kuehl", "cold": "kuehl", "balanced": "ausgewogen", "performance": "leistung", "full": "leistung",
+              "fast": "leistung", "emergency": "brutal", "end": "normal", "stopemergency": "normal"}
 
 
 def _mode(a, _c):
     word = _norm(_answer(a, 0))
     if not word:
-        return shorttext.block("🌡️ MODUS", power_router.power.status_text(),
+        return shorttext.block(_tr("🌡️ MODUS"), power_router.power.status_text(),
                                _tr("Ändern: auto · kühl · ausgewogen · leistung · brutal · normal"))
     mode = MODE_WORDS.get(word) or next((m for w, m in MODE_WORDS.items() if w.startswith(word) or word.startswith(w)), None)
     if mode is None:
@@ -504,9 +507,9 @@ def _adblock(a, _c):
     digits = re.sub(r"\D", "", word)
     if not word or word.startswith("stat"):
         return _pihole_text()
-    if word in ("an", "ein", "einschalten", "aktiv", "start", "weiter"):
+    if word in ("an", "ein", "einschalten", "aktiv", "start", "weiter", "on", "enable", "resume"):
         return _pihole(True)(a, _c)
-    if word in ("aus", "ausschalten", "stopp", "stop"):
+    if word in ("aus", "ausschalten", "stopp", "stop", "off", "disable"):
         return _pihole(False)(a, _c)
     if digits or word.startswith("pause"):
         return _pihole(False, max(1, min(int(digits or 5), 24 * 60)))(a, _c)
@@ -514,30 +517,30 @@ def _adblock(a, _c):
 
 
 def _test_any(a, _c):
-    return _test_probe(a, _c) if _norm(_answer(a, 0)).startswith(("a", "sch", "probe")) else _test_push(a, _c)
+    return _test_probe(a, _c) if _norm(_answer(a, 0)).startswith(("a", "sch", "probe", "b", "est")) else _test_push(a, _c)
 
 
 def _updates(_a, _c):
     """Versionsstand – samt Protokoll des letzten Updates, falls eines lief."""
     text = _update_check(_a, _c)
     log = _update_log(_a, _c)
-    return shorttext.block("🔍 UPDATES", text, (_tr("— Letztes Update —\n") + log) if "kein Update" not in log else "")
+    return shorttext.block(_tr("🔍 UPDATES"), text, (_tr("— Letztes Update —\n") + log) if "kein Update" not in log else "")
 
 
 def _auto_update(a, _c):
     from services import updater
     word = _norm(_answer(a, 0))
-    if word in ("an", "ein", "einschalten", "ja", "on"):
+    if word in ("an", "ein", "einschalten", "ja", "on", "yes", "enable"):
         updater.set_auto(True)
-    elif word in ("aus", "ausschalten", "nein", "off"):
+    elif word in ("aus", "ausschalten", "nein", "off", "no", "disable"):
         updater.set_auto(False)
     elif word:
         return _tr("⚠️ Bitte „an“ oder „aus“ eingeben (oder leer lassen).")
     on = updater.auto_enabled()
-    head = "🤖 AUTO-UPDATE: " + ("AN" if on else "AUS")
+    head = _tr("🤖 AUTO-UPDATE: ") + (_tr("AN") if on else _tr("AUS"))
     text = (_tr("Der Pi sieht alle 10 Minuten auf GitHub nach und spielt neue Versionen sofort selbst ein – rund um die Uhr. Danach kommt eine Mitteilung mit allen Neuerungen.")
             if on else _tr("Updates kommen nur, wenn Du sie selbst startest („⬆️ Nautilus aktualisieren“ oder im Dashboard)."))
-    return shorttext.block(head, text, f"Installiert: {_os({})['name']} {_os({})['version']}")
+    return shorttext.block(head, text, _tr("Installiert: {v0} {v1}", v0=_os({})['name'], v1=_os({})['version']))
 
 
 def command_items() -> List[Tuple[str, List[str], Callable]]:
@@ -689,7 +692,7 @@ async def _read_body(request: Request):
     kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if kind in ("multipart/form-data", "application/x-www-form-urlencoded"):
         if request.headers.get("x-myweb") != "1":
-            raise HTTPException(status_code=403, detail="Header „X-MyWeb: 1“ fehlt.")
+            raise HTTPException(status_code=403, detail=_tr("Header „X-MyWeb: 1“ fehlt."))
         try:
             form = await request.form()
         except AssertionError:   # Zusatzpaket python-multipart fehlt noch
@@ -759,7 +762,7 @@ def _upload_problem(choice: str, info) -> str:
     if datei == "fehlt":
         return (_tr("⚠️ {v0} kam nicht mit: Im Formular fehlt das Feld „datei“. Im letzten „Inhalte von URL abrufen“ ein Feld datei vom Typ „Datei“ mit der Variable Datei anlegen.", v0=what.capitalize()))
     if datei == "text-leer":
-        return (_tr("⚠️ {v0} kam leer an: Die Variable Datei war leer. Wird sie im Zweig „{choice}“ wirklich auf das ausgewählte ", v0=what.capitalize(), choice=choice) + ("Foto" if choice == PHOTO else "Dokument") + " gesetzt?")
+        return (_tr("⚠️ {v0} kam leer an: Die Variable Datei war leer. Wird sie im Zweig „{choice}“ wirklich auf das ausgewählte ", v0=what.capitalize(), choice=choice) + (_tr("Foto") if choice == PHOTO else _tr("Dokument")) + _tr(" gesetzt?"))
     return (_tr("⚠️ {v0} kam als Text an, nicht als Datei. Im letzten „Inhalte von URL abrufen“ beim Feld datei den Typ „Datei“ statt „Text“ wählen (Feld lange drücken bzw. auf den Typ tippen).", v0=what.capitalize()))
 
 

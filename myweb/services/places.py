@@ -106,7 +106,7 @@ def add(data: Dict[str, Any], source: str = "iphone") -> Dict[str, Any]:
         new_id = cur.lastrowid
     st = state()
     here = st["last"]["place"] if st.get("last") else None
-    return {"status": "ok", "id": new_id, "message": f"📍 Gespeichert{' – ' + here if here else ''}."}
+    return {"status": "ok", "id": new_id, "message": _tr("📍 Gespeichert{v0}.", v0=' – ' + here if here else '')}
 
 
 # ---------- Orte berechnen ----------
@@ -219,7 +219,7 @@ def compute() -> Dict[str, Any]:
     if places and not any(p["named"] and p["name"].lower() == "zuhause" for p in places):
         home = max(places, key=lambda p: (p["night"], p["minutes"]))
         if home["night"] >= 3 and not home["named"]:
-            home["name"], home["home_guess"] = "Zuhause (vermutlich)", True
+            home["name"], home["home_guess"] = _tr("Zuhause (vermutlich)"), True
     places.sort(key=lambda p: (-p["visits"], -p["minutes"]))
     for n, p in enumerate(places, start=1):
         if not p["name"]:
@@ -407,14 +407,14 @@ def text() -> str:
     st = state()
     if not st["configured"]:
         return (_tr("📍 Noch keine Standorte. Richte am iPhone die Automation „Standort an den Pi“ ein – Anleitung auf der Seite 🌍 Fußstapfen (Dashboard → Geräte)."))
-    out = [f"📍 Zuletzt: {st['last']['place']} ({st['last']['ago']})"]
+    out = [_tr("📍 Zuletzt: {v0} ({v1})", v0=st['last']['place'], v1=st['last']['ago'])]
     t = st["today"]
     if t["points"]:
         parts = [f"{p['name']} {p['label']}" for p in t["places"][:4]]
-        out.append("Heute: " + (" · ".join(parts) if parts else _tr("nur unterwegs")) + (f" · {_km(t['km'])}" if t["km"] >= 0.5 else ""))
+        out.append(_tr("Heute: ") + (" · ".join(parts) if parts else _tr("nur unterwegs")) + (f" · {_km(t['km'])}" if t["km"] >= 0.5 else ""))
     y = day_stats(date.today() - timedelta(days=1))
     if y["points"]:
-        out.append("Gestern: " + (" · ".join(f"{p['name']} {p['label']}" for p in y["places"][:3]) or "unterwegs")
+        out.append(_tr("Gestern: ") + (" · ".join(f"{p['name']} {p['label']}" for p in y["places"][:3]) or "unterwegs")
                    + (f" · {_km(y['km'])}" if y["km"] >= 0.5 else ""))
     if st["places"]:
         out.append(_tr("\n🏆 Häufigste Orte:\n") + "\n".join(f"{i}. {p['name']} – {p['visits']} Besuche, {p['hours']}"
