@@ -1,6 +1,6 @@
 {% extends "page.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Statistik · Bunker: Nautilus{% endblock %}
+{% block title %}{{ _("Statistik · Bunker: Nautilus") }}{% endblock %}
 
 {# Balkendiagramm (SVG) – series: [{label, short, value, weekend}], fmt: Anzeige des Werts #}
 {% macro bars(series, color="var(--accent)", unit="", digits=0, ref=none, lo=0, hi=none) -%}
@@ -13,7 +13,7 @@
   {%- set h = [((p.value - lo) / ((top - lo) or 1) * 56), 1.2]|max %}
   <rect x="{{ loop.index0 * 10 + 1.5 }}" y="{{ 60 - h }}" width="7" height="{{ h }}" rx="1.5" fill="{{ color }}"{% if p.weekend %} opacity=".7"{% endif %}><title>{{ p.label }}: {{ ("%." ~ digits ~ "f")|format(p.value)|replace(".", ",") }}{{ unit }}</title></rect>
   {%- else %}
-  <rect x="{{ loop.index0 * 10 + 1.5 }}" y="58.6" width="7" height="1.4" rx=".7" fill="var(--track)"><title>{{ p.label }}: keine Daten</title></rect>
+  <rect x="{{ loop.index0 * 10 + 1.5 }}" y="58.6" width="7" height="1.4" rx=".7" fill="var(--track)"><title>{{ p.label }}{{ _(": keine Daten") }}</title></rect>
   {%- endif %}
   {%- endfor %}
   {%- if ref is not none %}<line x1="0" x2="{{ n * 10 }}" y1="{{ 60 - (ref - lo) / ((top - lo) or 1) * 56 }}" y2="{{ 60 - (ref - lo) / ((top - lo) or 1) * 56 }}" stroke="var(--good)" stroke-width=".6" stroke-dasharray="2 1.5" vector-effect="non-scaling-stroke"/>{% endif %}
@@ -22,45 +22,12 @@
 {%- endmacro %}
 
 {% block style %}
-    .stat-page h1 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; margin: 6px 0 4px; }
-    .lead { color: var(--muted); margin: 0 0 18px; font-size: .9rem; }
-    .sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .sgrid .wide { grid-column: 1 / -1; }
-    .sgrid { align-items: start; }
-    .devs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px 24px; }
-    .devs .dev + .dev { margin-top: 0; padding-top: 0; border-top: 0; }
-    @media (max-width: 760px) { .sgrid { grid-template-columns: minmax(0, 1fr); } }
-    .card h2 { font-size: 1rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
-    .kpis { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 6px 0 12px; }
-    .kpi b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-    .kpi span { font-size: .74rem; color: var(--muted); }
-    .bars { width: 100%; height: 110px; display: block; }
-    .bars rect { transition: opacity .15s; } .bars rect:hover { opacity: .6; }
-    .axis { display: flex; justify-content: space-between; font-size: .68rem; color: var(--muted); margin-top: 4px; }
-    .sub { font-size: .8rem; font-weight: 600; color: var(--text-2); margin: 14px 0 6px; }
-    .cats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .cats li { display: grid; grid-template-columns: 1.6em minmax(0, 8em) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: .84rem; }
-    .cats .bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
-    .cats .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
-    .cats .num { font-variant-numeric: tabular-nums; color: var(--text-2); }
-    .months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; align-items: end; height: 120px; margin-top: 8px; }
-    .months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: .68rem; color: var(--muted); gap: 4px; }
-    .months i { display: block; width: 70%; border-radius: 5px 5px 2px 2px; background: var(--gold); min-height: 2px; }
-    .months b { font-size: .66rem; color: var(--text-2); font-weight: 600; white-space: nowrap; }
-    .hab { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; gap: 10px; align-items: center; font-size: .84rem; padding: 5px 0; border-top: 1px solid var(--border); }
-    .hab:first-of-type { border-top: 0; }
-    .hab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cells { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; }
-    .cells i { aspect-ratio: 1; border-radius: 3px; background: var(--track); }
-    .cells i.on { background: var(--good); }
-    .hab-pct { font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; font-size: .78rem; }
-    .dev + .dev { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
-    .empty { color: var(--muted); font-size: .88rem; padding: 18px 0; text-align: center; }
+    {{ _(".stat-page h1 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; margin: 6px 0 4px; } .lead { color: var(--muted); margin: 0 0 18px; font-size: .9rem; } .sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .sgrid .wide { grid-column: 1 / -1; } .sgrid { align-items: start; } .devs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px 24px; } .devs .dev + .dev { margin-top: 0; padding-top: 0; border-top: 0; } @media (max-width: 760px) { .sgrid { grid-template-columns: minmax(0, 1fr); } } .card h2 { font-size: 1rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; } .kpis { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 6px 0 12px; } .kpi b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .kpi span { font-size: .74rem; color: var(--muted); } .bars { width: 100%; height: 110px; display: block; } .bars rect { transition: opacity .15s; } .bars rect:hover { opacity: .6; } .axis { display: flex; justify-content: space-between; font-size: .68rem; color: var(--muted); margin-top: 4px; } .sub { font-size: .8rem; font-weight: 600; color: var(--text-2); margin: 14px 0 6px; } .cats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .cats li { display: grid; grid-template-columns: 1.6em minmax(0, 8em) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: .84rem; } .cats .bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; } .cats .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; } .cats .num { font-variant-numeric: tabular-nums; color: var(--text-2); } .months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; align-items: end; height: 120px; margin-top: 8px; } .months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: .68rem; color: var(--muted); gap: 4px; } .months i { display: block; width: 70%; border-radius: 5px 5px 2px 2px; background: var(--gold); min-height: 2px; } .months b { font-size: .66rem; color: var(--text-2); font-weight: 600; white-space: nowrap; } .hab { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; gap: 10px; align-items: center; font-size: .84rem; padding: 5px 0; border-top: 1px solid var(--border); } .hab:first-of-type { border-top: 0; } .hab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cells { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; } .cells i { aspect-ratio: 1; border-radius: 3px; background: var(--track); } .cells i.on { background: var(--good); } .hab-pct { font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; font-size: .78rem; } .dev + .dev { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); } .empty { color: var(--muted); font-size: .88rem; padding: 18px 0; text-align: center; }") }}
 {% endblock %}
 
 {% block content %}
 <div class="stat-page">
-  <a class="back" href="/">{{ icon("back", 16) }} Dashboard</a>
+  <a class="back" href="/">{{ icon("back", 16) }} {{ _("Dashboard") }}</a>
   <h1>{{ _("📊 Statistik") }}</h1>
   <p class="lead">{{ _("Rückblick über die letzten 30 Tage (Internet 14 Tage). Balken antippen zeigt den Wert; Wochenenden etwas heller.") }}</p>
   <div class="sgrid">
@@ -81,7 +48,7 @@
           <div class="months">{% for mo in money.months %}<div><b>{{ "%.0f"|format(mo.value) }} €</b><i style="height:{{ (mo.value / mtop * 80)|round }}%" title="{{ mo.full }}"></i>{{ mo.label }}</div>{% endfor %}</div>
         </div>
         <div>
-          <div class="sub">{{ money.month_label }} nach Kategorie</div>
+          <div class="sub">{{ money.month_label }} {{ _("nach Kategorie") }}</div>
           {% if money.categories %}
           <ul class="cats">{% for c in money.categories[:7] %}<li><span>{{ c.icon }}</span><span>{{ c.name }}</span><span class="bar"><i style="width:{{ c.percent }}%"></i></span><span class="num">{{ money.euro(c.cents) }}</span></li>{% endfor %}</ul>
           {% else %}<div class="empty">{{ _("Diesen Monat noch keine Ausgaben.") }}</div>{% endif %}
@@ -111,7 +78,7 @@
       {% for d in battery %}
       <div class="dev">
         <div class="kpis">
-          <div class="kpi"><b>{{ d.device }}</b><span>{{ d.reports }} Meldungen</span></div>
+          <div class="kpi"><b>{{ d.device }}</b><span>{{ d.reports }} {{ _("Meldungen") }}</span></div>
           <div class="kpi"><b>{{ d.avg_low if d.avg_low is not none else "–" }} %</b><span>{{ _("Ø tiefster Stand am Tag") }}</span></div>
           <div class="kpi"><b>{{ d.min if d.min is not none else "–" }} %</b><span>{{ _("tiefster Stand") }}</span></div>
           <div class="kpi"><b>{{ d.charges }}×</b><span>{{ _("geladen") }}</span></div>

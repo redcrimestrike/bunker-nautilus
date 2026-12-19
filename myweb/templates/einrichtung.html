@@ -1,52 +1,8 @@
 {% extends "page.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Einrichtung · Bunker: Nautilus{% endblock %}
+{% block title %}{{ _("Einrichtung · Bunker: Nautilus") }}{% endblock %}
 {% block style %}
-    .wz-hero { display: flex; gap: 16px; align-items: flex-start; padding: 20px; margin: 4px 0 14px; }
-    .wz-hero img { width: 56px; height: 56px; border-radius: 14px; flex: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
-    .wz-hero h1 { margin: 2px 0 8px; font-size: var(--fs-7); line-height: 1.2; }
-    .wz-hero .lead { margin: 0; font-size: var(--fs-3); line-height: 1.55; }
-    .wz-page > .kicker { margin-top: 6px; }
-    @media (max-width: 480px) { .wz-hero { flex-direction: column; gap: 12px; padding: 18px 16px; } .wz-hero img { width: 48px; height: 48px; } }
-    .wz { max-width: 720px; margin: 0 auto; padding: 16px 16px 80px; overflow-x: hidden; }
-    .wz [hidden] { display: none !important; }
-    .wz .btn { white-space: normal; text-align: center; max-width: 100%; }
-    .wz-card { min-width: 0; overflow-wrap: anywhere; }
-    .wz .copy button { flex: none; }
-    .wz-steps { display: flex; gap: 6px; margin: 8px 0 18px; }
-    .wz-steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--track); }
-    .wz-steps i.on { background: var(--accent); }
-    .wz-page[hidden] { display: none !important; }
-    .wz h1 { margin: 6px 0 8px; } .wz .lead { margin-top: 0; }
-    .wz-card { padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); margin: 10px 0; }
-    .wz-card h2 { font-size: var(--fs-4); margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
-    .wz-card p, .wz-card li { font-size: var(--fs-3); line-height: 1.55; color: var(--text-2); }
-    .wz-card ol { padding-left: 20px; margin: 6px 0; }
-    .wz label.f { display: grid; gap: 4px; margin: 10px 0; font-size: var(--fs-3); color: var(--text-2); }
-    .wz input.in, .wz select.in, .wz textarea.in { padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
-    .wz-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-    .wz-nav { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 8px; padding: 12px 0 max(12px, env(safe-area-inset-bottom));
-      background: linear-gradient(transparent, var(--bg) 35%); }
-    .wz code, .wz .copy { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-2); }
-    .wz .copy { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; overflow-x: auto; }
-    .wz .copy span { flex: 1; white-space: nowrap; }
-    .tour { display: grid; gap: 8px; }
-    .tour-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
-    .tour-item b { display: block; } .tour-item small { color: var(--text-2); line-height: 1.45; display: block; }
-    .tour-item .ic { font-size: var(--fs-7); }
-    .pill { font-size: var(--fs-1); padding: 3px 9px; border-radius: 99px; background: var(--track); color: var(--text-2); white-space: nowrap; }
-    .pill.ok { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good); }
-    .pill.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: color-mix(in srgb, var(--warn) 55%, var(--text)); }
-    .msg { font-size: var(--fs-3); margin-top: 8px; } .msg.err { color: var(--bad); } .msg.ok { color: var(--good); }
-    .places li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-    .results button { display: block; width: 100%; text-align: left; margin: 4px 0; }
-    .switch { position: relative; width: 50px; height: 30px; flex: none; }
-    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-    .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--track); transition: background .2s; pointer-events: none; }
-    .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
-    .switch input:checked + span { background: var(--good); }
-    .switch input:checked + span::after { transform: translateX(20px); }
-    details.sub { margin: 10px 0; } details.sub summary { cursor: pointer; font-weight: 600; min-height: var(--tap); padding: 5px 0; box-sizing: border-box; }
+    {{ _(".wz-hero { display: flex; gap: 16px; align-items: flex-start; padding: 20px; margin: 4px 0 14px; } .wz-hero img { width: 56px; height: 56px; border-radius: 14px; flex: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); } .wz-hero h1 { margin: 2px 0 8px; font-size: var(--fs-7); line-height: 1.2; } .wz-hero .lead { margin: 0; font-size: var(--fs-3); line-height: 1.55; } .wz-page > .kicker { margin-top: 6px; } @media (max-width: 480px) { .wz-hero { flex-direction: column; gap: 12px; padding: 18px 16px; } .wz-hero img { width: 48px; height: 48px; } } .wz { max-width: 720px; margin: 0 auto; padding: 16px 16px 80px; overflow-x: hidden; } .wz [hidden] { display: none !important; } .wz .btn { white-space: normal; text-align: center; max-width: 100%; } .wz-card { min-width: 0; overflow-wrap: anywhere; } .wz .copy button { flex: none; } .wz-steps { display: flex; gap: 6px; margin: 8px 0 18px; } .wz-steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--track); } .wz-steps i.on { background: var(--accent); } .wz-page[hidden] { display: none !important; } .wz h1 { margin: 6px 0 8px; } .wz .lead { margin-top: 0; } .wz-card { padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); margin: 10px 0; } .wz-card h2 { font-size: var(--fs-4); margin: 0 0 6px; display: flex; align-items: center; gap: 8px; } .wz-card p, .wz-card li { font-size: var(--fs-3); line-height: 1.55; color: var(--text-2); } .wz-card ol { padding-left: 20px; margin: 6px 0; } .wz label.f { display: grid; gap: 4px; margin: 10px 0; font-size: var(--fs-3); color: var(--text-2); } .wz input.in, .wz select.in, .wz textarea.in { padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; } .wz-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; } .wz-nav { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 8px; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 35%); } .wz code, .wz .copy { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-2); } .wz .copy { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; overflow-x: auto; } .wz .copy span { flex: 1; white-space: nowrap; } .tour { display: grid; gap: 8px; } .tour-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); } .tour-item b { display: block; } .tour-item small { color: var(--text-2); line-height: 1.45; display: block; } .tour-item .ic { font-size: var(--fs-7); } .pill { font-size: var(--fs-1); padding: 3px 9px; border-radius: 99px; background: var(--track); color: var(--text-2); white-space: nowrap; } .pill.ok { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good); } .pill.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: color-mix(in srgb, var(--warn) 55%, var(--text)); } .msg { font-size: var(--fs-3); margin-top: 8px; } .msg.err { color: var(--bad); } .msg.ok { color: var(--good); } .places li { display: flex; justify-content: space-between; gap: 8px; align-items: center; } .results button { display: block; width: 100%; text-align: left; margin: 4px 0; } .switch { position: relative; width: 50px; height: 30px; flex: none; } .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; } .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--track); transition: background .2s; pointer-events: none; } .switch span::after { content: \"\"; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; } .switch input:checked + span { background: var(--good); } .switch input:checked + span::after { transform: translateX(20px); } details.sub { margin: 10px 0; } details.sub summary { cursor: pointer; font-weight: 600; min-height: var(--tap); padding: 5px 0; box-sizing: border-box; }") }}
 {% endblock %}
 {% block content %}
 <div class="wz" id="wz">
@@ -62,6 +18,11 @@
         <p class="lead">{{ _("<b>⚠️ Kein Support:</b> Nautilus wird ohne Unterstützung veröffentlicht. Kommst Du nicht weiter, frag <a href=\"https://claude.ai\" target=\"_blank\" rel=\"noopener\">Claude</a>.")|safe }}</p></div>
     </div>
     <div class="wz-card">
+      <div class="f">{{ _("🌐 Sprache · Language") }}
+        <div class="seg" id="f-lang" style="margin-top:6px">
+          <button type="button" data-lang="de"{% if lang() == "de" %} class="on" aria-pressed="true"{% endif %}>{{ _("Deutsch") }}</button>
+          <button type="button" data-lang="en"{% if lang() == "en" %} class="on" aria-pressed="true"{% endif %}>{{ _("English") }}</button>
+        </div></div>
       <label class="f">{{ _("Wie dürfen wir Dich nennen? (für Begrüßungen, darf leer bleiben)") }}
         <input class="in" id="f-name" maxlength="30" autocomplete="given-name" value="{{ st.name }}" placeholder="{{ _("z. B. Alex") }}"></label>
       <label class="f">{{ _("Wo bist Du zu Hause? (Zeitzone)") }}
@@ -233,6 +194,9 @@
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Kopiert ✓"; setTimeout(() => b.textContent = "Kopieren", 1500); }, () => {});
   });
   // Seite 1 → speichern
+  document.querySelectorAll("#f-lang [data-lang]").forEach((b) => b.addEventListener("click", async () => {
+    try { await api("POST", "/system/lang", { lang: b.dataset.lang }); location.reload(); } catch (e) { alert(e.message); }
+  }));
   async function saveBasics() { await api("POST", "/setup/basics", { name: $("#f-name").value, timezone: $("#f-tz").value,
     mottos: $("#f-mottos").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 3) }); }
   async function saveModules() {

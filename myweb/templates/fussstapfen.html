@@ -95,13 +95,13 @@
     <a class="fs-back" href="/#geraete">{{ _("← Dashboard") }}</a>
     <button class="fs-back fs-mapbtn" type="button" id="fs-map" title="{{ _("Echte Satellitenkarte ein/aus") }}">{{ _("🗺️ Karte") }}</button>
     <div class="fs-title"><b>{{ _("🌍 Fußstapfen") }}</b>
-      <small id="fs-sub">{% if st.configured %}{{ "{:,}".format(st.count).replace(",", ".") }} Punkte · {{ st.place_count }} Orte{% else %}noch keine Standorte{% endif %}</small></div>
+      <small id="fs-sub">{% if st.configured %}{{ "{:,}".format(st.count).replace(",", ".") }} {{ _("Punkte ·") }} {{ st.place_count }} {{ _("Orte") }}{% else %}{{ _("noch keine Standorte") }}{% endif %}</small></div>
   </div>
   <div class="fs-pop" id="fs-pop" hidden></div>
   <div class="fs-attr" id="fs-attr" hidden>{{ _("Bilder © Esri, Maxar, Earthstar Geographics") }}</div>
 
   <section class="fs-sheet{% if not st.configured %} open{% endif %}" id="fs-sheet">
-    <button class="fs-grab" type="button" id="fs-grab"><i></i><span id="fs-grab-text">{% if st.configured %}Zuletzt: {{ st.last.place }} · {{ st.last.ago }}{% else %}So richtest Du es ein{% endif %}</span></button>
+    <button class="fs-grab" type="button" id="fs-grab"><i></i><span id="fs-grab-text">{% if st.configured %}{{ _("Zuletzt:") }} {{ st.last.place }} · {{ st.last.ago }}{% else %}{{ _("So richtest Du es ein") }}{% endif %}</span></button>
     <div class="fs-tabs">
       <button type="button" data-tab="orte" class="{{ 'on' if st.configured }}">{{ _("📍 Orte") }}</button>
       <button type="button" data-tab="verlauf">{{ _("🗓️ Verlauf") }}</button>

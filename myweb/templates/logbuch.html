@@ -1,57 +1,25 @@
 {% extends "page.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Tauch-Logbuch · Bunker: Nautilus{% endblock %}
+{% block title %}{{ _("Tauch-Logbuch · Bunker: Nautilus") }}{% endblock %}
 
 {% block style %}
-    .lb h1 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; margin: 6px 0 4px; }
-    .lb .lead { color: var(--muted); margin: 0 0 16px; font-size: .88rem; }
-    .lb h2 { font-size: 1.02rem; margin: 22px 0 10px; }
-    .lb-box { padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--hairline); }
-    .lb-records { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 8px; }
-    .lb-rec { display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 2px 8px; align-items: center; }
-    .lb-rec span { grid-row: span 2; font-size: 1.4rem; text-align: center; }
-    .lb-rec small { color: var(--muted); font-size: .72rem; }
-    .lb-rec b { font-size: .9rem; overflow-wrap: anywhere; }
-    .lb-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
-    .lb-table th { text-align: left; font-size: .7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 0 6px 6px; }
-    .lb-table td { padding: 8px 6px; border-top: 1px solid var(--border); vertical-align: middle; }
-    .lb-table tr.today td { background: var(--accent-soft); }
-    .lb-table .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-    .lb-bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; min-width: 50px; }
-    .lb-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #00bedc, #3ea8ff); }
-    .lb-tags { display: flex; flex-wrap: wrap; gap: 4px; font-size: .8rem; }
-    @media (max-width: 560px) { .lb-table .opt { display: none; } }
-    .lb-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
-    .lb-month b { font-size: 1rem; }
-    .lb-month p { margin: 6px 0 0; font-size: .84rem; color: var(--text-2); line-height: 1.6; }
-    .lb-gear { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr)); gap: 8px; }
-    .lb-item { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); gap: 2px 10px; align-items: center; }
-    .lb-item > span { grid-row: span 3; font-size: 1.8rem; text-align: center; }
-    .lb-item:not(.have) > span { filter: grayscale(1); opacity: .4; }
-    .lb-item small { color: var(--muted); font-size: .74rem; }
-    .lb-item .meter { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-    .lb-item .meter i { display: block; height: 100%; background: var(--gold); }
-    .lb-item.have { border-color: color-mix(in srgb, var(--gold) 55%, var(--border)); }
-    .lb-quests { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .lb-quests li { display: flex; gap: 8px; align-items: center; }
-    .lb-quests li.done { color: var(--muted); text-decoration: line-through; }
-    .lb-story { font-style: italic; color: var(--text-2); line-height: 1.5; margin: 6px 0 0; }
+    {{ _(".lb h1 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; margin: 6px 0 4px; } .lb .lead { color: var(--muted); margin: 0 0 16px; font-size: .88rem; } .lb h2 { font-size: 1.02rem; margin: 22px 0 10px; } .lb-box { padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--hairline); } .lb-records { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 8px; } .lb-rec { display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 2px 8px; align-items: center; } .lb-rec span { grid-row: span 2; font-size: 1.4rem; text-align: center; } .lb-rec small { color: var(--muted); font-size: .72rem; } .lb-rec b { font-size: .9rem; overflow-wrap: anywhere; } .lb-table { width: 100%; border-collapse: collapse; font-size: .84rem; } .lb-table th { text-align: left; font-size: .7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 0 6px 6px; } .lb-table td { padding: 8px 6px; border-top: 1px solid var(--border); vertical-align: middle; } .lb-table tr.today td { background: var(--accent-soft); } .lb-table .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; } .lb-bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; min-width: 50px; } .lb-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #00bedc, #3ea8ff); } .lb-tags { display: flex; flex-wrap: wrap; gap: 4px; font-size: .8rem; } @media (max-width: 560px) { .lb-table .opt { display: none; } } .lb-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; } .lb-month b { font-size: 1rem; } .lb-month p { margin: 6px 0 0; font-size: .84rem; color: var(--text-2); line-height: 1.6; } .lb-gear { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr)); gap: 8px; } .lb-item { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); gap: 2px 10px; align-items: center; } .lb-item > span { grid-row: span 3; font-size: 1.8rem; text-align: center; } .lb-item:not(.have) > span { filter: grayscale(1); opacity: .4; } .lb-item small { color: var(--muted); font-size: .74rem; } .lb-item .meter { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; } .lb-item .meter i { display: block; height: 100%; background: var(--gold); } .lb-item.have { border-color: color-mix(in srgb, var(--gold) 55%, var(--border)); } .lb-quests { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .lb-quests li { display: flex; gap: 8px; align-items: center; } .lb-quests li.done { color: var(--muted); text-decoration: line-through; } .lb-story { font-style: italic; color: var(--text-2); line-height: 1.5; margin: 6px 0 0; }") }}
 {% endblock %}
 
 {% block content %}
 <div class="lb">
-  <a class="back" href="/#gewohnheiten">{{ icon("back", 16) }} Dashboard</a>
+  <a class="back" href="/#gewohnheiten">{{ icon("back", 16) }} {{ _("Dashboard") }}</a>
   <h1>{{ _("📖 Tauch-Logbuch") }}</h1>
   <p class="lead">{{ _("Jeder Tag ein Eintrag: wie tief die Nautilus getaucht ist, welche Gewohnheiten und Tagesaufgaben geschafft wurden und was gefunden wurde.") }}</p>
 
   <div class="lb-box">
-    <b>🤿 Heute: {% if dive.complete %}Tauchgang geschafft ✓{% else %}{{ dive.done }}/{{ dive.total }} Tagesaufgaben{% endif %}</b>
-    <small style="color: var(--muted)"> · Serie {{ dive.streak.current }} · Rekord {{ dive.streak.best }}</small>
+    <b>{{ _("🤿 Heute:") }} {% if dive.complete %}{{ _("Tauchgang geschafft ✓") }}{% else %}{{ dive.done }}/{{ dive.total }} {{ _("Tagesaufgaben") }}{% endif %}</b>
+    <small style="color: var(--muted)"> {{ _("· Serie") }} {{ dive.streak.current }} {{ _("· Rekord") }} {{ dive.streak.best }}</small>
     <ul class="lb-quests" style="margin-top: 8px">
       {% for q in dive.quests %}<li class="{{ 'done' if q.done }}">{{ "✅" if q.done else q.icon }} {{ q.label }} <small>+{{ q.bonus }} m</small></li>{% endfor %}
     </ul>
     {% if game.challenge %}{% set c = game.challenge %}
-    <p class="lb-story"><b>🧭 Expedition der Woche – {{ c.icon }} {{ c.title }}</b> ({{ c.cur }}/{{ c.target }}){% if c.story %}<br>{{ c.story }}{% endif %}</p>
+    <p class="lb-story"><b>{{ _("🧭 Expedition der Woche –") }} {{ c.icon }} {{ c.title }}</b> ({{ c.cur }}/{{ c.target }}){% if c.story %}<br>{{ c.story }}{% endif %}</p>
     {% endif %}
   </div>
 
@@ -86,14 +54,14 @@
   <div class="lb-months">
     {% for m in log.months %}
     <div class="lb-box lb-month"><b>{{ m.label }}</b>
-      <p>🌊 +{{ "{:,}".format(m.gained).replace(",", ".") }} m getaucht<br>
-         🎯 {% if m.quote is not none %}{{ m.quote }} % der Gewohnheiten geschafft ({{ m.hit }}/{{ m.planned }}){% else %}keine Gewohnheiten geplant{% endif %}<br>
+      <p>🌊 +{{ "{:,}".format(m.gained).replace(",", ".") }} {{ _("m getaucht") }}<br>
+         🎯 {% if m.quote is not none %}{{ m.quote }} {{ _("% der Gewohnheiten geschafft (") }}{{ m.hit }}/{{ m.planned }}){% else %}{{ _("keine Gewohnheiten geplant") }}{% endif %}<br>
          🤿 {{ m.dives }} {{ "Tauchgang" if m.dives == 1 else "Tauchgänge" }}</p></div>
     {% endfor %}
   </div>
   {% endif %}
 
-  <h2>🛠️ U-Boot-Ausrüstung · {{ dive.equipment|selectattr("have")|list|length }}/{{ dive.equipment|length }}</h2>
+  <h2>{{ _("🛠️ U-Boot-Ausrüstung ·") }} {{ dive.equipment|selectattr("have")|list|length }}/{{ dive.equipment|length }}</h2>
   <div class="lb-gear">
     {% for e in dive.equipment %}
     <div class="lb-box lb-item{% if e.have %} have{% endif %}">

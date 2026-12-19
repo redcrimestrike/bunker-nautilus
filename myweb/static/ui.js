@@ -271,3 +271,13 @@ window.bnReload = function () {
     document.body.prepend(bar);
   }
 })();
+
+// ---------- Sprache (Darstellung): gilt für das ganze Nautilus ----------
+document.querySelectorAll("#pref-lang [data-lang]").forEach((b) => b.addEventListener("click", async () => {
+  try {
+    const r = await fetch("/system/lang", { method: "POST", headers: { "X-MyWeb": "1", "Content-Type": "application/json" },
+      body: JSON.stringify({ lang: b.dataset.lang }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    location.reload();
+  } catch (e) { alert(e.message); }
+}));
