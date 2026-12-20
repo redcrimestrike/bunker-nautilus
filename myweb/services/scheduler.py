@@ -302,7 +302,7 @@ def check_silent_devices() -> None:
             _meta_set(key, "1")
             sent = notify(_tr("📵 {device} meldet sich nicht", device=device),
                           _tr("Letzte Meldung: {v0} (vor {v1}), Akku damals {v2}.", v0=readable_time(entry['timestamp']), v1=duration(age, dative=True), v2=entry['battery']),
-                          priority=HIGH, tags=["warning"])
+                          priority=NORMAL, tags=["warning"])
             if not sent:
                 _meta_set(key, None)
         elif age <= config.SILENT_HOURS * 3600 and flagged:

@@ -1,7 +1,19 @@
 {
   "name": "BunkerOS",
-  "version": "V1.2.2",
+  "version": "V1.2.3",
   "history": [
+    {
+      "version": "V1.2.3",
+      "date": "2026-12-20",
+      "size": "klein",
+      "text": "Mitteilungen besser abgestuft",
+      "details": [
+        "„Brutales Kühlen aktiv“ kommt nicht mehr als kritische Mitteilung, sondern eine Stufe darunter",
+        "„Pi wird warm“ eine Stufe leiser – das Kühlen startet ohnehin von selbst",
+        "Entwarnungen (Internet, Werbeblocker, Temperatur) kommen leise, ohne Ton",
+        "Budget aufgebraucht und „Gerät meldet sich nicht“ eine Stufe leiser, 80 % vom Budget leise"
+      ]
+    },
     {
       "version": "V1.2.2",
       "date": "2026-12-20",

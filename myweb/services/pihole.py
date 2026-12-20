@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional
 import config
 from database import meta_get, meta_set
 from services.cache import TTLCache
-from services.notify import HIGH, NORMAL, notify
+from services.notify import HIGH, LOW, NORMAL, notify
 from utils import num, thousands
 from services.i18n import t as _tr
 
@@ -228,7 +228,7 @@ def tick() -> None:
             meta_set("pihole_down", None)
             minutes = round((time.time() - float(down)) / 60)
             notify(_tr("🛡️ Werbeblocker läuft wieder"), _tr("Pi-hole beantwortet wieder Anfragen (war ca. {minutes} Min weg).", minutes=minutes),
-                   priority=NORMAL, tags=["shield"])
+                   priority=LOW, tags=["shield"])
         return
     _watch["fails"] += 1
     if _watch["fails"] >= FAILS_BEFORE_ALERT and not down:

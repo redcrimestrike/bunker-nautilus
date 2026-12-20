@@ -75,7 +75,7 @@ def net_tick(now: Optional[float] = None) -> None:
         if length >= OUTAGE_MIN_SECONDS:
             span = _tr("{v0} bis {v1}", v0=format(datetime.fromtimestamp(start), '%H:%M'), v1=format(datetime.fromtimestamp(now), '%H:%M'))
             notify(_tr("🌐 Internet war {v0} weg", v0=duration(length)),
-                   _tr("Ausfall von {span}. Jetzt wieder online ({v1} ms).", span=span, v1=format(ms, '.0f')), priority=NORMAL, tags=["globe_with_meridians"])
+                   _tr("Ausfall von {span}. Jetzt wieder online ({v1} ms).", span=span, v1=format(ms, '.0f')), priority=LOW, tags=["globe_with_meridians"])
     # dauerhaft langsam?
     if ms >= SLOW_MS:
         _net["slow_run"] += 1

@@ -348,7 +348,7 @@ def _watch(temp: Optional[float]) -> None:
     if temp >= WARN_AT and not alerts.get("warned"):
         alerts["warned"] = True
         _push(_tr("🌡️ Pi wird warm"), _tr("CPU-Temperatur {v0} – ab {v1} °C startet Brutales Kühlen.", v0=_fmt(temp), v1=format(EMERGENCY_AT, '.0f')),
-              priority=4, tags=["warning"])
+              priority=3, tags=["warning"])
     elif temp < CLEAR_AT and alerts.get("warned") and not state.get("active"):
         alerts["warned"] = False
 
@@ -365,7 +365,7 @@ def _watch(temp: Optional[float]) -> None:
             st = start_emergency("automatisch")
             _push(_tr("🧊 Brutales Kühlen aktiv"), _tr("Der Pi hatte {v0}. Jetzt nur noch das Nötigste: ", v0=_fmt(temp))
                   + ", ".join(st["steps"] + (["Dienste angehalten"] if st["stopped"] else []))
-                  + _tr(". SSH, Tailscale und Bunker: Nautilus bleiben erreichbar."), priority=5, tags=["rotating_light", "ice_cube"])
+                  + _tr(". SSH, Tailscale und Bunker: Nautilus bleiben erreichbar."), priority=4, tags=["rotating_light", "ice_cube"])
     elif temp < EMERGENCY_AT:
         alerts["waiting_for"] = None
 
@@ -380,7 +380,7 @@ def _watch(temp: Optional[float]) -> None:
                 end_emergency(_tr("Entwarnung"))
                 alerts["warned"] = False
                 _push(_tr("✅ Entwarnung"), _tr("Der Pi ist wieder bei {v0}. Normaler Betrieb läuft wieder.", v0=_fmt(temp)),
-                      priority=3, tags=["white_check_mark"])
+                      priority=2, tags=["white_check_mark"])
         elif state.get("cool_since"):
             state["cool_since"] = None
             _meta_json_set("power_emergency", state)
