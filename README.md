@@ -1,4 +1,4 @@
-<p align="center"><img src="design/banner.svg" alt="Bunker: Nautilus – your control center on the Raspberry Pi" width="100%"></p>
+<p align="center"><img src="design/banner.en.svg" alt="Bunker: Nautilus – your control center on the Raspberry Pi" width="100%"></p>
 
 <p align="center"><a href="README.de.md"><img src="https://img.shields.io/badge/Auf%20Deutsch%20lesen-%F0%9F%87%A9%F0%9F%87%AA%20Deutsch-1f6feb?style=for-the-badge" alt="Deutsch"></a> <a href="https://www.youtube.com/@bunkernautilus"><img src="https://img.shields.io/badge/YouTube-Bunker%3A%20Nautilus-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube: Bunker: Nautilus"></a></p>
 
