@@ -6,7 +6,7 @@ Jede Antwort beginnt mit einer Überschrift; zusammengehörige Dinge stehen in E
 from datetime import datetime, timezone
 from typing import Callable, List
 
-from utils import german_date, num, time_ago
+from utils import german_date, num, time_ago, thousands
 from services.i18n import t as _tr
 
 
@@ -298,7 +298,7 @@ def statistik() -> str:
 
     def blocker() -> str:
         a = stats.adblock()
-        return f"🛡️ {a['total']:,} Anfragen geblockt".replace(",", ".") if a["has"] else ""
+        return _tr("🛡️ {n} Anfragen geblockt", n=thousands(a['total'])) if a["has"] else ""
 
     parts = [_safe(fn, "") for fn in (geld, gewohnheiten, akku, pi, blocker)]
     return block(_tr("📈 STATISTIK – letzte 30 Tage"), *parts)

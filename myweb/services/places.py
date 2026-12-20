@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from database import get_db
 from services.i18n import t as _tr
+from utils import thousands, num
 
 RADIUS = 150                  # m – Punkte so nah beieinander gehören zum selben Ort
 NAME_RADIUS = 200             # m – ein Name gilt für Orte in diesem Umkreis
@@ -158,7 +159,7 @@ def _cluster(points: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def _km(v: float) -> str:
-    return (f"{v:.1f}" if v < 100 else f"{v:,.0f}").replace(",", "X").replace(".", ",").replace("X", ".") + " km"
+    return (num(v) if v < 100 else thousands(round(v))) + " km"
 
 
 def _fmt_h(minutes: float) -> str:

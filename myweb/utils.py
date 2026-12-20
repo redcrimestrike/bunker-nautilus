@@ -109,6 +109,12 @@ def short_time(timestamp: str) -> str:
     return f"{moment.day}.{moment.month}.{moment.year}"
 
 
+def thousands(value: int) -> str:
+    """Ganze Zahl mit Tausendertrennung: Deutsch 11.310, Englisch 11,310."""
+    out = f"{value:,}"
+    return out if _en() else out.replace(",", ".")
+
+
 def num(value: float, digits: int = 1) -> str:
     """Zahl mit Dezimalkomma."""
     if value is None:

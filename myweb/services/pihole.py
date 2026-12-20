@@ -23,7 +23,7 @@ import config
 from database import meta_get, meta_set
 from services.cache import TTLCache
 from services.notify import HIGH, NORMAL, notify
-from utils import num
+from utils import num, thousands
 from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
@@ -173,7 +173,7 @@ def set_blocking(enabled: bool, minutes: Optional[int] = None) -> Dict[str, Any]
 
 def _k(n: int) -> str:
     """12345 → "12.345"."""
-    return f"{n:,}".replace(",", ".")
+    return thousands(n)
 
 
 def status_text() -> str:

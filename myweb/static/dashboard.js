@@ -358,7 +358,7 @@
       chestBurst(cx, cy - 30, "", 14, cur >= 3 ? ["✨", "💎", "⭐", "🪙"] : ["✨", "🫧", "⭐"]);
       if (navigator.vibrate) navigator.vibrate(cur >= 3 ? [60, 50, 60, 50, 120] : 50);
       const loot = m.querySelector(".cm-loot");
-      const cards = [`<div class="cm-card"><span>🌊</span><b>+${data.meters.toLocaleString("de-DE")} m</b><small>Tiefe</small></div>`];
+      const cards = [`<div class="cm-card"><span>🌊</span><b>+${data.meters.toLocaleString(window.__L === "en" ? "en-GB" : "de-DE")} m</b><small>${T("Tiefe")}</small></div>`];
       if (data.item) cards.push(`<div class="cm-card item" style="--c: ${data.item.color}"><span>${data.item.icon}</span><b>${data.item.name}</b><small>${data.new_item ? "Neu in der Schatzkammer!" : T("Fundstück · ") + data.item.tier_name}</small></div>`);
       if (data.freezer) cards.push(`<div class="cm-card"><span>🧊</span><b>${T("Streak-Freezer")}</b><small>${T("rettet einen verpassten Tag")}</small></div>`);
       loot.innerHTML = cards.join("");
@@ -768,7 +768,7 @@
   const adl = document.getElementById("adlists");
   if (adl) {
     const box = adl.querySelector("[data-adlists]"), addBtn = adl.querySelector("[data-adlists-add]"), st = adl.querySelector("[data-adlists-state]");
-    const k = (n) => n.toLocaleString("de-AT");
+    const k = (n) => n.toLocaleString(window.__L === "en" ? "en-GB" : "de-AT");
     async function load() {
       try {
         const d = await call("GET", "/pihole/lists");

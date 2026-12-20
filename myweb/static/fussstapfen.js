@@ -207,7 +207,7 @@
     try { data = await call("GET", "/location/globe"); } catch (e) { toast(T("Konnte die Fußstapfen nicht laden: ") + e.message); return; }
     placesList();
     render();
-    $("fs-sub").textContent = data.count ? `${data.count.toLocaleString("de-DE")} Punkte · ${data.places.length} Orte` : T("noch keine Standorte");
+    $("fs-sub").textContent = data.count ? T("{n} Punkte · {p} Orte", { n: data.count.toLocaleString(window.__L === "en" ? "en-GB" : "de-DE"), p: data.places.length }) : T("noch keine Standorte");
   }
   build();
   load().then(() => {

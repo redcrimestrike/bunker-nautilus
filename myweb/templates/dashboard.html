@@ -20,10 +20,10 @@
       {% set boot = [] %}
       {% set _x = boot.append(("Druckhülle", "dicht", "ok")) %}
       {% if power.temp is not none %}{% set _x = boot.append(("Reaktorkern", num(power.temp) ~ " °C", "ok" if power.temp <= power.target + 2 else "warn")) %}{% endif %}
-      {% for d in ((devices|rejectattr("old")|list)[:2] if on("akku") else []) %}{% set _x = boot.append(("Energie " ~ d.device, ("≈" if d.live.estimated else "") ~ (d.percent if d.percent is not none else "?") ~ " %", "warn" if d.level == "low" else "ok")) %}{% endfor %}
+      {% for d in ((devices|rejectattr("old")|list)[:2] if on("akku") else []) %}{% set _x = boot.append((_("Energie") ~ " " ~ d.device, ("≈" if d.live.estimated else "") ~ (d.percent if d.percent is not none else "?") ~ " %", "warn" if d.level == "low" else "ok")) %}{% endfor %}
       {% if on("werbeblocker") and pihole.configured %}{% set _x = boot.append(("Schutzschild", pihole.state if pihole.state else "?", "ok" if pihole.state == "aktiv" else "warn")) %}{% endif %}
-      {% if on("mail") and inbox.configured %}{% set _x = boot.append(("Funkverkehr", unread ~ " neu", "ok")) %}{% endif %}
-      {% if on("aufgaben") %}{% set _x = boot.append(("Navigation", (open_tasks ~ " Aufgaben") if open_tasks else "frei", "ok")) %}{% endif %}
+      {% if on("mail") and inbox.configured %}{% set _x = boot.append(("Funkverkehr", _("{n} neu", n=unread), "ok")) %}{% endif %}
+      {% if on("aufgaben") %}{% set _x = boot.append(("Navigation", _("{n} Aufgaben", n=open_tasks) if open_tasks else _("Kurs frei"), "ok")) %}{% endif %}
       {% for label, value, st in boot[:6] %}
       <div class="boot-line" style="--i:{{ loop.index0 }}"><span>{{ _(label) }}</span><i></i><b class="{{ st }}">{{ _(value) }}</b></div>
       {% endfor %}
@@ -175,7 +175,7 @@
         {% for r in rain if r.state == "coming" and r.minutes <= 60 %}{% if loop.first %}<a class="chip" href="#wetter">{{ _("🌂 Regen in") }} {{ _(r.minutes) }} {{ _("min") }}</a>{% endif %}{% endfor %}
         {% if watch.net.online == false %}<a class="chip alert" href="#waechter">{{ icon("offline", 16) }} {{ _("Internet weg") }}</a>{% endif %}
         <a class="chip" href="#mail">{{ icon("mail", 16) }}<b>{{ _(unread) }}</b> {{ _("ungelesen") }}</a>
-        {% if pihole.configured %}{% if pihole.state == "fehler" %}<a class="chip alert" href="#werbeblocker">{{ icon("shield", 16) }} {{ _("Werbeblocker weg") }}</a>{% elif pihole.blocked is defined %}<a class="chip" href="#werbeblocker">{{ icon("shield", 16) }}<b>{{ "{:,}".format(pihole.blocked).replace(",", ".") }}</b> {{ _("geblockt") }}</a>{% endif %}{% endif %}
+        {% if pihole.configured %}{% if pihole.state == "fehler" %}<a class="chip alert" href="#werbeblocker">{{ icon("shield", 16) }} {{ _("Werbeblocker weg") }}</a>{% elif pihole.blocked is defined %}<a class="chip" href="#werbeblocker">{{ icon("shield", 16) }}<b>{{ (pihole.blocked)|thousands }}</b> {{ _("geblockt") }}</a>{% endif %}{% endif %}
         {% if weather.locations %}
         <a class="chip" href="#wetter">{{ weather_icon(weather.locations[0].kind, weather.locations[0].is_day, 18) }}<b>{{ (weather.locations[0].temperature|round|int) }} °</b> {{ weather.locations[0].location }}</a>
         {% endif %}
@@ -597,7 +597,7 @@
           <div class="hb-depth">
             <div class="hb-depth-val">🌊 {{ _(hb.depth_label) }} <small>{{ _("Tiefe") }}</small></div>
             <div class="hb-rank">⚓ {{ _(hb.rank) }} · {{ hb.zone_icon }} {{ _(hb.zone) }}</div>
-            {% if hb.next_rank %}<div class="hb-next">{{ _("noch") }} {{ "{:,}".format(hb.to_next).replace(",", ".") }} {{ _("m bis") }} <b>{{ _(hb.next_rank) }}</b></div>{% else %}<div class="hb-next">{{ _("Ganz unten angekommen – Großadmiral! 🏆") }}</div>{% endif %}
+            {% if hb.next_rank %}<div class="hb-next">{{ _("noch") }} {{ (hb.to_next)|thousands }} {{ _("m bis") }} <b>{{ _(hb.next_rank) }}</b></div>{% else %}<div class="hb-next">{{ _("Ganz unten angekommen – Großadmiral! 🏆") }}</div>{% endif %}
           </div>
         </div>
         {% if story %}{% set st = story %}
@@ -996,12 +996,12 @@
         <p class="notice error">{{ ph.error or _("Pi-hole antwortet nicht.") }}</p>
         {% else %}
         <div class="stats ad-stats">
-          <div class="stat"><div class="stat-label">{{ _("Geblockt heute") }}</div><div class="stat-value">{{ "{:,}".format(ph.blocked).replace(",", ".") }}</div>
+          <div class="stat"><div class="stat-label">{{ _("Geblockt heute") }}</div><div class="stat-value">{{ (ph.blocked)|thousands }}</div>
             <div class="stat-sub">{{ ph.percent|num }} {{ _("% aller Anfragen") }}</div>
             <div class="meter"><div style="width: {{ [ph.percent, 100]|min }}%"></div></div></div>
-          <div class="stat"><div class="stat-label">{{ _("Anfragen heute") }}</div><div class="stat-value">{{ "{:,}".format(ph.queries).replace(",", ".") }}</div>
+          <div class="stat"><div class="stat-label">{{ _("Anfragen heute") }}</div><div class="stat-value">{{ (ph.queries)|thousands }}</div>
             <div class="stat-sub">{{ ph.clients }} {{ _("Gerät") if ph.clients == 1 else _("Geräte") }}</div></div>
-          <div class="stat"><div class="stat-label">{{ _("Sperrliste") }}</div><div class="stat-value">{{ "{:,}".format(ph.list_size).replace(",", ".") }}</div>
+          <div class="stat"><div class="stat-label">{{ _("Sperrliste") }}</div><div class="stat-value">{{ (ph.list_size)|thousands }}</div>
             <div class="stat-sub">{{ _("Adressen") }}</div></div>
         </div>
         {% if ph.top %}

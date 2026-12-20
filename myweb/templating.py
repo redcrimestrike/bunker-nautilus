@@ -2,7 +2,7 @@
 from fastapi.templating import Jinja2Templates
 
 import config
-from utils import num, readable_time, short_time
+from utils import num, readable_time, short_time, thousands
 
 templates = Jinja2Templates(directory=str(config.BASE_DIR / "templates"))
 
@@ -56,6 +56,7 @@ templates.env.globals["on"] = _on
 templates.env.filters["readable_time"] = readable_time
 templates.env.filters["short_time"] = short_time
 templates.env.filters["num"] = num
+templates.env.filters["thousands"] = thousands
 
 
 def hours_text(hours) -> str:

@@ -1,7 +1,18 @@
 {
   "name": "BunkerOS",
-  "version": "V1.2.1",
+  "version": "V1.2.2",
   "history": [
+    {
+      "version": "V1.2.2",
+      "date": "2026-12-20",
+      "size": "klein",
+      "text": "Englische Feinheiten",
+      "details": [
+        "Die Startanimation zeigt den Systemcheck jetzt auch auf Englisch (z. B. „Pressure hull · sealed“)",
+        "Bei keinen offenen Aufgaben steht in der Startanimation jetzt „Kurs frei“ bzw. „course clear“ statt eines missverständlichen Worts",
+        "Große Zahlen wie die Tauchtiefe haben auf Englisch das passende Trennzeichen (11,310 m statt 11.310 m)"
+      ]
+    },
     {
       "version": "V1.2.1",
       "date": "2026-12-19",

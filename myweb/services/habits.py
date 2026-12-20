@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from database import get_db, meta_get, meta_set
 from services.i18n import t as _tr
+from utils import thousands
 
 HISTORY_DAYS = 7
 KEEP_DAYS = 3650                  # Verlauf bleibt (Tiefe wird daraus berechnet)
@@ -145,7 +146,7 @@ def _now() -> datetime:
 
 
 def _fmt_m(m: int) -> str:
-    return f"{m:,}".replace(",", ".") + " m"
+    return thousands(m) + " m"
 
 
 _DAY_WORDS = {"mo": 1, "di": 2, "mi": 3, "do": 4, "fr": 5, "sa": 6, "so": 7,

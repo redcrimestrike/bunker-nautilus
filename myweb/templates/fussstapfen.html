@@ -95,7 +95,7 @@
     <a class="fs-back" href="/#geraete">{{ _("← Dashboard") }}</a>
     <button class="fs-back fs-mapbtn" type="button" id="fs-map" title="{{ _("Echte Satellitenkarte ein/aus") }}">{{ _("🗺️ Karte") }}</button>
     <div class="fs-title"><b>{{ _("🌍 Fußstapfen") }}</b>
-      <small id="fs-sub">{% if st.configured %}{{ "{:,}".format(st.count).replace(",", ".") }} {{ _("Punkte ·") }} {{ st.place_count }} {{ _("Orte") }}{% else %}{{ _("noch keine Standorte") }}{% endif %}</small></div>
+      <small id="fs-sub">{% if st.configured %}{{ (st.count)|thousands }} {{ _("Punkte ·") }} {{ st.place_count }} {{ _("Orte") }}{% else %}{{ _("noch keine Standorte") }}{% endif %}</small></div>
   </div>
   <div class="fs-pop" id="fs-pop" hidden></div>
   <div class="fs-attr" id="fs-attr" hidden>{{ _("Bilder © Esri, Maxar, Earthstar Geographics") }}</div>
