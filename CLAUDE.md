@@ -15,7 +15,7 @@
 - **Sprache:** Oberfläche und Anleitungen auf Deutsch, mit „Du“ – dazu eine englische Fassung. Deutsche Texte sind der
   Schlüssel, die Übersetzung steht in `myweb/i18n/en.json` (fehlt sie, erscheint Deutsch). Neue sichtbare Texte immer
   markieren – Vorlagen `{{ _("…") }}`, JavaScript `T("…")`, Python `_tr("…", name=wert)` – und gleich den englischen
-  Eintrag ergänzen. Anleitung und README auf Englisch: `anleitung/en/`, `README.en.md` (bei Änderungen mitziehen).
+  Eintrag ergänzen. Das Haupt-README (`README.md`) ist englisch, die deutsche Fassung heißt `README.de.md`; die englische Anleitung liegt in `anleitung/en/` (bei Änderungen beide mitziehen).
   Storymodus, Fehlerbericht (Diagnose) und Versionsverlauf bleiben deutsch.
 - **Keine Geheimnisse:** Zugangsdaten nur in `.env` auf dem Pi, nie in Code, Tests oder Anleitungen.
 - **Design:** Neue Oberflächen folgen `design/STYLEGUIDE.md` (Farben, Schriftskala `--fs-1…9`, Tippflächen, Kontrast) – nur CSS-Variablen, Hell und Dunkel immer beide prüfen.
