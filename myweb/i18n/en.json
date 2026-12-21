@@ -813,6 +813,7 @@
  "Hoch": "Up",
  "Hochgefahren um {v0} Uhr – Bunker: Nautilus läuft wieder. War das kein geplanter Neustart, gab es vielleicht einen Stromausfall.": "Booted at {v0} – Bunker: Nautilus is running again. If this wasn't a planned restart, there may have been a power cut.",
  "Hochrechnung Monatsende": "Forecast for month end",
+ "Hochrechnung bis Monatsende: {v0}": "Forecast for month end: {v0}",
  "Hundert": "Hundred",
  "Höchstens 6 Erinnerungen pro Gewohnheit.": "At most 6 reminders per habit.",
  "Höchstens vier Orte.": "At most four places.",

@@ -42,10 +42,19 @@ def _money(start: date, end: date) -> str:
     if prev:
         lines.append(_tr("Vorwoche: {v0} ({v1})", v0=budget.euro(prev), v1=budget.euro(spent - prev, sign=True)))
     for name, cents in sorted(by_cat.items(), key=lambda x: -x[1])[:5]:
-        lines.append(f"  {budget.ICONS.get(name, '🏷️')} {name}: {budget.euro(cents)}")
+        lines.append(f"  {budget.ICONS.get(name, '🏷️')} {_tr(name)}: {budget.euro(cents)}")
     month = budget.summary()
     if month["limit"]:
         lines.append(_tr("Monatsbudget: {v0} % verbraucht, noch {v1} übrig.", v0=month['limit_percent'], v1=budget.euro(max(month['left'], 0))))
+    try:
+        from services import budget_insights
+        ins = budget_insights.insights()
+        if ins["current"] and ins["spent"]:
+            lines.append(_tr("Hochrechnung bis Monatsende: {v0}", v0=ins["forecast_euro"]))
+        if ins["tips"]:
+            lines.append(ins["tips"][0])
+    except Exception:
+        pass
     return "\n".join(lines)
 
 

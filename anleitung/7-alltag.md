@@ -32,6 +32,14 @@ Du über die Leiste unten zwischen den Bereichen. Die Menüs ordnen sich nach de
 Dazu kommen **Berichte**: morgens ein Überblick über den Tag, abends eine Bilanz und sonntags ein Wochenrückblick –
 per Mitteilung und, wenn eingerichtet, per Mail.
 
+### Haushaltsbuch-Analyse
+
+Unten in der Karte **Haushaltsbuch** öffnet **„📊 Analyse, Fixkosten & alle Einträge“** eine eigene Seite:
+Hochrechnung bis Monatsende, Budget-Tempo, Kategorien im Vergleich zu Deinem Durchschnitt, Verlauf über 12 Monate,
+Ausgaben nach Wochentag, automatisch erkannte **Fixkosten & Abos**, ungewöhnlich hohe Ausgaben und kurze Hinweise.
+Dort kannst Du Einträge auch **suchen, bearbeiten** und als **CSV** (für Excel/Numbers) herunterladen.
+Änderst Du die Kategorie eines Eintrags, merkt sich Nautilus das für ähnliche Einträge.
+
 ## Storymodus
 
 Bei **An Bord** wartet ein eigenes Spiel: **„Nautilus – Deeper than ever“**. Tippe auf **▶ Spielen** – Du bist

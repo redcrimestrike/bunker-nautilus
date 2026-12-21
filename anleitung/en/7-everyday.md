@@ -37,6 +37,14 @@ category itself (`#leisure` sets it explicitly).
 
 **Language:** palette icon (top right) → **Display** → *Sprache · Language*. It applies to all devices.
 
+### Budget analysis
+
+At the bottom of the **Budget** card, **“📊 Analysis, fixed costs & all entries”** opens a page of its own:
+forecast for month end, budget pace, categories compared with your average, 12-month history, spending by weekday,
+automatically detected **fixed costs & subscriptions**, unusually high expenses and short hints.
+There you can also **search and edit** entries and download them as **CSV** (for Excel/Numbers).
+If you change the category of an entry, Nautilus remembers it for similar entries.
+
 ## Story mode (German)
 
 Under **On board** a game of its own is waiting: **“Nautilus – Deeper than ever”**. Tap **▶ Play** – you are the

@@ -1,7 +1,21 @@
 {
   "name": "BunkerOS",
-  "version": "V1.3.1",
+  "version": "V1.4.1",
   "history": [
+    {
+      "version": "V1.4.1",
+      "date": "2026-12-21",
+      "size": "mittel",
+      "text": "Haushaltsbuch mit Analyse",
+      "details": [
+        "Neue Analyse-Seite: Hochrechnung bis Monatsende, Budget-Tempo, Kategorien im Vergleich zu Deinem Durchschnitt, 12-Monats-Verlauf und Ausgaben nach Wochentag",
+        "Fixkosten und Abos werden automatisch erkannt – inklusive Hinweis, wenn etwas diesen Monat noch fehlt",
+        "Ungewöhnlich hohe Ausgaben und kurze, verständliche Hinweise („Bei diesem Tempo …“)",
+        "Einträge suchen, nachträglich bearbeiten und als CSV für Excel/Numbers exportieren",
+        "Klüger: Nautilus merkt sich, welche Kategorie Du für einen Laden oder ein Wort verwendest – auch Deine Korrekturen",
+        "Der Wochenrückblick zeigt zusätzlich die Hochrechnung bis Monatsende"
+      ]
+    },
     {
       "version": "V1.3.1",
       "date": "2026-12-21",
