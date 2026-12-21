@@ -96,7 +96,12 @@ def _first_hit(text: str, word: str) -> Optional[int]:
 
 
 def guess_category(note: str) -> str:
-    """Die Kategorie, deren Stichwort am weitesten vorne steht ("Kino 2 Tickets" → Freizeit, nicht Mobilität)."""
+    """Zuerst, was Du für dasselbe Wort schon einmal gebucht (oder korrigiert) hast – sonst die Kategorie, deren
+    Stichwort am weitesten vorne steht ("Kino 2 Tickets" → Freizeit, nicht Mobilität)."""
+    from services import budget_insights
+    learned = budget_insights.learned_category(note)
+    if learned:
+        return learned
     text = note.lower()
     best: Optional[Tuple[int, int, str]] = None
     for order, (name, _icon, words) in enumerate(CATEGORIES):

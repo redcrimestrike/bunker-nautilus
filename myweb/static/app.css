@@ -2043,3 +2043,4 @@ input[type="checkbox"]:not([role="switch"]) { min-width: 24px; min-height: 24px;
 .fm-close { position: relative; z-index: 2; min-width: 180px; }
 @keyframes fm-pop { 0% { transform: scale(.3) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.15) rotate(3deg); opacity: 1; } 100% { transform: scale(1); } }
 :root[data-motion="reduce"] .fund-modal .cm-rays, :root[data-motion="reduce"] .fm-symbol { animation: none; }
+.budget-more { display: flex; justify-content: center; width: 100%; margin-top: 12px; }
