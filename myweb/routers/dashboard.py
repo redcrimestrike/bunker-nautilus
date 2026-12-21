@@ -62,7 +62,7 @@ def _device_kind(name: str) -> str:
 def _level(percent):
     if percent is None:
         return "unknown"
-    if percent <= config.BATTERY_ALERT_THRESHOLD:
+    if percent <= myway.get("BATTERY_ALERT_THRESHOLD"):
         return "low"
     return "mid" if percent <= 50 else "high"
 
@@ -88,6 +88,7 @@ def _safe(fn, fallback):
 
 import base64 as _b64
 from services.i18n import t
+from services import myway
 # Startbild-Logo als PNG (kein SVG!): Safari zählt für „Seite hat Inhalt → jetzt zeichnen“ nur Pixelbilder und Text
 LOGO_DATA = "data:image/png;base64," + _b64.b64encode((config.BASE_DIR / "static" / "splash-logo.png").read_bytes()).decode()
 
@@ -150,7 +151,7 @@ def _render(request: Request):
             "ago": time_ago(entry["timestamp"], now),
             "stale": age > 6 * 3600,
             "old": age > 24 * 3600,          # letzte Meldung über einen Tag her → im Intro nicht als Energie zeigen
-            "silent": config.SILENT_HOURS > 0 and age > config.SILENT_HOURS * 3600,
+            "silent": myway.get("SILENT_HOURS") > 0 and age > myway.get("SILENT_HOURS") * 3600,
             "health": health.get(entry["device"]),
             "probe": probes.get(entry["device"]),
             "why": _why(state, probes.get(entry["device"])),
@@ -212,7 +213,7 @@ def _render(request: Request):
         "app_dir": _safe(_app_dir, "~/bunker-nautilus/myweb"),
         "alt_url": config.OLD_ADDRESS,
         "probe_extra": config.PROBE_EXTRA,
-        "threshold": config.BATTERY_ALERT_THRESHOLD,
+        "threshold": myway.get("BATTERY_ALERT_THRESHOLD"),
         "terminal_enabled": modules.terminal_on(),
         "commands": QUICK_COMMANDS,
         "push_enabled": notify.push_configured(),

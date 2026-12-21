@@ -59,6 +59,17 @@ templates.env.filters["num"] = num
 templates.env.filters["thousands"] = thousands
 
 
+def _myway_intro_off() -> bool:
+    try:
+        from services import myway
+        return myway.intro_off()
+    except Exception:
+        return False
+
+
+templates.env.globals["myway_intro_off"] = _myway_intro_off
+
+
 def hours_text(hours) -> str:
     """12.5 → "12,5 Std", 60 → "2,5 Tage" (für Akku-Anzeigen)."""
     if hours is None:

@@ -12,6 +12,7 @@ from database import get_db, meta_get, meta_set
 from services.notify import HIGH, LOW, NORMAL, channels, notify
 from utils import time_ago
 from services.i18n import t as _tr
+from services import myway
 
 log = logging.getLogger("myweb")
 
@@ -40,7 +41,7 @@ def estimated_low() -> None:
     if time.monotonic() - _last["low"] < LOW_EVERY or not channels():
         return
     _last["low"] = time.monotonic()
-    threshold = config.BATTERY_ALERT_THRESHOLD
+    threshold = myway.get("BATTERY_ALERT_THRESHOLD")
     now = datetime.now(timezone.utc)
     for d in _devices():
         if d["charging"] or not d["estimated"] or d["now"] > threshold or d["reported"] <= threshold:
@@ -54,7 +55,7 @@ def estimated_low() -> None:
         sent = notify(_tr("🪫 {v0}: vermutlich nur noch ≈{v1} %", v0=d['device'], v1=d['now']),
                       _tr("Zuletzt gemeldet: {v0} % {v1} – seither geschätzt.", v0=d['reported'], v1=time_ago(d['timestamp'], now))
                       + (f"\n{d['text'][:1].upper()}{d['text'][1:]}." if d.get("text") else ""),
-                      priority=HIGH, tags=["battery"])
+                      priority=HIGH, tags=["battery"], kind="akku")
         if not sent:
             with get_db() as conn:
                 conn.execute("UPDATE battery_alerts SET low = 0 WHERE device = ?", (d["device"],))
@@ -84,7 +85,7 @@ def charge_reminder(now: datetime = None) -> None:
     """Schlaue Lade-Erinnerung: kurz nach der gewohnten Schlafenszeit (gelernt aus dem Anstecken am Abend),
     aber nur, wenn das Gerät nicht lädt und der Akku bis zum Aufstehen voraussichtlich zu knapp wird.
     MYWEB_CHARGE_REMINDER=auto (Standard) · feste Uhrzeit wie 22:15 · aus."""
-    value = config.CHARGE_REMINDER.lower()
+    value = myway.get("CHARGE_REMINDER").lower()
     if not value or value in ("aus", "off", "nein") or not channels():
         return
     from services import battery_stats
@@ -114,13 +115,13 @@ def charge_reminder(now: datetime = None) -> None:
         morning = battery_stats.level_after(d["device"], d["now"], time.time(), max(0.0, wake_in))
         if morning is None:
             morning = d["now"]
-        if morning >= config.CHARGE_REMINDER_BELOW and d["now"] >= config.CHARGE_REMINDER_BELOW:
+        if morning >= myway.get("CHARGE_REMINDER_BELOW") and d["now"] >= myway.get("CHARGE_REMINDER_BELOW"):
             continue
         meta_set("charge_reminder", today)
         wake = f"{int(r['wake'])}:{int(r['wake'] % 1 * 60):02d}"
         notify(_tr("🔌 Laden nicht vergessen"),
                _tr("{v0} hat {v1}{v2} % und hängt nicht am Kabel. Bis zum Aufstehen (≈ {wake}) wären es nur noch ≈ {v4} %.", v0=d['device'], v1='≈' if d['estimated'] else '', v2=d['now'], wake=wake, v4=round(morning)),
-               priority=NORMAL, tags=["electric_plug"])
+               priority=NORMAL, tags=["electric_plug"], kind="akku")
         return
 
 
@@ -137,7 +138,7 @@ def day_forecast(now: datetime = None) -> None:
     for d in _devices():
         if d["charging"] or d.get("state") != "discharging" or d.get("eta_hours") is None:
             continue
-        if d["now"] <= config.BATTERY_ALERT_THRESHOLD:
+        if d["now"] <= myway.get("BATTERY_ALERT_THRESHOLD"):
             continue                                   # dafür gibt es die normale Akku-Warnung
         key = f"day_forecast:{d['device']}"
         if meta_get(key) == now.date().isoformat():
@@ -151,7 +152,7 @@ def day_forecast(now: datetime = None) -> None:
         bed = f"{int(r['bed'] % 24)}:{int(r['bed'] % 1 * 60):02d}"
         notify(_tr("🔋 {v0} reicht heute wohl nicht", v0=d['device']),
                _tr("Bei gewohnter Nutzung ist der Akku ({v0}{v1} %) gegen {v2} leer – Schlafenszeit ist meist ≈ {bed}. Lieber zwischendurch laden.", v0='≈' if d['estimated'] else '', v1=d['now'], v2=format(empty, '%H:%M'), bed=bed),
-               priority=NORMAL, tags=["battery"])
+               priority=NORMAL, tags=["battery"], kind="akku")
 
 
 def battery_age() -> None:
@@ -182,7 +183,7 @@ def update_available() -> None:
     pending = info.get("os_pending") or []
     from services.shorttext import history_entry
     news = "\n".join(history_entry(h) for h in pending[:4]) if pending else f"Neu: {latest['message']}"
-    if notify(title, _tr("{news}\nEinspielen: BIG Command → „Nautilus aktualisieren“ oder im Dashboard unter System.", news=news), priority=LOW, tags=["arrow_up"]):
+    if notify(title, _tr("{news}\nEinspielen: BIG Command → „Nautilus aktualisieren“ oder im Dashboard unter System.", news=news), priority=LOW, tags=["arrow_up"], kind="updates"):
         meta_set("update_announced", latest["sha"])
 
 
@@ -209,7 +210,7 @@ def boot_notice() -> None:
     if not channels():
         return
     when = datetime.fromtimestamp(booted)
-    if notify(_tr("🔄 Der Pi wurde neu gestartet"), _tr("Hochgefahren um {v0} Uhr – Bunker: Nautilus läuft wieder. War das kein geplanter Neustart, gab es vielleicht einen Stromausfall.", v0=format(when, '%H:%M')), priority=NORMAL, tags=["arrows_counterclockwise"]):
+    if notify(_tr("🔄 Der Pi wurde neu gestartet"), _tr("Hochgefahren um {v0} Uhr – Bunker: Nautilus läuft wieder. War das kein geplanter Neustart, gab es vielleicht einen Stromausfall.", v0=format(when, '%H:%M')), priority=NORMAL, tags=["arrows_counterclockwise"], kind="updates"):
         meta_set("boot_time", str(booted))
         _boot_checked = True
     # sonst (noch kein Netz): beim nächsten Durchlauf erneut versuchen

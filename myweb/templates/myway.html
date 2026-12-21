@@ -1,0 +1,142 @@
+{% extends "page.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ _("My Own Way · Bunker: Nautilus") }}{% endblock %}
+{% block style %}
+    .mw-page { max-width: 760px; margin: 0 auto; padding: 16px 16px 90px; }
+    .mw-sec { margin-top: 18px; padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+    .mw-sec h2 { font-size: var(--fs-5, 1.05rem); margin: 0 0 4px; }
+    .mw-sec > p { margin: 0 0 10px; font-size: var(--fs-3, .86rem); color: var(--text-2); line-height: 1.45; }
+    .mw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+    .mw-row:first-of-type { border-top: 0; }
+    .mw-row label.mw-l { font-size: var(--fs-4, .95rem); }
+    .mw-row small { grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-2, .78rem); line-height: 1.4; margin-top: -4px; }
+    .mw-row .own { font-size: var(--fs-1, .72rem); color: var(--accent); margin-left: 6px; }
+    .mw-ctl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .mw-ctl select, .mw-ctl input[type=time], .mw-ctl input[type=number] { min-height: var(--tap, 40px); padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: var(--fs-3, .9rem); }
+    .mw-ctl input[type=number] { width: 84px; }
+    .mw-ctl .unit { color: var(--muted); font-size: var(--fs-3, .9rem); }
+    .mw-ctl input[type=time]:disabled { opacity: .4; }
+    .switch { position: relative; width: 50px; height: 30px; flex: none; display: inline-block; }
+    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--track); transition: background .2s; pointer-events: none; }
+    .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+    .switch input:checked + span { background: var(--good); }
+    .switch input:checked + span::after { transform: translateX(20px); }
+    .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .mw-bar { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); margin-top: 18px; }
+    .mw-note { font-size: var(--fs-2, .8rem); color: var(--muted); margin-top: 14px; line-height: 1.5; }
+    .mw-msg { min-height: 1.2em; font-size: var(--fs-3, .88rem); margin-top: 8px; }
+    .mw-msg.bad { color: var(--bad); } .mw-msg.ok { color: var(--good); }
+    @media (max-width: 520px) { .mw-row { grid-template-columns: 1fr; } .mw-ctl { justify-content: flex-start; } }
+{% endblock %}
+{% block content %}
+<div class="mw-page">
+  <a class="back" href="/">{{ icon("back", 16) }} {{ _("Dashboard") }}</a>
+  <h1>{{ _("⚙️ My Own Way") }}</h1>
+  <p class="lead">{{ _("Stell Nautilus so ein, wie es zu Deinem Tag passt. Was Du nicht änderst, bleibt wie vorgesehen. Logo, Name und die Startanimation selbst gehören zur Nautilus und bleiben, wie sie sind – die Startanimation kannst Du aber ausschalten.") }}</p>
+
+  <form id="mw-form" novalidate>
+  {% for g in mw.groups %}
+  <section class="mw-sec">
+    <h2>{{ g.name }}</h2>
+    {% if g.key == "berichte" %}<p>{{ _("„Aus“ schickt diesen Bericht gar nicht mehr.") }}</p>{% endif %}
+    {% for f in g.fields %}
+    <div class="mw-row" data-field="{{ f.name }}" data-kind="{{ f.kind }}">
+      <label class="mw-l" for="f-{{ f.name }}">{{ f.label }}{% if f.own %}<span class="own">{{ _("eigene Einstellung") }}</span>{% endif %}</label>
+      <div class="mw-ctl">
+        {% if f.kind == "time" %}
+          {% set v = f.value|string|lower %}
+          <select class="mode" aria-label="{{ f.label }}">
+            <option value="on"{% if v not in ("aus", "off", "nein", "", "auto") %} selected{% endif %}>{{ _("um") }}</option>
+            {% if f.auto %}<option value="auto"{% if v == "auto" %} selected{% endif %}>{{ _("automatisch") }}</option>{% endif %}
+            <option value="aus"{% if v in ("aus", "off", "nein", "") %} selected{% endif %}>{{ _("aus") }}</option>
+          </select>
+          <input type="time" id="f-{{ f.name }}" value="{{ v if ':' in v else '' }}">
+        {% elif f.kind == "hours" %}
+          {% set a, b = (f.value|string).split("-") %}
+          <select class="h-from" id="f-{{ f.name }}" aria-label="{{ _("von") }}">{% for h in range(24) %}<option value="{{ h }}"{% if h == a|int %} selected{% endif %}>{{ "%02d"|format(h) }}:00</option>{% endfor %}</select>
+          <span class="unit">{{ _("bis") }}</span>
+          <select class="h-to" aria-label="{{ _("bis") }}">{% for h in range(24) %}<option value="{{ h }}"{% if h == b|int %} selected{% endif %}>{{ "%02d"|format(h) }}:00</option>{% endfor %}</select>
+        {% elif f.kind == "int" %}
+          <input type="number" id="f-{{ f.name }}" inputmode="numeric" min="{{ f.min }}" max="{{ f.max }}" value="{{ f.value }}"><span class="unit">{{ f.unit }}</span>
+        {% elif f.kind == "onoff" %}
+          <label class="switch"><input type="checkbox" id="f-{{ f.name }}"{% if f.value %} checked{% endif %} aria-label="{{ f.label }}"><span></span></label>
+        {% elif f.kind == "day" %}
+          <select id="f-{{ f.name }}">{% for d in mw.weekdays %}<option value="{{ loop.index0 }}"{% if loop.index0 == f.value|int %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+        {% endif %}
+      </div>
+      <small>{% if f.hint %}{{ f.hint }} {% endif %}{{ _("Vorgesehen: {v}", v=f.default) }}</small>
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+
+  <section class="mw-sec">
+    <h2>{{ _("🔔 Wie laut kommen Mitteilungen?") }}</h2>
+    <p>{{ _("Für jede Art von Mitteilung: wie vorgesehen, lauter, leiser, ohne Ton oder gar nicht. Die Nachtruhe gilt zusätzlich.") }}</p>
+    {% for c in mw.categories %}
+    <div class="mw-row" data-level="{{ c.key }}">
+      <label class="mw-l" for="l-{{ c.key }}">{{ c.label }}</label>
+      <div class="mw-ctl"><select id="l-{{ c.key }}">{% for l in mw.levels %}<option value="{{ l.key }}"{% if l.key == c.value %} selected{% endif %}>{{ l.label }}</option>{% endfor %}</select></div>
+    </div>
+    {% endfor %}
+    <p class="mw-note">{{ _("Tipp: „Pi, Internet, SD-Karte“ besser nicht auf „Gar nicht“ stellen – dort kommen Warnungen, bei denen Daten verloren gehen können.") }}</p>
+  </section>
+
+  <section class="mw-sec">
+    <h2>{{ _("🎬 Startanimation") }}</h2>
+    <div class="mw-row">
+      <label class="mw-l" for="f-intro">{{ _("Startanimation beim Öffnen abspielen (alle Geräte)") }}</label>
+      <div class="mw-ctl"><label class="switch"><input type="checkbox" id="f-intro"{% if not mw.intro_off %} checked{% endif %} aria-label="{{ _("Startanimation") }}"><span></span></label></div>
+      <small>{{ _("Ausgeschaltet läuft sie auf keinem Gerät – sie bleibt aber Teil der Nautilus und kommt mit einem Klick zurück. Einzelne Geräte können sie zusätzlich unter „Darstellung“ ausschalten.") }}</small>
+    </div>
+  </section>
+
+  <div class="mw-msg" id="mw-msg" role="status"></div>
+  <div class="mw-bar">
+    <button class="btn ghost" type="button" id="mw-reset">{{ _("Alles wie vorgesehen") }}</button>
+    <button class="btn primary" type="submit">{{ _("Speichern") }}</button>
+  </div>
+  </form>
+  <p class="mw-note">{{ _("Auch ansehen per Kurzbefehl: BIG GET → „⚙️ My Own Way“. Schaltest Du das Modul aus, gilt wieder alles wie vorgesehen – Deine Einstellungen bleiben gespeichert.") }}</p>
+</div>
+<script>
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const msg = (t, ok) => { const m = $("#mw-msg"); m.textContent = t; m.className = "mw-msg " + (ok ? "ok" : "bad"); };
+  document.querySelectorAll('[data-kind="time"]').forEach(row => {
+    const mode = $(".mode", row), time = $("input[type=time]", row);
+    const sync = () => { time.disabled = mode.value !== "on"; if (!time.disabled && !time.value) time.value = "08:00"; };
+    mode.addEventListener("change", sync); sync();
+  });
+  function collect() {
+    const values = {}, levels = {};
+    document.querySelectorAll("[data-field]").forEach(row => {
+      const name = row.dataset.field, kind = row.dataset.kind;
+      if (kind === "time") { const mode = $(".mode", row).value; values[name] = mode === "on" ? $("input[type=time]", row).value : mode; }
+      else if (kind === "hours") values[name] = $(".h-from", row).value + "-" + $(".h-to", row).value;
+      else if (kind === "onoff") values[name] = $("input", row).checked ? "an" : "aus";
+      else values[name] = $("input, select", row).value;
+    });
+    document.querySelectorAll("[data-level]").forEach(row => { levels[row.dataset.level] = $("select", row).value; });
+    return { values, levels, intro_off: !$("#f-intro").checked };
+  }
+  async function send(method, url, body) {
+    const r = await fetch(url, { method, headers: { "Content-Type": "application/json", "X-MyWeb": "1" }, body: body ? JSON.stringify(body) : undefined });
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error((d && (typeof d.detail === "string" ? d.detail : T("Ungültige Eingabe"))) || T("Fehler {n}", { n: r.status }));
+    return d;
+  }
+  $("#mw-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try { const d = await send("PUT", "/myway", collect()); msg("✓ " + d.message, true); setTimeout(() => location.reload(), 900); }
+    catch (err) { msg("⚠️ " + err.message, false); }
+  });
+  $("#mw-reset").addEventListener("click", async () => {
+    if (!confirm(T("Alle eigenen Einstellungen zurücksetzen?"))) return;
+    try { const d = await send("POST", "/myway/reset"); msg("✓ " + d.message, true); setTimeout(() => location.reload(), 900); }
+    catch (err) { msg("⚠️ " + err.message, false); }
+  });
+})();
+</script>
+{% endblock %}

@@ -11,6 +11,7 @@ from services import battery_stats, budget, habits, watch
 from services.mailer import is_configured
 from utils import german_date, num
 from services.i18n import t as _tr
+from services import myway
 
 log = logging.getLogger("myweb")
 
@@ -140,7 +141,7 @@ def _batteries(start: date) -> str:
     blocks = []
     for entry in latest_per_device():
         device = entry["device"]
-        w = battery_stats.week_analysis(device, t0, now, config.BATTERY_ALERT_THRESHOLD)
+        w = battery_stats.week_analysis(device, t0, now, myway.get("BATTERY_ALERT_THRESHOLD"))
         if w["reports"] < 2:
             continue
         prof = profiles.get(device, {})
@@ -171,7 +172,7 @@ def _batteries(start: date) -> str:
                          + (f", 80→100 % in ≈ {battery_stats._duration_text(20 / prof['charge_slow'])}" if prof.get("charge_slow") else ""))
         low_at = w["lowest_at"]
         lines.append(_tr("  Tiefster Stand: {v0} % ({v1} {v2})", v0=w['lowest'], v1=_tr(WD[low_at.weekday()]), v2=format(low_at, '%H:%M'))
-                     + (_tr(" · {v0}× unter {v1} %", v0=w['below'], v1=config.BATTERY_ALERT_THRESHOLD) if w["below"] else ""))
+                     + (_tr(" · {v0}× unter {v1} %", v0=w['below'], v1=myway.get("BATTERY_ALERT_THRESHOLD")) if w["below"] else ""))
         if w.get("top_day"):
             d = date.fromisoformat(w["top_day"][0])
             lines.append(_tr("  Stärkster Tag: {v0} {v1} mit {v2} % Verbrauch", v0=_tr(WD[d.weekday()]), v1=format(d, '%d.%m.'), v2=w['top_day'][1]))
@@ -301,7 +302,7 @@ def weekly_report(today: Optional[date] = None) -> str:
     ]
     sections = modules.keep_sections(sections)
     head = _tr("Dein Wochenrückblick 📊\n{v0} – {v1}", v0=format(start, '%d.%m.'), v1=format(end, '%d.%m.%Y'))
-    parts = [head] + [f"{title}\n{body}" for title, body in sections if body] + [_tr("Schönen Sonntag! – Bunker: Nautilus")]
+    parts = [head] + [f"{title}\n{body}" for title, body in sections if body] + [_tr("Schönen Sonntag! – Bunker: Nautilus") if date.today().weekday() == 6 else _tr("Schöne Woche! – Bunker: Nautilus")]
     return "\n\n".join(parts)
 
 
@@ -313,12 +314,12 @@ def send() -> None:
 
 
 def due(now: Optional[datetime] = None) -> bool:
-    """Sonntag zur eingestellten Zeit (bis 3 Stunden später nachholen), einmal pro Woche."""
-    value = config.WEEKLY_TIME.lower()
+    """Am eingestellten Wochentag (Standard Sonntag, „My Own Way“) zur eingestellten Zeit, einmal pro Woche."""
+    value = myway.get("WEEKLY_TIME").lower()
     if not value or value in ("aus", "off", "nein") or not is_configured():
         return False
     now = now or datetime.now()
-    if now.weekday() != 6:
+    if now.weekday() != int(myway.get("WEEKLY_DAY")):
         return False
     try:
         hour, minute = (int(x) for x in value.split(":"))

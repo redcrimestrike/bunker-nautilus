@@ -157,7 +157,7 @@ def shortcut_url() -> str:
 
 
 def send_probe_push(title: str, message: str) -> List[str]:
-    return notify(title, message, priority=NORMAL, tags=["battery"], click=shortcut_url())
+    return notify(title, message, priority=NORMAL, tags=["battery"], click=shortcut_url(), kind="akku")
 
 
 def request(device: str, slot: str, now: Optional[datetime] = None, note: str = "") -> Dict[str, Any]:

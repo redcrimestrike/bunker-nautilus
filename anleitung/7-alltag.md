@@ -59,6 +59,20 @@ Bauteile, einem Bordcomputer und mehreren Enden (manche sind gut versteckt).
 - **Entfernen und Daten löschen:** Löscht zusätzlich alle Daten dieses Moduls. Zur Sicherheit musst Du das Wort
   `entfernen` eintippen. Das lässt sich nicht rückgängig machen.
 
+## My Own Way – eigene Einstellungen
+
+Das Modul **My Own Way** ist anfangs aus. Schalte es unter **Module** ein, dann findest Du im Menü **„My Way“**:
+
+- **Berichte:** Uhrzeit für Morgen- und Abendbericht, Tag und Uhrzeit für den Wochenrückblick – oder „aus“.
+- **Ruhezeiten:** Nachtruhe, Erinnerung an offene Gewohnheiten, Zeitraum fürs Regen-Radar.
+- **Akku:** ab wie viel Prozent gewarnt wird, Lade-Erinnerung, Mitteilung bei 100 %, wann ein stilles Gerät gemeldet wird.
+- **Wie laut Mitteilungen kommen:** je Art (Akkus, Erinnerungen, Wetter, Mail, Sicherheit, Pi …) wie vorgesehen,
+  eine Stufe lauter oder leiser, ohne Ton oder gar nicht.
+- **Startanimation:** für alle Geräte ausschalten. Logo, Name und die Animation selbst bleiben, wie sie sind.
+
+Ansehen geht auch per Kurzbefehl (BIG GET → „⚙️ My Own Way“). Schaltest Du das Modul wieder aus, gilt alles wie
+vorgesehen – Deine Einstellungen bleiben gespeichert.
+
 ## Updates
 
 Neue Versionen erscheinen als **Veröffentlichung** mit Versionsnummer (z. B. V1.1.1) – halbfertige Zwischenstände kommen

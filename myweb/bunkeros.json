@@ -1,7 +1,21 @@
 {
   "name": "BunkerOS",
-  "version": "V1.2.3",
+  "version": "V1.3.1",
   "history": [
+    {
+      "version": "V1.3.1",
+      "date": "2026-12-21",
+      "size": "mittel",
+      "text": "My Own Way – Nautilus nach Deinem Geschmack",
+      "details": [
+        "Neues Modul „My Own Way“ (anfangs aus, unter Module einschalten): eigene Einstellungen direkt im Dashboard, ohne die .env anzufassen",
+        "Uhrzeiten für Morgen-, Abend- und Wochenbericht, Wochentag des Rückblicks – jeder Bericht auch abschaltbar",
+        "Nachtruhe, Erinnerung an Gewohnheiten, Regen-Radar-Zeiten und Akku-Warnungen selbst festlegen",
+        "Für jede Art von Mitteilung wählen: wie vorgesehen, lauter, leiser, ohne Ton oder gar nicht",
+        "Startanimation für alle Geräte ausschaltbar – Logo, Name und Animation selbst bleiben unverändert",
+        "Übersicht auch per Kurzbefehl: BIG GET → „⚙️ My Own Way“"
+      ]
+    },
     {
       "version": "V1.2.3",
       "date": "2026-12-20",

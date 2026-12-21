@@ -7,7 +7,7 @@
     // hell auf, bis der Pi den Rest geschickt hat. (Wird entfernt, sobald die richtige Gestaltung greift.)
     try {
       var bnP = {}; try { bnP = JSON.parse(localStorage.getItem("bn-prefs") || "{}") || {}; } catch (e) {}
-      var bnIntro = !sessionStorage.getItem("bn-intro") && bnP.intro !== "off" && bnP.motion !== "reduce";
+      var bnIntro = {{ "false" if myway_intro_off() else "true" }} && !sessionStorage.getItem("bn-intro") && bnP.intro !== "off" && bnP.motion !== "reduce";
       var bnT = bnP.theme, bnDark = bnT === "dark" || bnT === "abyss" ||
         ((!bnT || bnT === "auto" || bnT === "system") && matchMedia("(prefers-color-scheme: dark)").matches);
       var bnBg = bnIntro ? "#071426" : bnT === "abyss" ? "#000000" : bnDark ? "#0b1220" : "";

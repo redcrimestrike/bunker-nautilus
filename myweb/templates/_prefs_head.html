@@ -8,7 +8,8 @@
       ["theme", "accent", "size", "density", "nav", "motion", "mottos", "intro"].forEach(function (k) {
         if (typeof p[k] === "string" && /^[a-z]+$/.test(p[k])) root.setAttribute("data-" + k, p[k]);
       });
-      var bg = { light: "#f2f5f9", dark: "#0b1220", abyss: "#000000" }[p.theme];
+      {% if myway_intro_off() %}root.setAttribute("data-intro", "off");  // „My Own Way“: Startanimation für alle Geräte aus
+      {% endif %}var bg = { light: "#f2f5f9", dark: "#0b1220", abyss: "#000000" }[p.theme];
       if (bg) document.write('<meta name="theme-color" content="' + bg + '">');
       var hide = (Array.isArray(p.hidden) ? p.hidden : []).filter(function (id) { return /^[a-z-]+$/.test(id); });
       if (hide.length) document.write('<style id="hide-style">' + hide.map(function (id) {

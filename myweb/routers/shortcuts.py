@@ -35,6 +35,7 @@ from routers import power as power_router
 from routers import tasks as tasks_router
 from datetime import datetime
 
+from services import myway
 from services import budget, evening, files, modules, habits, places, rain, report, shorttext, watch, weather_alerts, weekly
 from services.scheduler import send_report
 from services.i18n import t as _tr
@@ -90,6 +91,7 @@ def get_items() -> List[Tuple[str, Callable[[], str]]]:
         ("📊 Wochenrückblick", weekly.weekly_report),
         ("⚓ An Bord", shorttext.anbord),
         ("📍 Wo war ich?", places.text),
+        ("⚙️ My Own Way", myway.summary_text),
     ]
     if datetime.now().month == 12:
         items.append(("🎄 Adventkalender", shorttext.adventkalender))

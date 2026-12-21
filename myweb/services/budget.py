@@ -371,8 +371,8 @@ def _check_limit(month: Dict[str, Any]) -> None:
     if level == 100:
         notify(_tr("💸 Monatsbudget aufgebraucht"),
                _tr("{v0}: {v1} von {v2} ausgegeben.", v0=month['label'], v1=euro(month['spent']), v2=euro(month['limit'])),
-               priority=NORMAL, tags=["money_with_wings"])
+               priority=NORMAL, tags=["money_with_wings"], kind="budget")
     else:
         notify(_tr("💶 80 % vom Monatsbudget"),
                _tr("{v0}: {v1} von {v2} – noch {v3} übrig.", v0=month['label'], v1=euro(month['spent']), v2=euro(month['limit']), v3=euro(month['left'])),
-               priority=LOW, tags=["moneybag"])
+               priority=LOW, tags=["moneybag"], kind="budget")

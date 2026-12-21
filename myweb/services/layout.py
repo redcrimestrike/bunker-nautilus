@@ -39,6 +39,7 @@ NAV = [
     ("system", "#system", "terminal", "System", "System"),
     ("statistik", "/statistik", "chart", "Statistik", "Statistik"),
     ("module", "/module", "grid", "Module ein- und ausschalten", "Module"),
+    ("myway", "/myway", "edit", "My Own Way – eigene Einstellungen", "My Way"),
     ("fussstapfen", "/fussstapfen", "home", "Fußstapfen (Weltkugel)", "Orte"),
     ("terminal", "/terminal", "terminal", "Terminal", "Terminal"),
 ]

@@ -96,9 +96,9 @@ def tick() -> None:
         if len(uids) > MAX_SINGLE:
             lines = [f"• {m['from']}: {m['subject']}" for m in mails]
             notify(_tr("📬 {v0} neue Mails{box}", v0=len(uids), box=box), "\n".join(lines) + _tr("\n… und {v0} weitere.", v0=len(uids) - len(mails)),
-                   priority=NORMAL, tags=["envelope"], click=link().rstrip("/") + f"/mail?account={index}")
+                   priority=NORMAL, tags=["envelope"], click=link().rstrip("/") + f"/mail?account={index}", kind="mail")
             continue
         for m in reversed(mails):                                    # älteste zuerst
             notify(f"📬 {m['from']}{box}", m["subject"], priority=NORMAL, tags=["envelope"],
-                   click=link().rstrip("/") + f"/mail/{index}/{m['uid']}")
+                   click=link().rstrip("/") + f"/mail/{index}/{m['uid']}", kind="mail")
     _note(checked=datetime.now().strftime("%H:%M"), error="; ".join(errors))

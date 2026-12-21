@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 import config
 from database import init_db
+from routers import myway as myway_router
 from routers import (battery, modules as modules_router, setup as setup_router, budget, clipboard, dashboard, email, files, fun, habits, places, login, mail, notes, pihole,
                      shortcuts, story, system, tasks, terminal, power as power_router, texts, updates, weather)
 from services import diagnose, modules, power, scheduler
@@ -89,6 +90,7 @@ def _mod(router_name: str):
 
 app.include_router(dashboard.router)
 app.include_router(modules_router.router)
+app.include_router(myway_router.router, dependencies=_mod("myway"))
 app.include_router(setup_router.router)
 app.include_router(login.router)
 # texts zuerst, damit /battery/text usw. nicht von anderen Routen verdeckt werden.

@@ -65,6 +65,20 @@ parts, an on-board computer and several endings (some are well hidden).
 - **Remove and delete data:** additionally deletes all data of this module. To be safe you have to type the word
   `REMOVE`. This cannot be undone.
 
+## My Own Way – your own settings
+
+The **My Own Way** module is off at first. Switch it on under **Modules**, then you'll find **“My Way”** in the menu:
+
+- **Reports:** time for the morning and evening report, day and time for the weekly review – or “off”.
+- **Quiet hours:** night-time quiet hours, the reminder about open habits, the time window for the rain radar.
+- **Battery:** from which percentage you're warned, charging reminder, notification at 100 %, when a silent device is reported.
+- **How loud notifications come:** per kind (batteries, reminders, weather, mail, security, Pi …) as intended,
+  one level louder or quieter, silent or not at all.
+- **Start animation:** switch it off for all devices. The logo, the name and the animation itself stay as they are.
+
+You can also view everything via shortcut (BIG GET → “⚙️ My Own Way”). If you switch the module off again, everything
+is as intended – your settings stay saved.
+
 ## Updates
 
 New versions appear as a **release** with a version number (e.g. V1.1.1) – half-finished intermediate states never

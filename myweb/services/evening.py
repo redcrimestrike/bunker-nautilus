@@ -12,6 +12,7 @@ from services.mailer import is_configured
 from services.weather import get_weather
 from utils import german_date, num
 from services.i18n import t as _tr
+from services import myway
 
 log = logging.getLogger("myweb")
 
@@ -177,7 +178,7 @@ def send() -> None:
 
 def due(now: Optional[datetime] = None) -> bool:
     """Täglich zur eingestellten Zeit (bis 3 Stunden später nachholen), einmal pro Tag."""
-    value = config.EVENING_TIME.lower()
+    value = myway.get("EVENING_TIME").lower()
     if not value or value in ("aus", "off", "nein") or not is_configured():
         return False
     now = now or datetime.now()

@@ -16,6 +16,7 @@ from services.cache import TTLCache
 from services.notify import NORMAL, notify
 from services.weather import LOCATIONS, open_meteo
 from services.i18n import t as _tr
+from services import myway
 
 log = logging.getLogger("myweb")
 
@@ -120,7 +121,7 @@ def status_text() -> str:
 
 def _quiet(now: datetime) -> bool:
     try:
-        start, end = (int(x) for x in config.RAIN_HOURS.split("-"))
+        start, end = (int(x) for x in myway.get("RAIN_HOURS").split("-"))
     except ValueError:
         return False
     return not (start <= now.hour < end)
@@ -151,7 +152,7 @@ def check(now: Optional[datetime] = None) -> List[str]:
         if r["state"] == "coming" and info["armed"] and r["minutes"] <= LOOKAHEAD and not _quiet(now):
             minutes = r["minutes"]
             when = "gleich" if minutes <= 5 else _tr("in etwa {minutes} Minuten", minutes=minutes)
-            if notify(_tr("🌂 Regen in {place} {when}", place=place, when=when), r["text"], priority=NORMAL, tags=["umbrella"]):
+            if notify(_tr("🌂 Regen in {place} {when}", place=place, when=when), r["text"], priority=NORMAL, tags=["umbrella"], kind="wetter"):
                 info["armed"] = False
                 sent.append(place)
     meta_set("rain_state", json.dumps(state))

@@ -10,6 +10,7 @@ from database import get_db
 import config
 from services.alerts import battery_percent, check_battery
 from services.i18n import t as _tr
+from services import myway
 
 router = APIRouter(prefix="/battery", tags=["battery"], dependencies=[Depends(require_auth)])
 
@@ -141,7 +142,7 @@ def battery_history(hours: int) -> Dict[str, Any]:
         devices.append({"device": name, "points": series})
     return {
         "hours": hours,
-        "threshold": config.BATTERY_ALERT_THRESHOLD,
+        "threshold": myway.get("BATTERY_ALERT_THRESHOLD"),
         "all_devices": all_devices,
         "devices": devices,
     }

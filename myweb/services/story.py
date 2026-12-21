@@ -492,7 +492,7 @@ def _all_endings_reward(got: List[str]) -> bool:
         try:
             from services.notify import NORMAL, notify
             notify("🏆 Nautilus – alle Enden gefunden!", "Für Dich liegt eine epische Schatzkiste bei den Gewohnheiten. "
-                   "Dreimal antippen – vielleicht wird sie noch wertvoller.", priority=NORMAL, tags=["trophy"])
+                   "Dreimal antippen – vielleicht wird sie noch wertvoller.", priority=NORMAL, tags=["trophy"], kind="feste")
         except Exception:
             pass
         return True

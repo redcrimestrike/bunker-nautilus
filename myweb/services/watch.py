@@ -75,14 +75,14 @@ def net_tick(now: Optional[float] = None) -> None:
         if length >= OUTAGE_MIN_SECONDS:
             span = _tr("{v0} bis {v1}", v0=format(datetime.fromtimestamp(start), '%H:%M'), v1=format(datetime.fromtimestamp(now), '%H:%M'))
             notify(_tr("🌐 Internet war {v0} weg", v0=duration(length)),
-                   _tr("Ausfall von {span}. Jetzt wieder online ({v1} ms).", span=span, v1=format(ms, '.0f')), priority=LOW, tags=["globe_with_meridians"])
+                   _tr("Ausfall von {span}. Jetzt wieder online ({v1} ms).", span=span, v1=format(ms, '.0f')), priority=LOW, tags=["globe_with_meridians"], kind="system")
     # dauerhaft langsam?
     if ms >= SLOW_MS:
         _net["slow_run"] += 1
         if _net["slow_run"] >= SLOW_COUNT and not _net["slow_flag"]:
             _net["slow_flag"] = True
             notify(_tr("🐢 Internet ist langsam"), _tr("Seit {v0} Minuten über {v1} ms Antwortzeit (zuletzt {v2} ms).", v0=SLOW_COUNT, v1=SLOW_MS, v2=format(ms, '.0f')),
-                   priority=LOW, tags=["turtle"])
+                   priority=LOW, tags=["turtle"], kind="system")
     elif ms <= FAST_MS:
         _net["slow_run"] = 0
         _net["slow_flag"] = False
@@ -175,14 +175,14 @@ def storage_tick() -> None:
     if s["level"] > previous:
         notify(_tr("💾 SD-Karte fast voll") if s["level"] == 1 else _tr("🚨 SD-Karte ist voll"),
                _tr("Nur noch {v0} GB frei ({v1} %). Alte Dateien in der Ablage oder Logs aufräumen.", v0=s['free_gb'], v1=s['free_percent']),
-               priority=HIGH if s["level"] == 1 else URGENT, tags=["floppy_disk"])
+               priority=HIGH if s["level"] == 1 else URGENT, tags=["floppy_disk"], kind="system")
     if s["level"] != previous:
         meta_set("storage_level", str(s["level"]))
 
     if s["readonly"] and meta_get("storage_readonly") is None:
         meta_set("storage_readonly", "1")
         notify(_tr("🚨 SD-Karte schreibgeschützt"),
-               _tr("Das System hat die SD-Karte nur noch lesbar eingehängt – meist ein Zeichen, dass sie kaputt wird. Bitte bald sichern und tauschen."), priority=URGENT, tags=["rotating_light"])
+               _tr("Das System hat die SD-Karte nur noch lesbar eingehängt – meist ein Zeichen, dass sie kaputt wird. Bitte bald sichern und tauschen."), priority=URGENT, tags=["rotating_light"], kind="system")
     elif not s["readonly"] and meta_get("storage_readonly"):
         meta_set("storage_readonly", None)
 
@@ -198,7 +198,7 @@ def storage_tick() -> None:
             meta_set("storage_io_alert", str(time.time()))
             sample = errors[-1].split(":", 3)[-1].strip()[:160]
             notify(_tr("⚠️ Lesefehler auf der SD-Karte"), _tr("{v0} Fehlermeldung(en), z. B.: {sample}", v0=len(errors), sample=sample),
-                   priority=HIGH, tags=["warning"])
+                   priority=HIGH, tags=["warning"], kind="system")
         record("io_error", errors[-1][-200:])
 
 
@@ -275,7 +275,7 @@ def _announce_device(ip: str, learning: bool) -> None:
     record("new_device", f"{name} ({ip})" if name != ip else ip)
     if not learning:
         notify(_tr("🆕 Neues Gerät bei Bunker: Nautilus"), _tr("{name} ({ip}) hat sich zum ersten Mal angemeldet. Warst Du das nicht, ändere das Passwort und erzeuge einen neuen Anmelde-Link.", name=name, ip=ip),
-               priority=HIGH, tags=["key"])
+               priority=HIGH, tags=["key"], kind="sicherheit")
 
 
 def login_failed(ip: Optional[str], how: str) -> None:
@@ -321,7 +321,7 @@ def ssh_tick() -> None:
             who = f"{name} ({ip})" if name != ip else ip
             record("ssh_ok", f"{user} von {who} ({method})")
             if config.SSH_LOGIN_PUSH:
-                notify(_tr("🔑 SSH-Anmeldung am Pi"), _tr("{v0} von {v1}.", v0=user, v1=who), priority=NORMAL, tags=["key"])
+                notify(_tr("🔑 SSH-Anmeldung am Pi"), _tr("{v0} von {v1}.", v0=user, v1=who), priority=NORMAL, tags=["key"], kind="sicherheit")
             continue
         m = SSH_FAIL.search(line)
         if m:
@@ -332,7 +332,7 @@ def ssh_tick() -> None:
     recent = [f for f in _ssh_fails if now - f[0] <= FAIL_WINDOW]
     if len(recent) >= FAIL_LIMIT and now - _sec["ssh_fail_alert"] > 1800:
         _sec["ssh_fail_alert"] = now
-        notify(_tr("🔐 SSH-Fehlversuche am Pi"), _tr("{v0} fehlgeschlagene SSH-Anmeldungen in 10 Minuten von {v1}.", v0=len(recent), v1=', '.join(sorted({f[1] for f in recent}))), priority=HIGH, tags=["lock"])
+        notify(_tr("🔐 SSH-Fehlversuche am Pi"), _tr("{v0} fehlgeschlagene SSH-Anmeldungen in 10 Minuten von {v1}.", v0=len(recent), v1=', '.join(sorted({f[1] for f in recent}))), priority=HIGH, tags=["lock"], kind="sicherheit")
 
 
 def security_summary(hours: int = 24) -> Dict[str, Any]:

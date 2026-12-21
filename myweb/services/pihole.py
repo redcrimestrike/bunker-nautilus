@@ -228,14 +228,14 @@ def tick() -> None:
             meta_set("pihole_down", None)
             minutes = round((time.time() - float(down)) / 60)
             notify(_tr("🛡️ Werbeblocker läuft wieder"), _tr("Pi-hole beantwortet wieder Anfragen (war ca. {minutes} Min weg).", minutes=minutes),
-                   priority=LOW, tags=["shield"])
+                   priority=LOW, tags=["shield"], kind="system")
         return
     _watch["fails"] += 1
     if _watch["fails"] >= FAILS_BEFORE_ALERT and not down:
         meta_set("pihole_down", str(time.time() - CHECK_EVERY * (FAILS_BEFORE_ALERT - 1)))
         notify(_tr("🚫 Werbeblocker antwortet nicht"),
                _tr("Pi-hole beantwortet keine DNS-Anfragen. Solange er weg ist, kann es auf Deinen Geräten Internet-Probleme geben. Im Nautilus-Terminal: „pihole status“ bzw. „pihole restartdns“."),
-               priority=HIGH, tags=["warning"])
+               priority=HIGH, tags=["warning"], kind="system")
 
 
 def top_list(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

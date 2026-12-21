@@ -9,6 +9,7 @@ from typing import List, Optional
 import config
 from services import mailer
 from services.i18n import t as _tr
+from services import myway
 
 log = logging.getLogger("myweb")
 
@@ -50,7 +51,7 @@ def _target(title: str, tags: Optional[List[str]]) -> str:
 def quiet_now() -> bool:
     """Nachtruhe (MYWEB_QUIET_HOURS, z. B. "22-7"): Unwichtiges kommt dann ohne Ton."""
     try:
-        start, end = (int(x) for x in config.QUIET_HOURS.split("-"))
+        start, end = (int(x) for x in myway.get("QUIET_HOURS").split("-"))
     except ValueError:
         return False
     hour = datetime.now().hour
@@ -112,8 +113,15 @@ def channels() -> List[str]:
 
 
 def notify(title: str, message: str, priority: int = NORMAL,
-           tags: Optional[List[str]] = None, click: str = "", actions: Optional[List[dict]] = None) -> List[str]:
-    """Warnung über alle eingerichteten Wege. Gibt zurück, welche geklappt haben."""
+           tags: Optional[List[str]] = None, click: str = "", actions: Optional[List[dict]] = None,
+           kind: str = "") -> List[str]:
+    """Warnung über alle eingerichteten Wege. Gibt zurück, welche geklappt haben.
+    kind = Art der Mitteilung (z. B. „akku“) – bei „My Own Way“ lässt sich je Art einstellen, wie laut sie kommt."""
+    from services import myway
+    chosen = myway.level(kind, priority)
+    if chosen is None:
+        return []                                   # „Gar nicht“ gewählt
+    priority = chosen
     sent = []
     for channel in channels():
         try:
@@ -134,7 +142,11 @@ def report(subject: str, body: str, title: str, tags: List[str], teaser: str = "
         return
     text = (teaser.strip() + "\n\n" if teaser.strip() else "") + _tr("✉️ Antippen öffnet den ganzen Bericht in Mail.")
     try:
-        push(title, text, priority=LOW, tags=tags,
+        from services import myway
+        chosen = myway.level("berichte", LOW)
+        if chosen is None:
+            return
+        push(title, text, priority=chosen, tags=tags,
              click=mail_link(message_id) if config.REPORT_CLICK == "mail" else link())
     except Exception as exc:
         log.warning("Mitteilung zum Bericht fehlgeschlagen: %s", exc)

@@ -195,7 +195,7 @@ def check(now: Optional[datetime] = None) -> List[str]:
             active[key] = now.isoformat(timespec="minutes")
             continue
         channels = notify(f"{w['icon']} {w['title']}", w["text"],
-                          priority=HIGH if w["urgent"] else NORMAL, tags=["warning"])
+                          priority=HIGH if w["urgent"] else NORMAL, tags=["warning"], kind="wetter")
         if channels:
             sent[key] = now.isoformat(timespec="minutes")
             active[key] = sent[key]

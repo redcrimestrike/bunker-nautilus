@@ -345,7 +345,7 @@ def _push_result(title: str, message: str) -> None:
     """Ergebnis jedes Updates aufs Handy – egal ob über Dashboard, BIG Command oder automatisch gestartet."""
     try:
         from services.notify import NORMAL, notify
-        notify(title, message, priority=NORMAL, tags=["arrow_up"])
+        notify(title, message, priority=NORMAL, tags=["arrow_up"], kind="updates")
     except Exception as exc:
         log.warning("Update-Mitteilung fehlgeschlagen: %s", exc)
 

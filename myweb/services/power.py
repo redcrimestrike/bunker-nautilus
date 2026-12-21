@@ -287,7 +287,7 @@ def critical_work() -> Optional[str]:
 
 def _push(title: str, message: str, priority: int, tags: List[str]) -> None:
     from services.notify import notify
-    notify(title, message, priority=priority, tags=tags)
+    notify(title, message, priority=priority, tags=tags, kind="system")
 
 
 def _fmt(temp: Optional[float]) -> str:

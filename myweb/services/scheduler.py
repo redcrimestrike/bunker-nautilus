@@ -19,6 +19,7 @@ from services.notify import report as notify_report
 from services.report import morning_report
 from utils import duration, german_date, readable_time
 from services.i18n import t as _tr
+from services import myway
 
 log = logging.getLogger("myweb")
 
@@ -30,14 +31,14 @@ _stop = threading.Event()
 
 def report_time() -> Optional[datetime]:
     """Heutige Berichtszeit oder None, wenn abgeschaltet/ungültig."""
-    value = config.REPORT_TIME.lower()
+    value = myway.get("REPORT_TIME").lower()
     if not value or value in ("aus", "off", "nein"):
         return None
     try:
         hour, minute = (int(x) for x in value.split(":"))
         return datetime.now().replace(hour=hour, minute=minute, second=0, microsecond=0)
     except ValueError:
-        log.warning("MYWEB_REPORT_TIME=%r ist ungültig (Format HH:MM)", config.REPORT_TIME)
+        log.warning("MYWEB_REPORT_TIME=%r ist ungültig (Format HH:MM)", myway.get("REPORT_TIME"))
         return None
 
 
@@ -150,7 +151,7 @@ def send_reminders() -> None:
         if late > 15 * 60:   # Pi war aus oder im Notfall → trotzdem nachholen, mit Hinweis
             text += _tr("\n(Erinnerung war für {v0} geplant.)", v0=when.describe(moment))
         if notify(f"🔔 {task['text']}", text, priority=HIGH, tags=["alarm_clock"],
-                  click=config.DASHBOARD_URL.rstrip("/") + "/#aufgaben") or not channels():
+                  click=config.DASHBOARD_URL.rstrip("/") + "/#aufgaben", kind="erinnerungen") or not channels():
             mark_reminded(task["id"])
 
 
@@ -165,7 +166,7 @@ def seconds_to_next_reminder() -> Optional[float]:
 
 def habit_reminder() -> None:
     """Abends einmal erinnern, wenn heute noch Gewohnheiten offen sind."""
-    value = config.HABIT_REMINDER.lower()
+    value = myway.get("HABIT_REMINDER").lower()
     if not value or value in ("aus", "off", "nein"):
         return
     try:
@@ -189,7 +190,7 @@ def habit_reminder() -> None:
             best = max(streaks, key=lambda h: h["streak"])
             text += _tr(" Deine Serie bei „{v0}“ ({v1} Tage 🔥) wartet!", v0=best['name'], v1=best['streak'])
         notify("🎯 Gewohnheiten", text, priority=NORMAL, tags=["dart"],
-               click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten")
+               click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten", kind="gewohnheiten")
 
 
 def habit_week_review() -> None:
@@ -204,7 +205,7 @@ def habit_week_review() -> None:
     msg = habits.week_review_text()
     if msg:
         notify(msg[0], msg[1], priority=NORMAL, tags=["bar_chart"],
-               click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten")
+               click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten", kind="gewohnheiten")
 
 
 _last_dive_check = 0.0
@@ -221,11 +222,11 @@ def fun_tick() -> None:
         _last_dive_check = time.monotonic()
         news = dive.award_and_news()
         if any(n.startswith("🤿") for n in news):
-            notify(_tr("🤿 Tauchgang geschafft!"), " ".join(news), priority=LOW, tags=["diving_mask"], click=url + "/#gewohnheiten")
+            notify(_tr("🤿 Tauchgang geschafft!"), " ".join(news), priority=LOW, tags=["diving_mask"], click=url + "/#gewohnheiten", kind="gewohnheiten")
     if 7 <= now.hour < 12 and birthday.is_today() and _meta_get("birthday_push") != today:
         _meta_set("birthday_push", today)
         g = birthday.greeting() or _tr("🎂 Alles Gute zum Geburtstag")
-        notify(config.hello(g) + "!", _tr("Die ganze Mannschaft der Nautilus gratuliert! Im Dashboard warten Geschenke auf Dich: eine legendäre Schatzkiste, 500 m Geburtstags-Tiefe und mehr. 🎁"), priority=NORMAL, tags=["birthday"], click=url + "/#geburtstag")
+        notify(config.hello(g) + "!", _tr("Die ganze Mannschaft der Nautilus gratuliert! Im Dashboard warten Geschenke auf Dich: eine legendäre Schatzkiste, 500 m Geburtstags-Tiefe und mehr. 🎁"), priority=NORMAL, tags=["birthday"], click=url + "/#geburtstag", kind="feste")
     if now.month == 12 and now.day <= 24 and 8 <= now.hour < 12 and _meta_get("advent_push") != today:
         _meta_set("advent_push", today)
         if not advent.state().get("today_open"):
@@ -233,7 +234,7 @@ def fun_tick() -> None:
             notify(_tr("🎄 Türchen {n} wartet", n=n), _tr("Heiligabend! Das letzte Türchen hat ein großes Geschenk.") if n == 24 else
                    _tr("Die Weihnachtsfahrt der Nautilus geht weiter – Türchen {n} hat eine Tiefsee-Geschichte", n=n)
                    + (_tr(" und eine Schatzkiste") if advent.DOORS[n - 1][3] is not None else "") + _tr(" für Dich."),
-                   priority=LOW, tags=["christmas_tree"], click=url + "/#advent")
+                   priority=LOW, tags=["christmas_tree"], click=url + "/#advent", kind="feste")
 
 
 def habit_reminders() -> None:
@@ -252,7 +253,7 @@ def habit_reminders() -> None:
             _meta_set(key, "1")
             title, text = habits.reminder_text(h, item["last"], st["freezers"])
             notify(title, text, priority=HIGH if item["last"] and h["streak"] >= 7 else NORMAL, tags=["dart"],
-                   click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten")
+                   click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten", kind="gewohnheiten")
     if 8 <= now.hour < 11 and _meta_get("habit_rescue_push") != today:
         st = habits.state(award=False)
         if st["rescues"]:
@@ -260,7 +261,7 @@ def habit_reminders() -> None:
             r = max(st["rescues"], key=lambda r: r["streak"])
             notify(_tr("🧊 Serie retten?"), _tr("{v0} {v1}: {v2} verpasst – Deine {v3}-Tage-Serie ist gerissen. Du hast {v4} Freezer. Einer rettet sie (Dashboard oder BIG POST → 🧊). Geht nur bis übermorgen.",
                        v0=r['emoji'], v1=r['name'], v2=r['label'], v3=r['streak'], v4=st['freezers']).strip(), priority=NORMAL, tags=["ice_cube"],
-                   click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten")
+                   click=config.DASHBOARD_URL.rstrip("/") + "/#gewohnheiten", kind="gewohnheiten")
 
 
 def _meta_get(key: str) -> Optional[str]:
@@ -282,7 +283,7 @@ def check_silent_devices() -> None:
     """Warnt einmal, wenn ein Gerät länger nichts gemeldet hat – und wenn es wieder da ist."""
     from routers.battery import latest_per_device  # hier importiert: vermeidet Zirkelbezug
 
-    if config.SILENT_HOURS <= 0 or not channels():
+    if myway.get("SILENT_HOURS") <= 0 or not channels():
         return
     now = datetime.now().astimezone()
     for entry in latest_per_device():
@@ -298,17 +299,17 @@ def check_silent_devices() -> None:
         flagged = _meta_get(key) is not None
         if age > 30 * 86400:          # uralte Testgeräte nicht ewig melden
             continue
-        if age > config.SILENT_HOURS * 3600 and not flagged:
+        if age > myway.get("SILENT_HOURS") * 3600 and not flagged:
             _meta_set(key, "1")
             sent = notify(_tr("📵 {device} meldet sich nicht", device=device),
                           _tr("Letzte Meldung: {v0} (vor {v1}), Akku damals {v2}.", v0=readable_time(entry['timestamp']), v1=duration(age, dative=True), v2=entry['battery']),
-                          priority=NORMAL, tags=["warning"])
+                          priority=NORMAL, tags=["warning"], kind="akku")
             if not sent:
                 _meta_set(key, None)
-        elif age <= config.SILENT_HOURS * 3600 and flagged:
+        elif age <= myway.get("SILENT_HOURS") * 3600 and flagged:
             _meta_set(key, None)
             notify(_tr("✅ {device} ist wieder da", device=device), _tr("Neue Meldung: Akku {v0}.", v0=entry['battery']),
-                   priority=LOW, tags=["white_check_mark"])
+                   priority=LOW, tags=["white_check_mark"], kind="akku")
 
 
 def daily_cleanup() -> None:
