@@ -4,13 +4,15 @@
   "use strict";
   const $ = s => document.querySelector(s);
   const A = window.StoryAudio, ART = window.StoryArt;
+  const TEIL = +(document.body.dataset.teil || 1), Q = TEIL > 1 ? "?teil=" + TEIL : "";      // Teil 2 hat eigene Welt und eigenen Spielstand
+  const MEER = TEIL > 1 ? window.Meer : null, EV = TEIL > 1 ? window.Ereignisse : null, HULL = 5;
   const BASE_E = 6;
   const maxE = () => BASE_E + ((S && S.emax) || 0);
   const RESERVE = 6;          // Reservebatterie: springt an, wenn die Hauptbatterie leer ist
   const DIST = 13;            // so viele Kartenpunkte kostet ein Energiebalken Fahrt
   let ended = false, lastEnde = null;
   const TEMPO = { langsam: 28, normal: 55, schnell: 120, sofort: 0 };
-  let W = null, S = null;
+  let W = null, S = null, VORHER = null;
 
   // ---------- Versiegelte Kammern (story/nautilus.sealed – Krypto in static/story/siegel.js) ----------
   // Die Geschichte liegt in Kammern: Start, Akt 1–5 (Schlüsselkette), eine verborgene Kammer (Lösungswort), Zeitkapsel (Funkspruch).
@@ -20,7 +22,7 @@
   function emptyWorld(src) {
     return { title: B.titel, kapitaen: src.kapitaen, kapitaen_bild: src.kapitaen_bild, start: null,
       figuren: {}, kapitel: {}, quests: {}, nachholen: [], akte: [], orte: {}, raetsel: {}, kodex: {}, abzeichen: {}, enden: {},
-      gegenstaende: {}, bauteile: {}, ladestationen: {}, bordchat: [], leerlauf: {}, szenen: {} };
+      gegenstaende: {}, bauteile: {}, ladestationen: {}, bordchat: [], leerlauf: {}, szenen: {}, ereignisse: {}, begegnungen: [] };
   }
   function mergeChamber(kid, p) {
     const w = p.welt;
@@ -75,17 +77,19 @@
     return e;
   }
   function figName(id) { return id === "du" ? "Kapitän " + capName() : (W.figuren[id] ? W.figuren[id].name : id); }
-  function portraitOf(id) {
-    if (id === "du") return ART.portrait({ farbe: "#2d5d8f", merkmal: "kapitaen bart" }, W.kapitaen_bild || "kapitaen");
-    return W.figuren[id] ? ART.portrait(W.figuren[id], id) : "";
+  function portraitOf(id, mood) {
+    if (id === "du") return ART.portrait({ farbe: "#2d5d8f", merkmal: "kapitaen bart" }, W.kapitaen_bild || "kapitaen", mood);
+    return W.figuren[id] ? ART.portrait(W.figuren[id], id, mood) : "";
   }
 
   // ---------- Spielstand ----------
   function fresh(keep) {
     keep = keep || {};
-    return { v: 1, szene: null, idx: 0, hub: false, flags: {}, trust: {}, items: [], energie: BASE_E, reserve: RESERVE, quests: {}, kodex: [], teile: 0, gebaut: [], emax: 0, bordchat: [],
+    const f0 = {}, alt = VORHER || {};                      // Teil 2 weiß, welche Enden in Teil 1 gefunden wurden
+    (alt.enden || []).forEach(e => { f0["t1_" + e] = 1; }); (alt.flags || []).forEach(f => { f0["t1_" + f] = 1; });
+    return { v: 1, szene: null, idx: 0, hub: false, flags: f0, trust: {}, items: [], energie: BASE_E, reserve: RESERVE, quests: {}, kodex: [], teile: 0, gebaut: [], emax: 0, bordchat: [], rumpf: HULL, ereignisse: {}, begegnet: {},
       abzeichen: keep.abzeichen || [], enden: keep.enden || [], kammern: keep.kammern || {}, anzeige: keep.anzeige || {}, besucht: {}, kapitel: 0, raetsel: {}, orte: [], ort: null,
-      weiter: null, resume: null, log: [], einstellungen: Object.assign({ ton: true, tempo: "normal" }, keep.einstellungen || {}),
+      weiter: null, resume: null, log: [], einstellungen: Object.assign({ ton: true, tempo: "normal" }, alt.einstellungen || {}, keep.einstellungen || {}),
       begonnen: new Date().toISOString() };
   }
   let saveTimer = null, saving = false, dirty = false;
@@ -95,7 +99,7 @@
     if (!S || !dirty || (saving && !keepalive)) return;
     dirty = false; saving = true;
     if (S.log.length > 300) S.log = S.log.slice(-300);
-    fetch("/story/save", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(S), keepalive: !!keepalive })
+    fetch("/story/save" + Q, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(S), keepalive: !!keepalive })
       .then(r => { if (!r.ok) throw new Error(r.status); $("#savedot").classList.remove("err"); return r.json(); })
       .then(j => { if (j && j.kiste) toast("🏆 Alle Enden! Eine epische Schatzkiste wartet in Deiner Tauch-Welt bei den Gewohnheiten.", "gold"); })
       .catch(() => { dirty = true; $("#savedot").classList.add("err"); })
@@ -115,6 +119,7 @@
         case "vertrauen": return cmp(S.trust[c[1]] || 0, c[2], c[3]);
         case "energie": return cmp(total(), c[2], c[3]);
         case "heimweg": return cmp(total() - homeCost(S.ort), c[2], c[3]);
+        case "rumpf": return cmp(S.rumpf == null ? HULL : S.rumpf, c[2], c[3]);
         case "kapitel": return cmp(S.kapitel, c[2], c[3]);
         case "besuche": return cmp(S.besucht[c[1]] || 0, c[2], c[3]);
         case "besucht": return !!S.besucht[c[1]];
@@ -146,6 +151,11 @@
           else if (a > 0) S.energie = Math.min(maxE(), S.energie + a);
           else spend(-a);
           drawEnergy(); break;
+        case "rumpf": {
+          const v = S.rumpf == null ? HULL : S.rumpf; S.rumpf = a === "voll" ? HULL : Math.max(0, Math.min(HULL, v + a));
+          if (S.rumpf < v) toast("🛡 Die Hülle hat etwas abbekommen (" + S.rumpf + " von " + HULL + ").", "warn"); else if (S.rumpf > v && a !== "voll") toast("🛡 Hülle geflickt (" + S.rumpf + " von " + HULL + ").");
+          drawHull(); break;
+        }
         case "spielende": ended = true; break;
         case "teile": S.teile = Math.max(0, (S.teile || 0) + a); if (a > 0) { toast("🔩 +" + a + " Bauteile für die Werkstatt"); A.sfx("metall"); } break;
         case "energiemax": S.emax = (S.emax || 0) + a; S.energie = Math.min(maxE(), S.energie + Math.max(0, a)); drawEnergy(); break;
@@ -174,14 +184,30 @@
   let bgName = "";
   function setBg(name) {
     if (!name || name === bgName) return;
-    bgName = name;
+    bgName = name; if (S && name !== "titel") S.bg = name;                 // fürs Weiterspielen nach dem Schließen
     const layers = document.querySelectorAll(".bg-layer");
     const front = layers[0].classList.contains("on") ? layers[1] : layers[0], back = front === layers[0] ? layers[1] : layers[0];
     front.innerHTML = ART.bg(name);
     front.classList.add("on"); back.classList.remove("on");
-    Snow.mode(/^(brücke|funkraum|labor|maschine|kabine|hafen)$/.test(name) ? 0.25 : 1);
+    if (MEER) MEER.look(ART.innen && ART.innen[name] ? "drinnen" : name);
+    Snow.mode(TEIL > 1 && /^(ruhe|morgen|hafen|kneipe|gang)$/.test(name) ? 0 : /^(brücke|funkraum|labor|maschine|kabine|hafen)$/.test(name) ? 0.25 : 1);
   }
-  function setMusic(name) { if (name) A.music(name); }
+  // Bühneneffekte (Teil 2): kurze (Beben, Blitz, Puls) und bleibende (Alarm, Dunkel, Stille, Riss, Wasser) bis „hell“ bzw. „ruhe“
+  const FX_KURZ = { beben: 750, blitz: 750, puls: 3400 }, FX_AN = ["alarm", "dunkel", "stille", "riss", "wasser"];
+  function fx(name) {
+    const c = document.body.classList;
+    if (name === "ruhe") { FX_AN.forEach(f => c.remove("fx-" + f)); if (MEER) MEER.freeze(false); return; }
+    if (name === "hell") { c.remove("fx-dunkel"); c.remove("fx-alarm"); return; }
+    if (FX_KURZ[name]) { c.remove("fx-" + name); void document.body.offsetWidth; c.add("fx-" + name); setTimeout(() => c.remove("fx-" + name), FX_KURZ[name]);
+      if (name === "beben") { try { if (navigator.vibrate) navigator.vibrate([60, 40, 90]); } catch (e) {} } return; }
+    c.add("fx-" + name); if (name === "stille" && MEER) MEER.freeze(true);
+  }
+  function drawHull() {
+    const b = $("#hull"); if (!b) return;
+    const v = S.rumpf == null ? HULL : S.rumpf;
+    b.textContent = "🛡 " + v; b.title = "Hülle: " + v + " von " + HULL; b.className = v <= 1 ? "krit" : v <= 3 ? "warn" : "";
+  }
+  function setMusic(name) { if (name) { A.music(name); if (S) S.musik = name; } }
 
   function toast(text, kind) {
     const t = h("div", { cls: "toast " + (kind || "") }, esc(text));
@@ -258,7 +284,7 @@
   let cardQueue = [], trophyNow = false;
   const TROPHY_HTML = `<div class="cd trophy-in"><div class="tr-cup">🏆</div><small class="cd-top">Alle Enden gefunden</small>` +
     `<div class="cd-rule"><span></span>${SUB_ICON}<span></span></div>` +
-    `<b>Deeper than ever</b><p class="tr-text">Du hast jedes Ende dieser Geschichte gefunden – auch die versteckten. Danke, Kapitän.</p>` +
+    `<b>Deeper than ever${TEIL > 1 ? " 2" : ""}</b><p class="tr-text">Du hast jedes Ende dieser Geschichte gefunden – auch die versteckten. Danke, Kapitän.</p>` +
     `<div class="tr-gift"><span class="tr-chest">🎁</span><div><strong>Eine epische Schatzkiste</strong><small>wartet jetzt in Deiner echten Tauch-Welt bei den Gewohnheiten. Dreimal antippen – vielleicht wird sie noch wertvoller.</small></div></div>` +
     `<a class="btn primary tr-go" href="/#gewohnheiten">🎁 Zur Kiste</a><em>Tippen zum Weiterspielen</em></div>`;
   function trophyCard() { showCard(TROPHY_HTML, "trophy"); A.sfx("erfolg"); setTimeout(() => A.sfx("chor"), 600); }
@@ -278,6 +304,7 @@
   let waitTap = null, typing = null;
   function play(id, resumeIdx) {
     if (id === "brücke") return hub();
+    if (id === "fahrt") { const z = S.nachFahrt; S.nachFahrt = null; fx("ruhe"); return z && z !== "fahrt" ? play(z) : hub(); }   // Begegnung vorbei: weiter zum Ziel
     if (!W.szenen[id] && VERW[id] && !KAM[VERW[id]]) {
       openChamber(VERW[id]).then(ok => { if (ok && W.szenen[id]) play(id, resumeIdx); else { toast("🔒 Diese Tür ist noch verschlossen."); hub(); } });
       return;
@@ -290,10 +317,11 @@
     else S.idx = resumeIdx;
     let bg = sc.bg, mu = sc.musik;
     for (let i = 0; i < S.idx && i < sc.steps.length; i++) { const st = sc.steps[i]; if (st.t === "bg") bg = st.name; if (st.t === "musik") mu = st.name; }
+    if (resumeIdx != null) { bg = bg || S.bg; mu = mu || S.musik; }
     setBg(bg || bgName || "tiefe"); setMusic(mu);
     run();
   }
-  function go(to) { if (to === "brücke") hub(); else play(to); }
+  function go(to) { stopZeit(); if (to === "brücke") hub(); else play(to); }
   function run() {
     if (ended) return gameOver();
     const sc = W.szenen[S.szene];
@@ -310,6 +338,9 @@
         case "sfx": A.sfx(st.name); S.idx++; break;
         case "bg": setBg(st.name); S.idx++; break;
         case "musik": setMusic(st.name); S.idx++; break;
+        case "fx": fx(st.name); S.idx++; break;
+        case "event": return ereignis(st);
+        case "zeit": S.idx++; break;                                  // gilt für die Antworten danach, siehe choice()
         default: S.idx++;
       }
     }
@@ -320,7 +351,8 @@
     S.log.push([st.who, st.text]);
     const box = $("#dlg"), who = st.who;
     box.className = "dlg " + (who ? (who === "du" ? "me" : "talk") : "narr");
-    $("#pic").innerHTML = who ? portraitOf(who) : "";
+    $("#pic").innerHTML = who ? portraitOf(who, st.mood) : "";
+    if (TEIL > 1 && who) box.classList.add("redet", ...(st.mood ? [st.mood] : []));
     $("#pic").hidden = !who;
     const nm = $("#who"), col = who === "du" ? "#9fd0ff" : who && W.figuren[who] ? W.figuren[who].farbe : "";
     nm.textContent = who ? figName(who) : "";
@@ -329,7 +361,7 @@
     $("#choices").innerHTML = "";
     $("#more").hidden = true;
     const advance = () => { S.idx++; run(); };
-    typeText($("#txt"), fmt(st.text), () => { $("#more").hidden = false; autoNext(advance, st.text.length); });
+    typeText($("#txt"), fmt(st.text), () => { box.classList.remove("redet"); $("#more").hidden = false; autoNext(advance, st.text.length); });
     waitTap = advance;
   }
   function typeText(el, html, done) {
@@ -388,6 +420,7 @@
     saveSoon();
     const opts = st.opts.filter(o => check(o.wenn));
     if (!opts.length) { S.idx++; return run(); }
+    const vor = W.szenen[S.szene].steps[S.idx - 1];
     $("#more").hidden = true;
     const box = $("#choices");
     box.innerHTML = "";
@@ -403,6 +436,38 @@
       } } }, `<span>${i + 1}</span>${fmt(o.text)}`));
     });
     waitTap = null;
+    if (vor && vor.t === "zeit") zeitDruck(vor, box);
+  }
+  // Entscheidung unter Zeitdruck: läuft der Balken ab, entscheidet die Lage für einen
+  let zeitRaf = 0;
+  function stopZeit() { cancelAnimationFrame(zeitRaf); zeitRaf = 0; $("#dlg").classList.remove("eile"); }
+  function zeitDruck(z, box) {
+    if (S.einstellungen.zeit === false) return;
+    const dur = z.sek * (S.einstellungen.ruhig ? 1.8 : 1) * 1000, bar = h("div", { cls: "zeitbalken" }, "<i></i>");
+    box.parentNode.insertBefore(bar, box); $("#dlg").classList.add("eile");
+    let left = dur, last = performance.now(), tick = 0;
+    const scene = S.szene, idx = S.idx;
+    const f = now => {
+      if (S.szene !== scene || S.idx !== idx || !box.children.length) { bar.remove(); return stopZeit(); }
+      const dt = now - last; last = now;
+      if ($("#panel").hidden && !document.hidden && dt < 500) left -= dt;
+      bar.firstChild.style.transform = `scaleX(${Math.max(0, left / dur)})`;
+      if (left < 3500 && now - tick > 900) { tick = now; A.sfx("herz"); }
+      if (left <= 0) { bar.remove(); box.innerHTML = ""; S.log.push(["", "… zu spät. Du hast gezögert."]); A.sfx("luke"); return go(z.to); }
+      zeitRaf = requestAnimationFrame(f);
+    };
+    zeitRaf = requestAnimationFrame(f);
+  }
+  // ---------- Spannungsereignis (static/story/ereignisse.js) ----------
+  function ereignis(st) {
+    saveSoon();
+    const e = W.ereignisse[st.id], rec = S.ereignisse[st.id] || (S.ereignisse[st.id] = { ok: false, versuche: 0 });
+    $("#dlg").hidden = true; $("#hub").hidden = true; closePanel(); waitTap = null; clearTimeout(autoTimer);
+    if (S.einstellungen.ereignisse === false) { rec.ok = true; toast("⏭ Ereignis übersprungen."); return go(st.to); }
+    EV.start(e, { ruhig: !!S.einstellungen.ruhig, leben: S.flags.panzerglas ? 1 : 0, leise: !!S.flags.fluester, skip: rec.versuche > 0 || false, skipText: "Überspringen (ohne Abzeichen)", fehl: !!st.fehl,
+      onRuhig: v => { S.einstellungen.ruhig = v; saveSoon(); }, onTry: () => { rec.versuche++; saveSoon(); },
+      onWin: skipped => { rec.ok = true; if (!skipped && e.abzeichen) apply([["abzeichen", e.abzeichen]]); saveSoon(); go(st.to); },
+      onFail: () => { saveSoon(); go(st.fehl); } });
   }
 
   // ---------- Brücke (Zentrale) ----------
@@ -425,6 +490,7 @@
     if (typing) typing.finish();
     waitTap = null;
     if (ended) return gameOver();
+    if (TEIL > 1) { fx("ruhe"); stopZeit(); if (S.rumpf === 0 && W.szenen.rumpfbruch) return play("rumpfbruch"); }
     // Keine Ladestation mehr erreichbar → die Nautilus bleibt liegen
     if (W.szenen.gestrandet && homeCost(S.ort) > total()) return play("gestrandet");
     S.hub = true; S.szene = null; S.idx = 0;
@@ -512,7 +578,7 @@
     openPanel("👥 Crew", wrap);
   }
   // ---------- Freies Gespräch mit BORD ----------
-  function bordLevel() { return (S.gebaut || []).filter(x => x.indexOf("bord_") === 0).length; }
+  function bordLevel() { if (TEIL > 1) return S.flags.bord_stumm ? 0 : 3; return (S.gebaut || []).filter(x => x.indexOf("bord_") === 0).length; }
   const plain = s => String(s || "").toLowerCase().replace(/ß/g, "ss").replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u")
     .replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   function bordFill(text) {
@@ -650,7 +716,7 @@
   // Eine echte Seekarte: Küste, Tiefenlinien (aus einem Tiefenmodell berechnet), Graben, Gitter, Kompass, Maßstab.
   // Sinnvoll: Routen von hier aus mit Energiekosten – farbig nach „sicher“, „BORD rät ab“, „zu weit“ –,
   // Ladestationen ⚓, Ziel des Auftrags 🎯 und eine Infokarte mit Rückweg und Kodex-Wissen.
-  const ZONE = { schelf: "#3fb6d9", riff: "#3fd1a5", wald: "#7fbf4f", station: "#ffd27a", tiefsee: "#4f7fff", graben: "#a06fff", wrack: "#9fffd0", kompanie: "#ff5f5f" };
+  const ZONE = { schelf: "#3fb6d9", riff: "#3fd1a5", wald: "#7fbf4f", station: "#ffd27a", tiefsee: "#4f7fff", graben: "#a06fff", wrack: "#9fffd0", kompanie: "#ff5f5f", eis: "#dff6ff", klang: "#e6c25a", tor: "#8a9fff", unten: "#6ff0e0" };
   const ZONE_NAME = { schelf: "Küste", riff: "Riff", wald: "Kelpwald", station: "Station", tiefsee: "Tiefsee", graben: "Graben", wrack: "Wrackfeld", kompanie: "Kraken-Kompanie" };
   const GLYPH = {
     schelf: "M4.2 8.6h1.6l-.35-5H4.55z M3.4 3.6h3.2 M5 1.4v2.2",
@@ -660,12 +726,17 @@
     wrack: "M1.4 5.6h7.2L7 8.2H3z M4.2 5.6 5.2 2.4l.9 3.2",
     graben: "M1.8 3l3.2 5.4L8.2 3",
     tiefsee: "M1.4 5c1-1 2-1 3 0s2 1 3 0",
+    eis: "M5 1v8M1.6 3l6.8 4M8.4 3 1.6 7",
+    klang: "M2 7.4h6L7.2 6V4a2.2 2.2 0 0 0-4.4 0v2zM4.4 8.6h1.2",
+    tor: "M5 1.4a3.6 3.6 0 1 0 .01 0M5 3.4a1.6 1.6 0 1 0 .01 0",
+    unten: "M3 9 2 5l2-3 1.4 4M5.4 9 5 6l2-3.6L8.4 6 7 9",
     kompanie: "M3 9 5 1.4 7 9M3.6 6.6h2.8M4.2 4.2h1.6M5 9v-.6"
   };
   const KODEX_ORT = { hafen: "nebelhorn", riff: "leuchtriff", kelp: "kelpwald" };
   const MW = 100, MH = 78;
   // Tiefe in Metern: flach an der Küste oben links, tiefer nach rechts unten, dazu der Graben und ein paar Rücken
   function depthAt(x, y) {
+    if (TEIL > 1) return y < 8 ? 10 : 11200 * Math.pow((y - 6) / 72, 1.7);   // Teil 2: Schnitt durch das Meer, unten ist wirklich unten
     const r = Math.hypot(x + 2, y + 2);
     let d = 6 + 0.0013 * r * r * r;                                  // Hafen ≈ 10 m, Wrackfeld ≈ 800 m
     const u = (x - 86) * 0.866 + (y - 66) * 0.5, v = -(x - 86) * 0.5 + (y - 66) * 0.866;
@@ -674,7 +745,22 @@
     return Math.max(4, d);
   }
   let mapCache = null;
+  // Seekarte von Teil 2: ein Schnitt durch das Meer – oben der Hafen, unten das, was noch niemand vermessen hat
+  function chartDeep() {
+    const tief = S.orte.some(o => W.orte[o] && W.orte[o].y > 53);
+    const lines = [200, 1000, 2500, 5000, 8000, 11000].map(d => { const y = 6 + 72 * Math.pow(d / 11200, 1 / 1.7); return `<path d="M0 ${y.toFixed(1)}H${MW}" stroke="#bfe3ff" stroke-opacity=".12" stroke-width=".2" stroke-dasharray="1.2 1.4"/><text x="${MW - 1}" y="${(y - .6).toFixed(1)}" class="mz-iso" text-anchor="end">${d.toLocaleString("de-DE")} m</text>`; }).join("");
+    const fels = (d, c) => `<path d="${d}" fill="url(#${c})" stroke="#7fb8d8" stroke-opacity=".35" stroke-width=".35"/>`;
+    return `<defs><linearGradient id="mz-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8ab0"/><stop offset=".18" stop-color="#0f4f78"/><stop offset=".45" stop-color="#071f3c"/><stop offset=".66" stop-color="#02060f"/><stop offset="1" stop-color="${tief ? "#0a4a50" : "#010308"}"/></linearGradient>` +
+      `<linearGradient id="mz-fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#31506a"/><stop offset=".5" stop-color="#14263a"/><stop offset="1" stop-color="#060c16"/></linearGradient><radialGradient id="mz-gl"><stop offset="0" stop-color="#6ff0e0" stop-opacity=".45"/><stop offset="1" stop-color="#6ff0e0" stop-opacity="0"/></radialGradient></defs>` +
+      `<rect width="${MW}" height="${MH}" fill="url(#mz-sea)"/><rect width="${MW}" height="5.4" fill="#0a1830"/><circle cx="72" cy="2.6" r="1.4" fill="#f4efd8"/>${[14, 33, 46, 58, 88].map((x, i) => `<circle cx="${x}" cy="${1 + (i * 7) % 3}" r=".18" fill="#fff"/>`).join("")}` +
+      `<path d="M0 5.6${Array.from({ length: 25 }, (_, i) => `q1 ${i % 2 ? .8 : -.8} 2 0t2 0`).join("")}" fill="none" stroke="#dff4ff" stroke-opacity=".6" stroke-width=".3"/>` + lines +
+      fels("M0 4 6 5 9 8.5 14 12.5 18 20 20 29 27 31 34 32 38 39 45 46 52 48 55.5 51 54 54.5 44 56 30 54 16 57 0 56Z", "mz-fl") + fels(`M${MW} 9 95 11 90 23 84 31 77 33 73 41 68.5 46 66 50.5 67 54.5 76 55.5 88 53.5 ${MW} 57Z`, "mz-fl") +
+      `<path d="M78 5.6 82 9.4 86 7.6 91 10.6 ${MW} 8V5.6Z" fill="#e8f8ff" opacity=".9"/>` +
+      (tief ? `<ellipse cx="55" cy="78" rx="56" ry="17" fill="url(#mz-gl)"/><path d="M0 74 12 71 24 74 40 72.6 55 75.5 70 73 86 74.6 ${MW} 71V${MH}H0Z" fill="#04161c" stroke="#6ff0e0" stroke-opacity=".5" stroke-width=".3"/>` : `<rect y="54" width="${MW}" height="24" fill="#010308" opacity=".9"/><text x="50" y="67" class="mz-land" text-anchor="middle">HIER ENDEN ALLE KARTEN</text>`) +
+      `<text x="2.4" y="8" class="mz-land">NEBELHORN</text>`;
+  }
   function chartBase() {
+    if (TEIL > 1) return chartDeep();
     if (mapCache) return mapCache;
     const levels = [25, 50, 100, 200, 400, 800, 1500, 3000];
     const N = 1, gx = MW / N + 1, gy = MH / N + 1, D = [];
@@ -818,13 +904,16 @@
     info.appendChild(row);
   }
   function travel(id) {
-    const o = W.orte[id];
+    const o = W.orte[id], von = S.ort;
     if (id !== S.ort) {
       const cost = costTo(S.ort, id);
       if (total() < cost) return toast("Zu wenig Energie.");
       spend(cost); S.ort = id; drawEnergy();
       A.sfx("motor"); setTimeout(() => A.sfx("sonar"), 900);
     }
+    // Unterwegs kann etwas passieren (Teil 2): jede Begegnung höchstens einmal
+    const b = id !== von && (W.begegnungen || []).find(x => !S.begegnet[x.id] && check(x.wenn) && Math.random() * 100 < x.chance);
+    if (b) { S.begegnet[b.id] = 1; S.nachFahrt = o.szene; return play(b.szene); }
     play(o.szene);
   }
 
@@ -904,6 +993,10 @@
   const PIPE = { "-": 10, "I": 5, "L": 3, "J": 9, "7": 12, "F": 6, "^": 11, "v": 14, "<": 13, ">": 7, "+": 15 };
   // Bilder für Schiebebilder (quadratisch)
   const PICTURES = {
+    nautilus: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="pn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9fc8"/><stop offset=".6" stop-color="#0a3a5c"/><stop offset="1" stop-color="#020a14"/></linearGradient><linearGradient id="ph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a0"/><stop offset="1" stop-color="#a8641c"/></linearGradient></defs>` +
+      `<rect width="300" height="300" fill="url(#pn)"/>${[40, 120, 210].map(x => `<path d="M${x} 0h26l50 300h-60z" fill="#fff" opacity=".1"/>`).join("")}<path d="M0 262Q60 230 120 256T240 246T300 254V300H0Z" fill="#061a28"/><path d="M30 262q-14-50 6-92M48 262q10-40-4-70M262 256q14-44-6-80" stroke="#3fd1a5" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+      `<path d="M150 62v-28h22M136 74q2-24 18-24h20q16 0 20 24l4 22h-68z" fill="#7a4a14" stroke="#7a4a14" stroke-width="8"/><path d="M38 134Q42 96 104 92H200Q262 96 272 134Q262 172 200 176H104Q42 172 38 134Z" fill="url(#ph)" stroke="#6b3a08" stroke-width="5"/>` +
+      [96, 150, 204].map(x => `<circle cx="${x}" cy="134" r="19" fill="#bfe9ff" stroke="#6b3a08" stroke-width="7"/><path d="M${x - 9} 126q6-7 13-5" stroke="#fff" stroke-width="4" fill="none"/>`).join("") + `<path d="M40 134L12 108v52Z" fill="#6b3a08"/><circle cx="262" cy="134" r="8" fill="#fff6c8"/><path d="M272 134L300 110v52Z" fill="#fff6c8" opacity=".5"/><g fill="#ffd27a"><circle cx="60" cy="214" r="9"/><path d="M50 214l-14-9v18z"/></g><circle cx="58" cy="212" r="2" fill="#222"/><text x="150" y="228" font-family="Georgia,serif" font-size="22" font-style="italic" fill="#ffe6b0" text-anchor="middle">Nautilus</text></svg>`,
     noten: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="pp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e7c6"/><stop offset="1" stop-color="#d8c493"/></linearGradient></defs>` +
       `<rect width="300" height="300" fill="#2a1d10"/><rect x="12" y="10" width="276" height="280" rx="4" fill="url(#pp)"/>` +
       `<text x="150" y="44" font-family="Georgia,serif" font-size="21" text-anchor="middle" fill="#3a2a14" font-style="italic">Das Lied von Nebelhorn</text>` +
@@ -1258,6 +1351,19 @@
     wrap.appendChild(h("h3", {}, "Automatisch weiter")); wrap.appendChild(ap);
     wrap.appendChild(h("p", { cls: "muted small" }, "So lange wartet das Spiel nach einer Zeile, bevor es von selbst weitergeht. Bei Entscheidungen wartet es immer auf Dich."));
     wrap.appendChild(h("h3", {}, "Verlauf")); wrap.appendChild(historyEl(40));
+    if (EV) {
+      wrap.appendChild(h("h3", {}, "Spannungsereignisse"));
+      const es = h("div", { cls: "seg" }), cur = S.einstellungen.ereignisse === false ? "aus" : S.einstellungen.ruhig ? "ruhig" : "normal";
+      [["normal", "Normal"], ["ruhig", "Ruhiger"], ["aus", "Überspringen"]].forEach(([v, l]) => es.appendChild(h("button", { type: "button", cls: cur === v ? "on" : "", on: { click: () => {
+        S.einstellungen.ereignisse = v !== "aus"; S.einstellungen.ruhig = v === "ruhig"; S.einstellungen.zeit = v !== "aus"; saveSoon(); openMenu(); } } }, l)));
+      wrap.appendChild(es);
+      const gs = h("div", { cls: "seg" }), gc = S.einstellungen.grafik || "auto";
+      [["auto", "Automatisch"], ["schoen", "Schön"], ["sparsam", "Sparsam"]].forEach(([v, l]) => gs.appendChild(h("button", { type: "button", cls: gc === v ? "on" : "", on: { click: () => {
+        S.einstellungen.grafik = v; saveSoon(); MEER.quality(v); openMenu(); } } }, l)));
+      wrap.appendChild(h("p", { cls: "muted small" }, "„Ruhiger“: mehr Zeit, weniger Gegner, ein Leben mehr. „Überspringen“: nur die Geschichte, ohne Zeitdruck (und ohne die Abzeichen dafür)."));
+      wrap.appendChild(h("h3", {}, "Grafik")); wrap.appendChild(gs);
+      wrap.appendChild(h("p", { cls: "muted small" }, "„Sparsam“ hält Wasser und Bilder fast still und schont den Akku. „Automatisch“ schaltet selbst um, wenn das Gerät nicht mitkommt."));
+    }
     // ---- Zeitkapsel: das versiegelte Logbuch öffnet nur ein Funkspruch, den der Besitzer irgendwann verrät ----
     if (B && B.kapsel) {
       const kid = B.kapsel.kammer;
@@ -1307,14 +1413,14 @@
   function newGame() {
     if (S.szene || S.hub) { if (!confirm("Neues Spiel beginnen? Der aktuelle Fortschritt geht verloren (Abzeichen und Enden bleiben).")) return; }
     S = fresh(S); dirty = true; save();
-    closePanel(); $("#title").hidden = true; drawEnergy(); drawSound();
+    closePanel(); $("#title").hidden = true; drawEnergy(); drawHull(); drawSound();
     A.init();
     play(W.start);
   }
 
   // ---------- Titel ----------
   function title() {
-    const t = $("#title");
+    const t = $("#title"), and = $("#title-teile"); if (and) and.hidden = false;
     t.hidden = false;
     setBg("titel");
     const has = S.szene || S.hub;
@@ -1330,7 +1436,7 @@
       // an der zuletzt gezeigten Zeile wieder einsteigen
       const steps = W.szenen[S.szene].steps;
       let i = Math.min(S.idx, steps.length - 1);
-      while (i > 0 && ["say", "choice", "puzzle"].indexOf(steps[i].t) < 0) i--;
+      while (i > 0 && ["say", "choice", "puzzle", "event"].indexOf(steps[i].t) < 0) i--;
       play(S.szene, Math.max(0, i));
     } else hub();
   }
@@ -1354,12 +1460,24 @@
     size(); addEventListener("resize", size); frame();
     return { mode: v => { dens = v; } };
   })();
+  // Tiefe: Die Bildebenen folgen ganz leicht dem Finger bzw. der Maus und treiben sonst langsam
+  if (TEIL > 1 && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    const stage = $("#stage"); let gx = 0, gy = 0, x = 0, y = 0, lastP = 0;
+    addEventListener("pointermove", e => { gx = e.clientX / innerWidth * 2 - 1; gy = e.clientY / innerHeight * 2 - 1; lastP = performance.now(); }, { passive: true });
+    setInterval(() => {
+      if (document.hidden || !$("#ev").hidden || document.body.classList.contains("sparsam")) return;
+      const now = performance.now(), frei = now - lastP > 4000, tx = frei ? Math.sin(now / 5200) * .8 : gx, ty = frei ? Math.cos(now / 6900) * .6 : gy;
+      x += (tx - x) * .06; y += (ty - y) * .06; stage.style.setProperty("--mx", x.toFixed(3)); stage.style.setProperty("--my", y.toFixed(3));
+    }, 40);
+  }
 
   // ---------- Start ----------
+  if (MEER) MEER.init($("#sea"));
   $("#stage").addEventListener("click", e => { if (e.target.closest("button, a, input, details, .panel, .hub")) return; tap(); });
   $("#dlg").addEventListener("click", e => { if (e.target.closest("button")) return; e.stopPropagation(); tap(); });
   document.addEventListener("keydown", e => {
     if (e.target.closest && e.target.closest("input")) return;
+    if (EV && !$("#ev").hidden) return;
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); tap(); }
     if (/^[1-9]$/.test(e.key)) { const b = document.querySelectorAll("#choices .choice")[+e.key - 1]; if (b) b.click(); }
     if (e.key === "Escape" && !$("#panel").hidden) $("#panel-close").click();
@@ -1373,12 +1491,12 @@
   // jeder Fingertipp darf den Ton wecken
   document.addEventListener("pointerdown", () => { if (S && S.einstellungen.ton && !A.running()) { A.init(); setTimeout(drawSound, 300); } }, true);
 
-  Promise.all([fetch("/story/world").then(r => { if (!r.ok) throw new Error("Welt " + r.status); return r.json(); }),
-               fetch("/story/save").then(r => r.ok ? r.json() : { save: null })])
+  Promise.all([fetch("/story/world" + Q).then(r => { if (!r.ok) throw new Error("Welt " + r.status); return r.json(); }),
+               fetch("/story/save" + Q).then(r => r.ok ? r.json() : { save: null })])
     .then(async ([bundle, sv]) => {
       if (!bundle.basis || !bundle.kammern) throw new Error("unbekanntes Weltformat");
       B = Object.assign({}, bundle.basis, { kammern: bundle.kammern });
-      W = emptyWorld(bundle);
+      W = emptyWorld(bundle); VORHER = bundle.vorher || null;
       const old = sv.save;
       S = old && old.v === 1 && !old.neu ? Object.assign(fresh(), old) : fresh(old || {});
       delete S._gespeichert;
@@ -1388,7 +1506,7 @@
       for (let i = 1; i <= Math.min(akt, B.kette.length - 1); i++) await openChamber(B.kette[i]);
       for (const kid of Object.keys(S.kammern)) await openChamber(kid);
       remember();
-      A.setSilentOk(S.einstellungen.lautlos !== false); A.setOn(S.einstellungen.ton); drawSound(); drawEnergy();
+      A.setSilentOk(S.einstellungen.lautlos !== false); A.setOn(S.einstellungen.ton); drawSound(); drawEnergy(); drawHull(); if (MEER) MEER.quality(S.einstellungen.grafik || "auto");
       $("#loading").hidden = true;
       title();
     })

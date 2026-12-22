@@ -5,6 +5,16 @@ Die Geschichte steht in myweb/story/*.txt in einer kleinen Skriptsprache (Aufbau
 Tabelle story_save. Das Spiel ist eigenständig: nichts aus dem echten Leben fließt hinein – nur Spiel-Abzeichen und
 freigeschaltete Enden erscheinen bei „An Bord“ (summary()).
 
+Teil 2 („… A story 2“) liegt in story/teil2/*.txt bzw. story/nautilus2.sealed und hat einen eigenen Spielstand
+(Tabelle story_saves). Er kennt zusätzlich:
+  @@ereignis id | Art | Titel | Daten | Text | Abzeichen      Spannungsereignis (Geschicklichkeit, static/story/ereignisse.js)
+  @@begegnung id | Bedingung | szene | Chance in Prozent       kann unterwegs auf der Seekarte passieren
+  ereignis id -> gelungen [/ misslungen]                       ohne „misslungen“ versucht man es noch einmal
+  zeit Sekunden -> ziel                                        direkt vor Antworten: Entscheidung unter Zeitdruck
+  @fx name                                                     Bühneneffekt (beben, blitz, dunkel, alarm, riss, …)
+  figur [stimmung]: Text                                       Gesichtsausdruck (angst, froh, ernst, traurig, wut, staunen)
+  Wirkung „rumpf +1|-1|voll“, Bedingung „rumpf >= 2“           Zustand der Hülle; Ziel „fahrt“ = Reise fortsetzen
+
 Skriptsprache (eine Anweisung pro Zeile, „//“ = Kommentar):
   @@figur id | Name | Rolle | Farbe | Merkmal          Figuren (Merkmal fürs Porträt: muetze, brille, kopfhoerer, …)
   @@kapitel N | Titel                                   Kapitel
@@ -52,11 +62,16 @@ from database import get_db
 
 STORY_DIR = config.BASE_DIR / "story"
 TITLE = "Nautilus Deeper than ever: A story"
+TITLES = {1: TITLE, 2: "Nautilus Deeper than ever: A story 2"}
+PARTS = (1, 2)
+EVENT_KINDS = ("flucht", "schleich", "lecks", "druck", "schweigen", "labyrinth")
+FX = {"beben", "blitz", "dunkel", "hell", "alarm", "ruhe", "riss", "stille", "puls", "wasser"}
+MOODS = {"angst", "froh", "ernst", "traurig", "wut", "staunen", "müde"}
 SAVE_MAX = 400_000                      # Bytes – ein Spielstand ist normalerweise ein paar KB
 SAVE_VERSION = 1
 
 _lock = threading.Lock()
-_cache: Dict[str, Any] = {"key": None, "world": None}
+_cache: Dict[int, Dict[str, Any]] = {}
 
 
 class StoryError(ValueError):
@@ -67,11 +82,11 @@ class StoryError(ValueError):
 
 COND_OPS = (">=", "<=", "!=", ">", "<", "=")
 EFFECT_WORDS = {"flag", "kein", "vertrauen", "item", "weg", "energie", "quest", "erledigt", "ziel", "kodex", "abzeichen",
-                "ende", "weiter", "ort", "kapitel", "teile", "energiemax", "spielende"}
+                "ende", "weiter", "ort", "kapitel", "teile", "energiemax", "spielende", "rumpf"}
 COND_WORDS = {"flag", "nicht", "item", "vertrauen", "energie", "besucht", "gelöst", "kapitel", "quest", "erledigt",
-              "gebaut", "teile", "heimweg", "besuche"}
+              "gebaut", "teile", "heimweg", "besuche", "rumpf"}
 HEAD = {"bg", "musik", "bei", "station", "thema", "wenn", "einmal"}
-SPECIAL_TARGETS = {"brücke"}
+SPECIAL_TARGETS = {"brücke", "fahrt"}
 
 
 def _cond(text: str, where: str) -> List[List[Any]]:
@@ -80,8 +95,8 @@ def _cond(text: str, where: str) -> List[List[Any]]:
         words = part.split()
         if words[0] not in COND_WORDS:
             raise StoryError(f"{where}: unbekannte Bedingung „{part}“")
-        if words[0] in ("vertrauen", "energie", "kapitel", "teile", "heimweg", "besuche"):
-            m = re.match(r"^(vertrauen\s+(\w+)|besuche\s+([\wäöüß-]+)|energie|kapitel|teile|heimweg)\s*(>=|<=|!=|>|<|=)\s*(-?\d+)$", part)
+        if words[0] in ("vertrauen", "energie", "kapitel", "teile", "heimweg", "besuche", "rumpf"):
+            m = re.match(r"^(vertrauen\s+(\w+)|besuche\s+([\wäöüß-]+)|energie|kapitel|teile|heimweg|rumpf)\s*(>=|<=|!=|>|<|=)\s*(-?\d+)$", part)
             if not m:
                 raise StoryError(f"{where}: Bedingung „{part}“ – erwartet z. B. „vertrauen ida >= 2“")
             out.append([words[0], m.group(2) or m.group(3) or "", m.group(4), int(m.group(5))])
@@ -106,9 +121,9 @@ def _effects(text: str, where: str) -> List[List[Any]]:
             if len(words) != 3 or not re.match(r"^[+-]\d+$", words[2]):
                 raise StoryError(f"{where}: „{part}“ – erwartet „vertrauen figur +1“")
             out.append([w, words[1], int(words[2])])
-        elif w == "energie":
+        elif w in ("energie", "rumpf"):
             if len(words) != 2 or not (words[1] == "voll" or re.match(r"^[+-]\d+$", words[1])):
-                raise StoryError(f"{where}: „{part}“ – erwartet „energie +2“, „energie -1“ oder „energie voll“")
+                raise StoryError(f"{where}: „{part}“ – erwartet „{w} +2“, „{w} -1“ oder „{w} voll“")
             out.append([w, words[1] if words[1] == "voll" else int(words[1])])
         elif w in ("teile", "energiemax"):
             if len(words) != 2 or not re.match(r"^[+-]\d+$", words[1]):
@@ -136,10 +151,11 @@ def _fields(line: str, n: int, where: str) -> List[str]:
     return parts
 
 
-def parse(texts: List[Tuple[str, str]]) -> Dict[str, Any]:
+def parse(texts: List[Tuple[str, str]], title: str = TITLE) -> Dict[str, Any]:
     """[(Dateiname, Inhalt), …] → Welt (Figuren, Orte, Rätsel, …, Szenen)."""
-    world: Dict[str, Any] = {"title": TITLE, "figuren": {}, "kapitel": {}, "quests": {}, "nachholen": [], "akte": [], "orte": {}, "raetsel": {},
-                             "kodex": {}, "abzeichen": {}, "enden": {}, "gegenstaende": {}, "bauteile": {}, "ladestationen": {}, "bordchat": [], "leerlauf": {}, "start": None, "szenen": {}}
+    world: Dict[str, Any] = {"title": title, "figuren": {}, "kapitel": {}, "quests": {}, "nachholen": [], "akte": [], "orte": {}, "raetsel": {},
+                             "kodex": {}, "abzeichen": {}, "enden": {}, "gegenstaende": {}, "bauteile": {}, "ladestationen": {}, "bordchat": [], "leerlauf": {}, "ereignisse": {}, "begegnungen": [],
+                             "start": None, "szenen": {}}
     for fname, content in texts:
         scene = None
         for no, raw in enumerate(content.splitlines(), start=1):
@@ -174,6 +190,12 @@ def parse(texts: List[Tuple[str, str]]) -> Dict[str, Any]:
                     f = _fields(rest, 7, where)
                     world["raetsel"][f[0]] = {"art": f[1], "titel": f[2], "daten": f[3], "hinweise": [f[4], f[5]],
                                               "loesung": f[6], "abzeichen": f[7] if len(f) > 7 else ""}
+                elif kind == "ereignis":
+                    f = _fields(rest, 5, where)
+                    world["ereignisse"][f[0]] = {"art": f[1], "titel": f[2], "daten": f[3], "text": f[4], "abzeichen": f[5] if len(f) > 5 else ""}
+                elif kind == "begegnung":
+                    i, bed, szene, chance = _fields(rest, 4, where)[:4]
+                    world["begegnungen"].append({"id": i, "wenn": _cond(bed, where), "szene": szene, "chance": int(chance)})
                 elif kind == "kodex":
                     i, name, kat, text = _fields(rest, 4, where)[:4]
                     world["kodex"][i] = {"name": name, "kategorie": kat, "text": text}
@@ -227,6 +249,8 @@ def parse(texts: List[Tuple[str, str]]) -> Dict[str, Any]:
                 val = val.strip()
                 if key == "sfx":
                     steps.append({"t": "sfx", "name": val})
+                elif key == "fx":
+                    steps.append({"t": "fx", "name": val})
                 elif key in ("bg", "musik") and steps:
                     steps.append({"t": key, "name": val})
                 elif key == "wenn":
@@ -267,13 +291,23 @@ def parse(texts: List[Tuple[str, str]]) -> Dict[str, Any]:
                 if not m:
                     raise StoryError(f"{where}: erwartet „rätsel id -> ziel“")
                 steps.append({"t": "puzzle", "id": m.group(1), "to": m.group(2)})
+            elif line.startswith("ereignis "):
+                m = re.match(r"^ereignis\s+(\S+)\s*->\s*(\S+)(?:\s*/\s*(\S+))?$", line)
+                if not m:
+                    raise StoryError(f"{where}: erwartet „ereignis id -> ziel“ oder „ereignis id -> ziel / misslungen“")
+                steps.append({"t": "event", "id": m.group(1), "to": m.group(2), "fehl": m.group(3) or ""})
+            elif re.match(r"^zeit\s+\d", line):
+                m = re.match(r"^zeit\s+(\d+)\s*->\s*(\S+)$", line)
+                if not m:
+                    raise StoryError(f"{where}: erwartet „zeit 8 -> ziel“")
+                steps.append({"t": "zeit", "sek": int(m.group(1)), "to": m.group(2)})
             elif line.startswith("~"):
                 steps.append({"t": "say", "who": "", "text": line[1:].strip()})
             else:
-                m = re.match(r"^([a-zäöü_]+):\s*(.+)$", line)
+                m = re.match(r"^([a-zäöü_]+)(?:\s*\[(\w+)\])?:\s*(.+)$", line)
                 if not m:
                     raise StoryError(f"{where}: unverständliche Zeile „{line[:60]}“")
-                steps.append({"t": "say", "who": m.group(1), "text": m.group(2)})
+                steps.append({"t": "say", "who": m.group(1), "text": m.group(3), **({"mood": m.group(2)} if m.group(2) else {})})
     return world
 
 
@@ -343,6 +377,15 @@ def validate(world: Dict[str, Any]) -> List[str]:
     for b in world["bauteile"].values():
         check_cond(b["wenn"], "Bauteil " + b["name"])
         check_eff(b["eff"], "Bauteil " + b["name"])
+    for e in world["ereignisse"].values():
+        problems += check_event(e)
+        if e["abzeichen"] and e["abzeichen"] not in world["abzeichen"]:
+            problems.append(f"Ereignis {e['titel']}: Abzeichen „{e['abzeichen']}“ unbekannt")
+    for b in world["begegnungen"]:
+        check_cond(b["wenn"], "Begegnung " + b["id"])
+        target_ok(b["szene"], "Begegnung " + b["id"])
+        if not 1 <= b["chance"] <= 100:
+            problems.append(f"Begegnung {b['id']}: Chance 1–100")
     for r in world["raetsel"].values():
         if r["art"] == "ventile":
             try:
@@ -372,6 +415,21 @@ def validate(world: Dict[str, Any]) -> List[str]:
         for st in s["steps"]:
             if st["t"] == "say" and st["who"] and st["who"] not in ("du",) and st["who"] not in world["figuren"]:
                 problems.append(f"{where}: Sprecher „{st['who']}“ unbekannt")
+            if st.get("mood") and st["mood"] not in MOODS:
+                problems.append(f"{where}: Stimmung „{st['mood']}“ unbekannt")
+            if st["t"] == "fx" and st["name"] not in FX:
+                problems.append(f"{where}: Effekt „{st['name']}“ unbekannt")
+            if st["t"] == "event":
+                target_ok(st["to"], where)
+                if st["fehl"]:
+                    target_ok(st["fehl"], where)
+                if st["id"] not in world["ereignisse"]:
+                    problems.append(f"{where}: Ereignis „{st['id']}“ unbekannt")
+            if st["t"] == "zeit":
+                target_ok(st["to"], where)
+                i = s["steps"].index(st)
+                if i + 1 >= len(s["steps"]) or s["steps"][i + 1]["t"] != "choice":
+                    problems.append(f"{where}: nach „zeit“ müssen Antworten kommen")
             if st["t"] == "choice":
                 for o in st["opts"]:
                     target_ok(o["to"], where)
@@ -392,7 +450,8 @@ def validate(world: Dict[str, Any]) -> List[str]:
     todo += [s["id"] for s in sz.values() if s["thema"]]
     todo += ["gestrandet"] if "gestrandet" in sz else []
     todo += [s for s in sz if s.startswith("kapsel")]                # Zeitkapsel: Einstieg über den Funkspruch im Menü
-    todo += [n["szene"] for n in world["nachholen"]]
+    todo += [n["szene"] for n in world["nachholen"]] + [b["szene"] for b in world["begegnungen"]]
+    todo += ["rumpfbruch"] if "rumpfbruch" in sz else []                # springt das Spiel selbst an: Hülle auf null
     todo += [e[1] for b in world["bauteile"].values() for e in b["eff"] if e[0] == "weiter" and e[1] != "-"]
     while todo:
         sid = todo.pop()
@@ -400,7 +459,7 @@ def validate(world: Dict[str, Any]) -> List[str]:
             continue
         reach.add(sid)
         for st in sz[sid]["steps"]:
-            for t in ([o["to"] for o in st.get("opts", [])] + ([st["to"]] if "to" in st else [])):
+            for t in ([o["to"] for o in st.get("opts", [])] + ([st["to"]] if "to" in st else []) + ([st["fehl"]] if st.get("fehl") else [])):
                 todo.append(t)
             effs = st.get("eff", []) if st["t"] == "eff" else [e for o in st.get("opts", []) for e in o["eff"]]
             todo += [e[1] for e in effs if e[0] == "weiter" and e[1] != "-"]
@@ -410,21 +469,42 @@ def validate(world: Dict[str, Any]) -> List[str]:
     return problems
 
 
-SEALED = STORY_DIR / "nautilus.sealed"
-_bundle: Dict[str, Any] = {"key": None, "data": None}
+def check_event(e: Dict[str, Any]) -> List[str]:
+    """Daten eines Spannungsereignisses: flucht/lecks/druck „Sekunden:Stärke“, schleich „Schritte:Tempo“,
+    schweigen „Sekunden“, labyrinth „Breite:Höhe:Startwert:Tempo“."""
+    t = f"Ereignis {e['titel']}"
+    if e["art"] not in EVENT_KINDS:
+        return [f"{t}: Art „{e['art']}“ unbekannt"]
+    try:
+        v = [float(x) for x in e["daten"].split(":")]
+    except ValueError:
+        return [f"{t}: Daten „{e['daten']}“ unverständlich"]
+    if len(v) != {"schweigen": 1, "labyrinth": 4}.get(e["art"], 2) or min(v) <= 0:
+        return [f"{t}: Daten „{e['daten']}“ passen nicht zur Art {e['art']}"]
+    if e["art"] == "labyrinth" and not (5 <= v[0] <= 9 and 5 <= v[1] <= 11):
+        return [f"{t}: Labyrinth 5–9 breit, 5–11 hoch"]
+    return []
 
 
-def load_bundle() -> Dict[str, Any]:
+SEALED = {1: STORY_DIR / "nautilus.sealed", 2: STORY_DIR / "nautilus2.sealed"}
+_bundle: Dict[int, Dict[str, Any]] = {}
+
+
+def has_part(teil: int) -> bool:
+    return teil in SEALED and SEALED[teil].exists()
+
+
+def load_bundle(teil: int = 1) -> Dict[str, Any]:
     """Die versiegelte Geschichte (tools/seal_story.py im privaten Repo): Basis + verschlüsselte Kammern.
     Der Server kennt die Inhalte nicht – er reicht sie nur weiter; geöffnet wird im Browser."""
     try:
-        key = SEALED.stat().st_mtime
-    except OSError:
-        raise StoryError("Die versiegelte Geschichte (story/nautilus.sealed) fehlt.")
+        key = SEALED[teil].stat().st_mtime
+    except (OSError, KeyError):
+        raise StoryError("Die versiegelte Geschichte fehlt.")
     with _lock:
-        if _bundle["key"] != key:
-            _bundle.update(key=key, data=json.loads(SEALED.read_text(encoding="utf-8")))
-        return _bundle["data"]
+        if _bundle.get(teil, {}).get("key") != key:
+            _bundle[teil] = {"key": key, "data": json.loads(SEALED[teil].read_text(encoding="utf-8"))}
+        return _bundle[teil]["data"]
 
 
 def fingerprint(salt: str, ident: str) -> str:
@@ -432,24 +512,30 @@ def fingerprint(salt: str, ident: str) -> str:
     return hashlib.sha256(f"{salt}:{ident}".encode()).hexdigest()[:16]
 
 
-def load_world() -> Dict[str, Any]:
-    files = sorted(STORY_DIR.glob("*.txt"))
+def source_files(teil: int = 1) -> List[Path]:
+    """Klartext-Skripte (nur im privaten Repo): Teil 1 direkt in story/, Teil 2 in story/teil2/."""
+    return sorted((STORY_DIR if teil == 1 else STORY_DIR / f"teil{teil}").glob("*.txt"))
+
+
+def load_world(teil: int = 1) -> Dict[str, Any]:
+    files = source_files(teil)
     key = tuple((f.name, f.stat().st_mtime) for f in files)
     with _lock:
-        if _cache["key"] == key:
-            return _cache["world"]
-        world = parse([(f.name, f.read_text(encoding="utf-8")) for f in files])
+        if _cache.get(teil, {}).get("key") == key:
+            return _cache[teil]["world"]
+        world = parse([(f.name, f.read_text(encoding="utf-8")) for f in files], TITLES[teil])
         for s in world["szenen"].values():
             s.pop("src", None)
-        _cache.update(key=key, world=world)
+        _cache[teil] = {"key": key, "world": world}
         return world
 
 
 # ---------- Spielstand ----------
 
-def get_save() -> Optional[Dict[str, Any]]:
+def get_save(teil: int = 1) -> Optional[Dict[str, Any]]:
     with get_db() as conn:
-        row = conn.execute("SELECT data, updated_at FROM story_save WHERE id = 1").fetchone()
+        row = conn.execute("SELECT data, updated_at FROM story_save WHERE id = 1" if teil == 1 else
+                           "SELECT data, updated_at FROM story_saves WHERE teil = ?", () if teil == 1 else (teil,)).fetchone()
     if not row:
         return None
     try:
@@ -460,7 +546,7 @@ def get_save() -> Optional[Dict[str, Any]]:
     return data
 
 
-def put_save(data: Any) -> Dict[str, Any]:
+def put_save(data: Any, teil: int = 1) -> Dict[str, Any]:
     if not isinstance(data, dict) or data.get("v") != SAVE_VERSION:
         raise StoryError("Ungültiger Spielstand.")
     data.pop("_gespeichert", None)
@@ -469,25 +555,29 @@ def put_save(data: Any) -> Dict[str, Any]:
         raise StoryError("Spielstand zu groß.")
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     with get_db() as conn:
-        conn.execute("INSERT INTO story_save (id, data, updated_at) VALUES (1, ?, ?) "
-                     "ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at", (raw, now))
+        if teil == 1:
+            conn.execute("INSERT INTO story_save (id, data, updated_at) VALUES (1, ?, ?) "
+                         "ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at", (raw, now))
+        else:
+            conn.execute("INSERT INTO story_saves (teil, data, updated_at) VALUES (?, ?, ?) "
+                         "ON CONFLICT(teil) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at", (teil, raw, now))
     out = {"status": "ok", "gespeichert": now}
-    if _all_endings_reward(data.get("enden") or []):
+    if _all_endings_reward(data.get("enden") or [], teil):
         out["kiste"] = True
     return out
 
 
-def _all_endings_reward(got: List[str]) -> bool:
+def _all_endings_reward(got: List[str], teil: int = 1) -> bool:
     """Alle Enden gefunden? Dann einmalig eine echte Schatzkiste in der Tauch-Welt (mindestens episch, kann beim
     Öffnen noch steigen) – die einzige Verbindung der Geschichte zum echten Bunker. Gibt True beim ersten Mal."""
     try:
-        basis = load_bundle()["basis"]
+        basis = load_bundle(teil)["basis"]
         if not got or not set(basis["enden_alle"]) <= {fingerprint(basis["salt"], e) for e in got}:
             return False
         from datetime import date
         from services import habits
         with get_db() as conn:
-            if not habits._add_chest(conn, "story:alle_enden", "story", 2, date.today()):
+            if not habits._add_chest(conn, "story:alle_enden" if teil == 1 else f"story{teil}:alle_enden", "story", 2, date.today()):
                 return False
         try:
             from services.notify import NORMAL, notify
@@ -500,20 +590,30 @@ def _all_endings_reward(got: List[str]) -> bool:
         return False
 
 
-def reset_save() -> Dict[str, Any]:
+def reset_save(teil: int = 1) -> Dict[str, Any]:
     """Neues Spiel – Abzeichen und freigeschaltete Enden bleiben (sie gehören zu „An Bord“)."""
-    old = get_save() or {}
+    old = get_save(teil) or {}
     keep = {"v": SAVE_VERSION, "neu": True, "abzeichen": old.get("abzeichen", []), "enden": old.get("enden", []),
             "einstellungen": old.get("einstellungen", {}), "kammern": old.get("kammern", {}), "anzeige": old.get("anzeige", {})}
-    put_save(keep)
+    put_save(keep, teil)
     return {"status": "ok"}
 
 
-def summary() -> Dict[str, Any]:
+def carry_over() -> Dict[str, Any]:
+    """Was Teil 2 aus Teil 1 übernimmt: gefundene Enden, Name und Einstellungen – der Spielstand selbst bleibt unberührt."""
+    old = get_save(1) or {}
+    flags = old.get("flags") or {}
+    e = old.get("einstellungen") or {}
+    return {"enden": [x for x in old.get("enden") or [] if isinstance(x, str)][:20],
+            "flags": [f for f in ("crew_fritz", "crew_hedda", "grahl_gebrochen", "grahl_gefesselt") if flags.get(f)],
+            "einstellungen": {k: e[k] for k in ("ton", "tempo", "auto", "name", "lautlos") if k in e}}
+
+
+def summary(teil: int = 1) -> Dict[str, Any]:
     """Für „An Bord“: Fortschritt, Spiel-Abzeichen und Enden. Der Server kennt die versiegelten Inhalte nicht:
     Namen kommen aus dem, was das Spiel beim Freischalten im Spielstand vermerkt (anzeige), Zählwerte aus der Basis."""
-    basis = load_bundle()["basis"]
-    save = get_save() or {}
+    basis = load_bundle(teil)["basis"]
+    save = get_save(teil) or {}
     shown = save.get("anzeige") or {}
     sb, se = shown.get("abzeichen") or {}, shown.get("enden") or {}
     badges = [{"id": b, "symbol": sb[b][0], "name": sb[b][1], "text": sb[b][2]} for b in save.get("abzeichen", []) if b in sb]
@@ -527,7 +627,7 @@ def summary() -> Dict[str, Any]:
                 for fp, i in got_fp.items() if fp not in visible_fp]
     chapter = int(save.get("kapitel") or 0)
     kodex = len(save.get("kodex", []))
-    return {"title": TITLE, "begonnen": bool(save.get("szene") or save.get("hub")), "kapitel": chapter,
+    return {"title": TITLES[teil], "teil": teil, "begonnen": bool(save.get("szene") or save.get("hub")), "kapitel": chapter,
             "kapitel_titel": shown.get("kapitel") or ("Prolog" if save.get("szene") else ""),
             "abzeichen": badges, "abzeichen_gesamt": basis["abzeichen_gesamt"] + hidden_badges,
             "enden": endings, "enden_frei": sum(1 for e in endings if e["frei"]),

@@ -39,6 +39,7 @@ and brings together in one place what is otherwise scattered across dozens of ap
   ranks, daily missions, treasure chests, expeditions.
 - 📖 **Story mode “Nautilus – Deeper than ever”** (German) – an adventure in five acts with puzzles, a sea chart, a workshop,
   an on-board computer and several (also hidden) endings. Whoever finds them all gets a real treasure chest.
+  **New: “A story 2”** – the sequel with living water, animated characters and playable suspense events.
 - ✅ **Tasks, notes, clipboard, file storage, household budget.**
 - 🌤️ **Weather, weather warnings and rain radar** for your places.
 - 📬 **Mailboxes** (read-only) with a notification for new mail.

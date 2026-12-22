@@ -135,6 +135,8 @@ SCHEMA = [
         updated_at TEXT NOT NULL
     )
     """,
+    # Spielstände der weiteren Teile („A story 2“) – Teil 1 bleibt unverändert in story_save
+    "CREATE TABLE IF NOT EXISTS story_saves (teil INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL)",
     # Internet-Wächter: eine Prüfung pro Minute (14 Tage)
     "CREATE TABLE IF NOT EXISTS net_checks (ts INTEGER NOT NULL, ok INTEGER NOT NULL, ms REAL)",
     "CREATE INDEX IF NOT EXISTS idx_net_checks_ts ON net_checks (ts)",

@@ -60,6 +60,12 @@ parts, an on-board computer and several endings (some are well hidden).
 - **Sound:** music and sounds can be switched off in the game menu; as soon as you leave the app, everything goes quiet.
 - **Secrets:** not everything in the story reveals itself. And in the game menu there is a **sealed logbook** –
   only a radio message can open it. When will it come? Who knows.
+- **Part 2 – “A story 2”:** the sequel, again in five acts. You find it under **On board** or on the title screen under
+  **Part 2**. It has its own save game; part 1 stays as it is. Best play part 1 first – part 2 remembers which endings
+  you have found.
+- **Suspense events (part 2):** short playable scenes such as dodging, sneaking or sealing leaks. Too hard or too hectic?
+  The game menu (☰) offers **“Ruhiger”** (calmer) and **“Überspringen”** (skip). **“Grafik: Sparsam”** (economical
+  graphics) is there too – it saves battery.
 - Not your thing? Simply switch off the story mode under **Modules**.
 
 ## Modules

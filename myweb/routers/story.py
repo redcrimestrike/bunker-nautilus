@@ -12,48 +12,55 @@ from templating import templates
 router = APIRouter(tags=["story"], dependencies=[Depends(require_auth)])
 
 
-def _world() -> Dict[str, Any]:
+def _part(teil: int = 1) -> int:
+    if teil not in story.PARTS or not story.has_part(teil):
+        raise HTTPException(status_code=404, detail="Diesen Teil der Geschichte gibt es (noch) nicht.")
+    return teil
+
+
+def _world(teil: int) -> Dict[str, Any]:
     try:
-        bundle = story.load_bundle()                     # versiegelt – geöffnet wird im Browser
+        bundle = story.load_bundle(teil)                 # versiegelt – geöffnet wird im Browser
         # Kapitänsname (Platzhalter {name}) kommt aus den Einstellungen des Bunkers
         name = (getattr(config, "STORY_CAPTAIN", "") or getattr(config, "OWNER_NAME", "") or "Nemo").strip()
-        return {**{k: v for k, v in bundle.items() if k != "funde"}, "kapitaen": name, "kapitaen_bild": name.lower() or "kapitaen"}
+        return {**{k: v for k, v in bundle.items() if k != "funde"}, "kapitaen": name, "kapitaen_bild": name.lower() or "kapitaen",
+                **({"vorher": story.carry_over()} if teil > 1 else {})}
     except story.StoryError as exc:
         raise HTTPException(status_code=500, detail=f"Story-Skript fehlerhaft: {exc}")
 
 
 @router.get("/bord", response_class=HTMLResponse)
-def bord(request: Request):
-    return templates.TemplateResponse(request, "bord.html", {"title": story.TITLE})
+def bord(request: Request, teil: int = Depends(_part)):
+    return templates.TemplateResponse(request, "bord.html", {"title": story.TITLES[teil], "teil": teil, "teil2": story.has_part(2)})
 
 
 @router.get("/story/world")
-def story_world() -> Dict[str, Any]:
-    return _world()
+def story_world(teil: int = Depends(_part)) -> Dict[str, Any]:
+    return _world(teil)
 
 
 @router.get("/story/save")
-def story_get_save() -> Dict[str, Any]:
-    return {"save": story.get_save()}
+def story_get_save(teil: int = Depends(_part)) -> Dict[str, Any]:
+    return {"save": story.get_save(teil)}
 
 
 @router.put("/story/save")
-async def story_put_save(request: Request) -> Dict[str, Any]:
+async def story_put_save(request: Request, teil: int = Depends(_part)) -> Dict[str, Any]:
     try:
         data = await request.json()
     except Exception:
         raise HTTPException(status_code=422, detail="Spielstand muss JSON sein.")
     try:
-        return story.put_save(data)
+        return story.put_save(data, teil)
     except story.StoryError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.delete("/story/save")
-def story_reset() -> Dict[str, Any]:
-    return story.reset_save()
+def story_reset(teil: int = Depends(_part)) -> Dict[str, Any]:
+    return story.reset_save(teil)
 
 
 @router.get("/story/summary")
-def story_summary() -> Dict[str, Any]:
-    return story.summary()
+def story_summary(teil: int = Depends(_part)) -> Dict[str, Any]:
+    return story.summary(teil)

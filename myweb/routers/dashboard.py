@@ -187,6 +187,7 @@ def _render(request: Request):
         "hb": hb,
         "dive": dv,
         "story": _safe(story.summary, None) if modules.is_on("storymodus") else None,
+        "story2": _safe(lambda: story.summary(2), None) if modules.is_on("storymodus") and story.has_part(2) else None,
         "funde": _safe(_funde_state, None) if modules.is_on("storymodus") else None,
         "owner": config.OWNER_NAME,
         "mottos": config.MOTTOS,

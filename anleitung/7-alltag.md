@@ -54,6 +54,12 @@ Bauteile, einem Bordcomputer und mehreren Enden (manche sind gut versteckt).
 - **Ton:** Musik und Geräusche lassen sich im Spielmenü ausschalten; sobald Du die App verlässt, verstummt alles.
 - **Geheimnisse:** Nicht alles in der Geschichte zeigt sich von selbst. Und im Spielmenü liegt ein **versiegeltes Logbuch** –
   öffnen kann es nur ein Funkspruch. Wann der kommt? Wer weiß.
+- **Teil 2 – „A story 2“:** die Fortsetzung, ebenfalls fünf Akte. Du findest sie bei **An Bord** oder am Titelbild unter
+  **Teil 2**. Sie hat einen eigenen Spielstand; Teil 1 bleibt, wie er ist. Am besten spielst Du zuerst Teil 1 – Teil 2
+  erinnert sich, welche Enden Du gefunden hast.
+- **Spannungsereignisse (Teil 2):** kurze Szenen zum Mitspielen, etwa ausweichen, schleichen oder Lecks abdichten. Zu schwer
+  oder zu hektisch? Im Spielmenü (☰) gibt es **Ruhiger** und **Überspringen**. Dort steht auch **Grafik: Sparsam** – das
+  schont den Akku.
 - Nicht Dein Ding? Unter **Module** schaltest Du den Storymodus einfach aus.
 
 ## Module

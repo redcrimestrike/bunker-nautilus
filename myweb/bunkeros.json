@@ -1,7 +1,22 @@
 {
   "name": "BunkerOS",
-  "version": "V1.4.1",
+  "version": "V2.1.1",
   "history": [
+    {
+      "version": "V2.1.1",
+      "date": "2026-12-22",
+      "size": "groß",
+      "text": "Nautilus Deeper than ever: A story 2",
+      "details": [
+        "Die Fortsetzung ist da: ein Prolog, fünf Akte, 15 Kapitel und acht Enden, zwei davon versteckt. Zu finden bei „An Bord“ oder über „Teil 2“ am Titelbild der Geschichte (auf Deutsch).",
+        "Eigener Spielstand: Teil 1 bleibt genau so, wie er ist. Teil 2 erinnert sich aber daran, welche Enden Du in Teil 1 gefunden hast.",
+        "Neue Grafik: lebendiges Wasser mit Lichtstrahlen, 22 neue Szenenbilder in mehreren Ebenen und Figuren mit Gesichtsausdruck, die blinzeln und beim Reden den Mund bewegen.",
+        "Spannungsereignisse zum Mitspielen: ausweichen, schleichen, Lecks abdichten, Druck halten, durchs Dunkel finden – dazu Entscheidungen unter Zeitdruck und Begegnungen unterwegs.",
+        "Im Spielmenü einstellbar: Ereignisse normal, ruhiger oder überspringen, Grafik schön oder sparsam (schont den Akku).",
+        "Neue Seekarte als Schnitt durchs Meer, eine Hülle, die Schaden nimmt, eine neue Werkstatt, 13 neue Rätsel und 44 Abzeichen.",
+        "Wer alle Enden von Teil 2 findet, bekommt noch eine epische Schatzkiste in der Tauch-Welt."
+      ]
+    },
     {
       "version": "V1.4.1",
       "date": "2026-12-21",

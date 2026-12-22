@@ -600,7 +600,7 @@
             {% if hb.next_rank %}<div class="hb-next">{{ _("noch") }} {{ (hb.to_next)|thousands }} {{ _("m bis") }} <b>{{ _(hb.next_rank) }}</b></div>{% else %}<div class="hb-next">{{ _("Ganz unten angekommen – Großadmiral! 🏆") }}</div>{% endif %}
           </div>
         </div>
-        {% if story %}{% set st = story %}
+        {% for st in [story, story2] if st %}
         <div class="ab-story">
           <div class="hbc-head"><span>📖 {{ _(st.title) }}</span>
             <small>{% if st.begonnen %}{{ _("Prolog") if st.kapitel == 0 else _("Kapitel ") ~ st.kapitel }}{% if st.kapitel_titel %} · {{ _(st.kapitel_titel) }}{% endif %}{% else %}{{ _("noch nicht begonnen") }}{% endif %}</small></div>
@@ -613,10 +613,10 @@
           <div class="ab-endings">
             {% for e in st.enden %}<span class="ab-end{% if e.frei %} on{% endif %}" title="{{ e.hinweis }}"><i>{{ "🌑" if e.frei else "?" }}</i><small>{{ _(e.name) }}</small></span>{% endfor %}
           </div>
-          {% if st.geheim and not (funde and funde.gesamt) %}<p class="ab-secret">{{ _("🔒 Es gibt Dinge, die noch niemand gefunden hat.") }}</p>{% endif %}
-          <a class="btn primary ab-play" href="/bord">{{ _("▶ Weiterspielen") if st.begonnen else _("▶ Spielen") }}</a>
+          {% if st.teil == 1 and st.geheim and not (funde and funde.gesamt) %}<p class="ab-secret">{{ _("🔒 Es gibt Dinge, die noch niemand gefunden hat.") }}</p>{% endif %}
+          <a class="btn primary ab-play" href="/bord{% if st.teil > 1 %}?teil={{ st.teil }}{% endif %}">{{ _("▶ Weiterspielen") if st.begonnen else _("▶ Spielen") }}</a>
         </div>
-        {% endif %}
+        {% endfor %}
         {% if funde and funde.gesamt %}{% set fu = funde %}
         <div class="ab-funde">
           <div class="hbc-head"><span>{{ _("🗝️ Geheime Abzeichen") }}</span><small>{{ fu.gefunden|length }}/{{ _(fu.gesamt) }} {{ _("entdeckt") }}</small></div>

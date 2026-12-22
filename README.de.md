@@ -35,6 +35,7 @@ und sammelt an einem Ort, was sonst über zig Apps verstreut ist.
   Ränge, Tagesaufgaben, Schatzkisten, Expeditionen.
 - 📖 **Storymodus „Nautilus – Deeper than ever“** – ein Abenteuer in fünf Akten mit Rätseln, Seekarte, Werkstatt,
   Bordcomputer und mehreren (auch versteckten) Enden. Wer alle findet, bekommt eine echte Schatzkiste.
+  **Neu: „A story 2“** – die Fortsetzung mit lebendigem Wasser, Figuren mit Mimik und spielbaren Spannungsereignissen.
 - ✅ **Aufgaben, Notizen, Zwischenablage, Datei-Ablage, Haushaltsbuch.**
 - 🌤️ **Wetter, Wetterwarnungen und Regen-Radar** für Deine Orte.
 - 📬 **E-Mail-Postfächer** (nur lesend) mit Mitteilung bei neuer Mail.

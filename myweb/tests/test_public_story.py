@@ -10,7 +10,7 @@ import config
 
 BASE = config.BASE_DIR
 REPO = BASE.parent
-FILES = ["static/story/engine.js", "templates/bord.html", "routers/story.py", "services/story.py", "config.py"]
+FILES = ["static/story/engine.js", "static/story/ereignisse.js", "static/story/art2.js", "static/story/meer.js", "static/story/teil2.css", "templates/bord.html", "routers/story.py", "services/story.py", "config.py"]
 # Fingerabdrücke (SHA-256, gekürzt) von Wörtern, die Geheimnisse verraten würden – die Wörter selbst stehen nirgends
 SPOILER = {"287355057b47d093e23c", "dee546399cca9db69254", "1a61aeadab025b257fa2", "dccbc91ab25596d3d650",
            "bf148ad9d6aa08633868", "0fe564c52ec041a382b6", "29d222050474ffec3384",
@@ -42,12 +42,33 @@ def test_no_godmode_in_public_repo():
 
 
 def test_story_only_sealed():
-    assert [p.name for p in (BASE / "story").iterdir() if p.name != "__pycache__"] == ["nautilus.sealed"]
+    assert sorted(p.name for p in (BASE / "story").iterdir() if p.name != "__pycache__") == ["nautilus.sealed", "nautilus2.sealed"]
     assert not (BASE / "tools" / "seal_story.py").exists()
     b = _bundle()
     assert b["format"] == "nautilus-siegel-1" and len(b["kammern"]) >= 8
     for box in b["kammern"].values():
         assert set(box) == {"n", "c", "t"}
+
+
+def test_second_part_opens_and_has_its_own_save(client):
+    b = json.loads((BASE / "story" / "nautilus2.sealed").read_text(encoding="utf-8"))
+    basis = b["basis"]
+    assert basis["teil"] == 2 and basis["salt"] != _bundle()["basis"]["salt"] and set(b["kammern"]) == set(basis["kette"])
+    key, szenen, ereignisse = hashlib.sha256(("Nautilus · Deeper than ever · " + basis["salt"]).encode()).digest(), 0, 0
+    for kid in basis["kette"]:
+        p = _unseal(key, b["kammern"][kid])
+        assert p is not None, f"Kette reißt bei {kid}"
+        szenen, ereignisse = szenen + len(p["welt"]["szenen"]), ereignisse + len(p["welt"]["ereignisse"])
+        nxt = list(p["schluessel"].values())
+        key = base64.b64decode(nxt[0]) if nxt else None
+    assert szenen > 300 and ereignisse == 20
+    assert client.get("/bord?teil=2").status_code == 200 and client.get("/bord?teil=3").status_code == 404
+    assert client.put("/story/save", json={"v": 1, "szene": "x", "enden": ["neu"]}).status_code == 200
+    assert client.put("/story/save?teil=2", json={"v": 1, "szene": "y"}).status_code == 200
+    assert client.get("/story/save").json()["save"]["szene"] == "x" and client.get("/story/save?teil=2").json()["save"]["szene"] == "y"
+    assert client.get("/story/world?teil=2").json()["vorher"]["enden"] == ["neu"]
+    html = client.get("/").text
+    assert "/bord?teil=2" in html and "A story 2" in html
 
 
 def test_chain_opens_and_uses_captain_placeholder():

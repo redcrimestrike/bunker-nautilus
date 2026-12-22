@@ -320,6 +320,7 @@
     #title .tag { color: #d9b56a; font-family: Georgia, serif; font-style: italic; letter-spacing: .06em; }
     #title-btns { display: grid; gap: 10px; }
     #title-info { color: var(--muted); font-size: .85rem; min-height: 1.2em; }
+    .teile { display: flex; gap: 8px; justify-content: center; margin-top: 14px; } .teile a { color: #cfe2ff; text-decoration: none; font-size: .86rem; padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 99px; border: 1px solid var(--line); background: rgba(4, 12, 24, .6); } .teile a.on { border-color: rgba(217, 181, 106, .6); color: #ffe6b0; }
     #loading { position: fixed; z-index: 60; inset: 0; display: grid; place-content: center; text-align: center; color: var(--muted); background: #01060d; }
     /* Laptop/PC: Brücke als Seitenleiste rechts – das Bild bleibt frei; Text etwas größer */
     @media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
@@ -336,22 +337,27 @@
     [hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { .bg-layer svg * { animation: none !important; } }
   </style>
+  {% if teil > 1 %}<link rel="stylesheet" href="{{ asset('story/teil2.css') }}">{% endif %}
 </head>
-<body>
+<body data-teil="{{ teil }}"{% if teil > 1 %} class="t2"{% endif %}>
   <div id="stage">
+    {% if teil > 1 %}<canvas id="sea"></canvas>{% endif %}
     <div class="bg-layer"></div><div class="bg-layer"></div>
     <canvas id="snow"></canvas>
     <div class="vignette"></div>
+    {% if teil > 1 %}<div id="fx" aria-hidden="true"><i class="rot"></i><i class="schwarz"></i><i class="still"></i><i class="nass"></i><i class="weiss"></i>
+      <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><g fill="none" stroke="#eaf8ff" stroke-opacity=".75" stroke-width="2"><path d="M700 260L560 180 480 210 360 90M700 260L640 420 690 520 610 700M700 260L860 200 1000 240M700 260L820 380 800 470 930 600M560 180L540 60M640 420L520 460 430 420M690 520L770 610M860 200L880 90"/><path d="M660 235L700 215 745 250 735 300 690 310 655 280Z"/></g></svg></div>{% endif %}
 
     <div id="title" hidden>
       <div class="t-head">
         <h1>{{ _("NAUTILUS") }}</h1>
         <div class="sub">{{ _("Deeper than ever") }}</div>
-        <div class="tag">{{ _("A story") }}</div>
+        <div class="tag">{% if teil > 1 %}{{ _("A story 2") }}{% else %}{{ _("A story") }}{% endif %}</div>
       </div>
       <div class="t-foot">
         <div id="title-btns"></div>
         <div id="title-info"></div>
+        {% if teil2 %}<nav class="teile" id="title-teile"><a href="/bord"{% if teil == 1 %} class="on" aria-current="page"{% endif %}>{{ _("Teil 1") }}</a><a href="/bord?teil=2"{% if teil == 2 %} class="on" aria-current="page"{% endif %}>{{ _("Teil 2") }}</a></nav>{% endif %}
       </div>
     </div>
 
@@ -370,6 +376,7 @@
     <a href="/#anbord" aria-label="{{ _("Zurück zu Nautilus") }}">‹</a>
     <div class="chap" id="chap"></div>
     <span id="savedot" title="{{ _("Speichern fehlgeschlagen – wird wiederholt") }}"></span>
+    {% if teil > 1 %}<div id="hull" aria-label="{{ _("Hülle") }}"></div>{% endif %}
     <div id="energy" aria-label="{{ _("Energie") }}"></div>
     <button id="snd" type="button" aria-label="{{ _("Ton an oder aus") }}">🔊</button>
     <button id="menu" type="button" aria-label="{{ _("Menü") }}">☰</button>
@@ -382,6 +389,7 @@
     </div>
   </div>
 
+  {% if teil > 1 %}<div id="ev" hidden></div>{% endif %}
   <div id="toasts"></div>
   <div id="card" hidden></div>
   <div id="gameover" hidden></div>
@@ -390,6 +398,9 @@
   <script src="{{ asset('story/art.js') }}"></script>
   <script src="{{ asset('story/audio.js') }}"></script>
   <script src="{{ asset('story/siegel.js') }}"></script>
+  {% if teil > 1 %}<script src="{{ asset('story/meer.js') }}"></script>
+  <script src="{{ asset('story/art2.js') }}"></script>
+  <script src="{{ asset('story/ereignisse.js') }}"></script>{% endif %}
   <script src="{{ asset('story/engine.js') }}"></script>
 </body>
 </html>
