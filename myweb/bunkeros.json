@@ -1,7 +1,21 @@
 {
   "name": "BunkerOS",
-  "version": "V2.2.1",
+  "version": "V2.3.1",
   "history": [
+    {
+      "version": "V2.3.1",
+      "date": "2026-12-22",
+      "size": "mittel",
+      "text": "Storymodus komplett auf Englisch",
+      "details": [
+        "Die ganze Geschichte „Nautilus – Deeper than ever“ gibt es jetzt auch auf Englisch: beide Teile, alle Dialoge, Rätsel, Menüs, Abzeichen und Enden, dazu das freie Gespräch mit dem Bordcomputer",
+        "Die Geschichte folgt der Sprache der Oberfläche. Dein Spielstand bleibt beim Umschalten erhalten",
+        "Teil 2 repariert: Mitten in der Geschichte ließ sich die Seekarte nicht mehr öffnen. Steckengebliebene Spielstände repariert das Spiel beim Öffnen von selbst",
+        "Hast Du Dir bei einem Rätsel die Lösung zeigen lassen und auf „Später“ getippt, hilft das Spiel beim nächsten Öffnen gleich weiter",
+        "Das erste Kapitel zeigt auf der Kapitelkarte jetzt auch seinen Namen",
+        "Anleitung und Startseite auf GitHub angepasst"
+      ]
+    },
     {
       "version": "V2.2.1",
       "date": "2026-12-22",

@@ -3,6 +3,10 @@
 (function () {
   "use strict";
   const $ = s => document.querySelector(s);
+  // Sprache: im öffentlichen Nautilus liefert /i18n.js T() und die Übersetzungen, sonst bleibt alles Deutsch
+  const T = window.T || ((s, v) => { for (const k in (v || {})) s = s.split("{" + k + "}").join(v[k]); return s; });
+  const EN = window.__L === "en", SPR = EN ? "en" : "de", LOC = EN ? "en-GB" : "de-DE", qu = s => EN ? "“" + s + "”" : "„" + s + "“";
+  const kapN = n => n === 0 ? T("Prolog") : T("Kapitel {n}", { n });
   const A = window.StoryAudio, ART = window.StoryArt;
   const TEIL = +(document.body.dataset.teil || 1), Q = TEIL > 1 ? "?teil=" + TEIL : "";      // Teil 2 hat eigene Welt und eigenen Spielstand
   const MEER = TEIL > 1 ? window.Meer : null, EV = TEIL > 1 ? window.Ereignisse : null, HULL = 5;
@@ -76,7 +80,7 @@
     if (html != null) e.innerHTML = html;
     return e;
   }
-  function figName(id) { return id === "du" ? "Kapitän " + capName() : (W.figuren[id] ? W.figuren[id].name : id); }
+  function figName(id) { return id === "du" ? T("Kapitän {name}", { name: capName() }) : (W.figuren[id] ? W.figuren[id].name : id); }
   function portraitOf(id, mood) {
     if (id === "du") return ART.portrait({ farbe: "#2d5d8f", merkmal: "kapitaen bart" }, W.kapitaen_bild || "kapitaen", mood);
     return W.figuren[id] ? ART.portrait(W.figuren[id], id, mood) : "";
@@ -87,7 +91,7 @@
     keep = keep || {};
     const f0 = {}, alt = VORHER || {};                      // Teil 2 weiß, welche Enden in Teil 1 gefunden wurden
     (alt.enden || []).forEach(e => { f0["t1_" + e] = 1; }); (alt.flags || []).forEach(f => { f0["t1_" + f] = 1; });
-    return { v: 1, szene: null, idx: 0, hub: false, flags: f0, trust: {}, items: [], energie: BASE_E, reserve: RESERVE, quests: {}, kodex: [], teile: 0, gebaut: [], emax: 0, bordchat: [], rumpf: HULL, ereignisse: {}, begegnet: {},
+    return { v: 1, sprache: SPR, szene: null, idx: 0, hub: false, flags: f0, trust: {}, items: [], energie: BASE_E, reserve: RESERVE, quests: {}, kodex: [], teile: 0, gebaut: [], emax: 0, bordchat: [], rumpf: HULL, ereignisse: {}, begegnet: {},
       abzeichen: keep.abzeichen || [], enden: keep.enden || [], kammern: keep.kammern || {}, anzeige: keep.anzeige || {}, besucht: {}, kapitel: 0, raetsel: {}, orte: [], ort: null,
       weiter: null, resume: null, log: [], einstellungen: Object.assign({ ton: true, tempo: "normal" }, alt.einstellungen || {}, keep.einstellungen || {}),
       begonnen: new Date().toISOString() };
@@ -101,12 +105,32 @@
     if (S.log.length > 300) S.log = S.log.slice(-300);
     fetch("/story/save" + Q, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(S), keepalive: !!keepalive })
       .then(r => { if (!r.ok) throw new Error(r.status); $("#savedot").classList.remove("err"); return r.json(); })
-      .then(j => { if (j && j.teil2) toast("🔓 Dein erstes Ende! Teil 2 ist jetzt offen – am Titelbild oder bei „An Bord“.", "gold"); if (j && j.kiste) toast("🏆 Alle Enden! Eine epische Schatzkiste wartet in Deiner Tauch-Welt bei den Gewohnheiten.", "gold"); })
+      .then(j => { if (j && j.teil2) toast(T("🔓 Dein erstes Ende! Teil 2 ist jetzt offen – am Titelbild oder bei „An Bord“."), "gold"); if (j && j.kiste) toast(T("🏆 Alle Enden! Eine epische Schatzkiste wartet in Deiner Tauch-Welt bei den Gewohnheiten."), "gold"); })
       .catch(() => { dirty = true; $("#savedot").classList.add("err"); })
       .finally(() => { saving = false; });
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(true); });
   window.addEventListener("pagehide", () => save(true));
+
+  // Spielstand aus der anderen Sprache: Texte, die im Spielstand stehen (Aufträge, Verlauf, Gespräche), auf die aktuelle umstellen
+  function sprachWechsel() {
+    if ((S.sprache || "de") === SPR) { S.sprache = SPR; return; }
+    S.sprache = SPR; S.log = []; S.bordchat = [];
+    Object.keys(S.quests).forEach(q => { if (W.quests[q]) S.quests[q].ziel = W.quests[q].ziel; });
+    const neu = effs => (effs || []).forEach(e => { if (e[0] === "ziel" && S.quests[e[1]]) S.quests[e[1]].ziel = e[2]; });
+    Object.keys(W.szenen).filter(id => S.besucht[id]).forEach(id => W.szenen[id].steps.forEach(st => neu(st.eff)));
+    (S.gebaut || []).forEach(b => W.bauteile[b] && neu(W.bauteile[b].eff));
+    dirty = true;
+  }
+
+  // Reparatur: Beim Einbau des Tiefenkerns gingen früher Ort und Auftrag verloren (Kammer noch zu) – fehlende Wirkungen nachholen
+  function bauteileNachtragen() {
+    (S.gebaut || []).forEach(b => ((W.bauteile[b] || {}).eff || []).forEach(e => {
+      if (e[0] === "ort" && W.orte[e[1]]) addOnce(S.orte, e[1]);
+      if (e[0] === "quest" && W.quests[e[1]] && !S.quests[e[1]]) { S.quests[e[1]] = { ziel: W.quests[e[1]].ziel, done: false }; dirty = true; }
+      if (e[0] === "abzeichen" && W.abzeichen[e[1]]) addOnce(S.abzeichen, e[1]);
+    }));
+  }
 
   // ---------- Bedingungen und Wirkungen ----------
   function cmp(a, op, b) { return op === ">=" ? a >= b : op === "<=" ? a <= b : op === ">" ? a > b : op === "<" ? a < b : op === "!=" ? a !== b : a === b; }
@@ -141,10 +165,10 @@
         case "kein": delete S.flags[a]; break;
         case "vertrauen": {
           S.trust[a] = Math.max(-5, Math.min(10, (S.trust[a] || 0) + b));
-          toast((b > 0 ? "♥ " : "💔 ") + figName(a) + (b > 0 ? " wird sich das merken." : " ist enttäuscht."), "soft");
+          toast(b > 0 ? T("♥ {name} wird sich das merken.", { name: figName(a) }) : T("💔 {name} ist enttäuscht.", { name: figName(a) }), "soft");
           break;
         }
-        case "item": if (addOnce(S.items, a)) { const g = W.gegenstaende[a]; toast(g.symbol + " Erhalten: " + g.name); A.sfx("klick"); } break;
+        case "item": if (addOnce(S.items, a)) { const g = W.gegenstaende[a]; toast(T("{symbol} Erhalten: {name}", g)); A.sfx("klick"); } break;
         case "weg": S.items = S.items.filter(x => x !== a); break;
         case "energie":
           if (a === "voll") { S.energie = maxE(); S.reserve = RESERVE; }
@@ -153,18 +177,18 @@
           drawEnergy(); break;
         case "rumpf": {
           const v = S.rumpf == null ? HULL : S.rumpf; S.rumpf = a === "voll" ? HULL : Math.max(0, Math.min(HULL, v + a));
-          if (S.rumpf < v) toast("🛡 Die Hülle hat etwas abbekommen (" + S.rumpf + " von " + HULL + ").", "warn"); else if (S.rumpf > v && a !== "voll") toast("🛡 Hülle geflickt (" + S.rumpf + " von " + HULL + ").");
+          if (S.rumpf < v) toast(T("🛡 Die Hülle hat etwas abbekommen ({n} von {max}).", { n: S.rumpf, max: HULL }), "warn"); else if (S.rumpf > v && a !== "voll") toast(T("🛡 Hülle geflickt ({n} von {max}).", { n: S.rumpf, max: HULL }));
           drawHull(); break;
         }
         case "spielende": ended = true; break;
-        case "teile": S.teile = Math.max(0, (S.teile || 0) + a); if (a > 0) { toast("🔩 +" + a + " Bauteile für die Werkstatt"); A.sfx("metall"); } break;
+        case "teile": S.teile = Math.max(0, (S.teile || 0) + a); if (a > 0) { toast(T("🔩 +{n} Bauteile für die Werkstatt", { n: a })); A.sfx("metall"); } break;
         case "energiemax": S.emax = (S.emax || 0) + a; S.energie = Math.min(maxE(), S.energie + Math.max(0, a)); drawEnergy(); break;
-        case "quest": if (!S.quests[a]) { S.quests[a] = { ziel: W.quests[a].ziel, done: false }; toast("📜 Neuer Auftrag: " + W.quests[a].titel); A.sfx("seite"); } break;
-        case "erledigt": if (S.quests[a] && !S.quests[a].done) { S.quests[a].done = true; toast("✔ Erledigt: " + W.quests[a].titel); A.sfx("erfolg"); }
+        case "quest": if (!S.quests[a]) { S.quests[a] = { ziel: W.quests[a].ziel, done: false }; toast(T("📜 Neuer Auftrag: {titel}", W.quests[a])); A.sfx("seite"); } break;
+        case "erledigt": if (S.quests[a] && !S.quests[a].done) { S.quests[a].done = true; toast(T("✔ Erledigt: {titel}", W.quests[a])); A.sfx("erfolg"); }
           else if (!S.quests[a]) S.quests[a] = { ziel: W.quests[a].ziel, done: true }; break;
         case "ziel": if (S.quests[a]) S.quests[a].ziel = b; else S.quests[a] = { ziel: b, done: false }; break;
-        case "kodex": if (addOnce(S.kodex, a)) { toast("📖 Kodex: " + (W.kodex[a] || { name: a }).name); A.sfx("seite"); } break;
-        case "abzeichen": if (addOnce(S.abzeichen, a)) { const z = W.abzeichen[a] || { symbol: "🏅", name: a }; toast(z.symbol + " Abzeichen: " + z.name, "gold"); A.sfx("erfolg"); } break;
+        case "kodex": if (addOnce(S.kodex, a)) { toast(T("📖 Kodex: {name}", W.kodex[a] || { name: a })); A.sfx("seite"); } break;
+        case "abzeichen": if (addOnce(S.abzeichen, a)) { const z = W.abzeichen[a] || { symbol: "🏅", name: a }; toast(T("{symbol} Abzeichen: {name}", z), "gold"); A.sfx("erfolg"); } break;
         case "ende": { const fresh = addOnce(S.enden, a); lastEnde = a; if (!effs.some(x => x[0] === "spielende")) endCard(a, fresh);
           if (W.abzeichen.a_alle_enden && S.enden.length >= (B ? B.enden_gesamt : Object.keys(W.enden).length) && S.abzeichen.indexOf("a_alle_enden") < 0) {
             apply([["abzeichen", "a_alle_enden"]]); trophyNow = true;
@@ -172,7 +196,7 @@
           }
           break; }
         case "weiter": S.weiter = a === "-" ? null : a; break;
-        case "ort": if (addOnce(S.orte, a)) toast("🗺 Neu auf der Seekarte: " + W.orte[a].name); if (!S.ort) S.ort = a; break;
+        case "ort": if (addOnce(S.orte, a)) toast(T("🗺 Neu auf der Seekarte: {name}", W.orte[a])); if (!S.ort) S.ort = a; break;
         case "kapitel": if (a > S.kapitel || (a === 0 && !S.kapitel)) { S.kapitel = a; chapterCard(a); } break;
       }
     });
@@ -205,7 +229,7 @@
   function drawHull() {
     const b = $("#hull"); if (!b) return;
     const v = S.rumpf == null ? HULL : S.rumpf;
-    b.textContent = "🛡 " + v; b.title = "Hülle: " + v + " von " + HULL; b.className = v <= 1 ? "krit" : v <= 3 ? "warn" : "";
+    b.textContent = "🛡 " + v; b.title = T("Hülle: {n} von {max}", { n: v, max: HULL }); b.className = v <= 1 ? "krit" : v <= 3 ? "warn" : "";
   }
   function setMusic(name) { if (name) { A.music(name); if (S) S.musik = name; } }
 
@@ -222,7 +246,7 @@
     S.energie -= fromMain;
     if (n > fromMain) {
       S.reserve = Math.max(0, (S.reserve || 0) - (n - fromMain));
-      if (wasMain || !S.flags._reserve_hinweis) { toast("🔋 Hauptbatterie leer – die Reserve übernimmt.", "warn"); S.flags._reserve_hinweis = 1; }
+      if (wasMain || !S.flags._reserve_hinweis) { toast(T("🔋 Hauptbatterie leer – die Reserve übernimmt."), "warn"); S.flags._reserve_hinweis = 1; }
     }
   }
   function costTo(a, b) {
@@ -242,7 +266,7 @@
     const box = $("#energy");
     box.innerHTML = Array.from({ length: maxE() }, (_, i) => `<i class="${i < S.energie ? "on" : ""}"></i>`).join("") +
       `<em></em>` + Array.from({ length: RESERVE }, (_, i) => `<i class="res${i < (S.reserve || 0) ? " on" : ""}"></i>`).join("");
-    box.title = "Hauptbatterie " + S.energie + " von " + maxE() + " · Reserve " + (S.reserve || 0) + " von " + RESERVE;
+    box.title = T("Hauptbatterie {n} von {max} · Reserve {r} von {rmax}", { n: S.energie, max: maxE(), r: S.reserve || 0, rmax: RESERVE });
     box.classList.toggle("low", S.energie === 0);
   }
   // Kleine Nautilus als Zierde (dieselbe Form wie im Intro und im Logo)
@@ -266,27 +290,33 @@
     const act = actOf(n), opens = act && (W.akte || []).some(x => x.ab === n);
     const name = esc(W.kapitel[String(n)] || "");
     showCard(`<div class="cd">` +
-      (opens ? `<div class="cd-act"><small>Akt</small><i>${ROMAN[act] || act}</i></div>` : act ? `<small class="cd-top">Akt ${ROMAN[act] || act}</small>` : "") +
+      (opens ? `<div class="cd-act"><small>${T("Akt")}</small><i>${ROMAN[act] || act}</i></div>` : act ? `<small class="cd-top">${T("Akt")} ${ROMAN[act] || act}</small>` : "") +
       `<div class="cd-rule"><span></span>${SUB_ICON}<span></span></div>` +
-      `<small class="cd-kap">${n === 0 ? "Prolog" : "Kapitel " + n}</small><b>${name}</b>` +
-      `<em>Tippen zum Weiterspielen</em></div>`, opens ? "act" : "");
+      `<small class="cd-kap">${kapN(n)}</small><b>${name}</b>` +
+      `<em>${T("Tippen zum Weiterspielen")}</em></div>`, opens ? "act" : "");
+    // Der Titel des ersten Kapitels eines Akts liegt in dessen Kammer – die ist hier manchmal noch zu
+    if (!name && act && B && B.kette[act] && !KAM[B.kette[act]]) openChamber(B.kette[act]).then(ok => {
+      const s = W.kapitel[String(n)]; if (!ok || !s || S.kapitel !== n) return;
+      const b = $("#card .cd > b"); if (b && !$("#card").hidden) b.textContent = s;
+      $("#chap").textContent += s;
+    });
     A.sfx("chor");
-    $("#chap").textContent = (n === 0 ? "Prolog" : (act ? "Akt " + (ROMAN[act] || act) + " · " : "") + "Kapitel " + n) + " · " + (W.kapitel[String(n)] || "");
+    $("#chap").textContent = (n > 0 && act ? T("Akt") + " " + (ROMAN[act] || act) + " · " : "") + kapN(n) + " · " + (W.kapitel[String(n)] || "");
   }
   function endCard(id, first) {
     const e = W.enden[id];
-    showCard(`<div class="cd"><small class="cd-top">Ende</small><div class="cd-rule"><span></span>${SUB_ICON}<span></span></div>` +
-      `<b>${esc(e.name)}</b><p class="cd-quote">„${esc(e.hinweis)}“</p>` +
-      `<em>${first ? "🌑 Neues Ende freigeschaltet · " : ""}Tippen zum Weiterspielen</em></div>`, "end");
+    showCard(`<div class="cd"><small class="cd-top">${T("Ende")}</small><div class="cd-rule"><span></span>${SUB_ICON}<span></span></div>` +
+      `<b>${esc(e.name)}</b><p class="cd-quote">${qu(esc(e.hinweis))}</p>` +
+      `<em>${first ? T("🌑 Neues Ende freigeschaltet") + " · " : ""}${T("Tippen zum Weiterspielen")}</em></div>`, "end");
     A.sfx("chor");
   }
   // Alle Enden gefunden: große Karte mit der echten Kiste (kommt nach der Endkarte bzw. im schwarzen Bildschirm)
   let cardQueue = [], trophyNow = false;
-  const TROPHY_HTML = `<div class="cd trophy-in"><div class="tr-cup">🏆</div><small class="cd-top">Alle Enden gefunden</small>` +
+  const TROPHY_HTML = `<div class="cd trophy-in"><div class="tr-cup">🏆</div><small class="cd-top">${T("Alle Enden gefunden")}</small>` +
     `<div class="cd-rule"><span></span>${SUB_ICON}<span></span></div>` +
-    `<b>Deeper than ever${TEIL > 1 ? " 2" : ""}</b><p class="tr-text">Du hast jedes Ende dieser Geschichte gefunden – auch die versteckten. Danke, Kapitän.</p>` +
-    `<div class="tr-gift"><span class="tr-chest">🎁</span><div><strong>Eine epische Schatzkiste</strong><small>wartet jetzt in Deiner echten Tauch-Welt bei den Gewohnheiten. Dreimal antippen – vielleicht wird sie noch wertvoller.</small></div></div>` +
-    `<a class="btn primary tr-go" href="/#gewohnheiten">🎁 Zur Kiste</a><em>Tippen zum Weiterspielen</em></div>`;
+    `<b>Deeper than ever${TEIL > 1 ? " 2" : ""}</b><p class="tr-text">${T("Du hast jedes Ende dieser Geschichte gefunden – auch die versteckten. Danke, Kapitän.")}</p>` +
+    `<div class="tr-gift"><span class="tr-chest">🎁</span><div><strong>${T("Eine epische Schatzkiste")}</strong><small>${T("wartet jetzt in Deiner echten Tauch-Welt bei den Gewohnheiten. Dreimal antippen – vielleicht wird sie noch wertvoller.")}</small></div></div>` +
+    `<a class="btn primary tr-go" href="/#gewohnheiten">${T("🎁 Zur Kiste")}</a><em>${T("Tippen zum Weiterspielen")}</em></div>`;
   function trophyCard() { showCard(TROPHY_HTML, "trophy"); A.sfx("erfolg"); setTimeout(() => A.sfx("chor"), 600); }
   // Erst nach dem Antippen geht die Szene weiter – vorher läuft darunter kein Text los
   $("#card").addEventListener("click", () => {
@@ -306,11 +336,11 @@
     if (id === "brücke") return hub();
     if (id === "fahrt") { const z = S.nachFahrt; S.nachFahrt = null; fx("ruhe"); return z && z !== "fahrt" ? play(z) : hub(); }   // Begegnung vorbei: weiter zum Ziel
     if (!W.szenen[id] && VERW[id] && !KAM[VERW[id]]) {
-      openChamber(VERW[id]).then(ok => { if (ok && W.szenen[id]) play(id, resumeIdx); else { toast("🔒 Diese Tür ist noch verschlossen."); hub(); } });
+      openChamber(VERW[id]).then(ok => { if (ok && W.szenen[id]) play(id, resumeIdx); else { toast(T("🔒 Diese Tür ist noch verschlossen.")); hub(); } });
       return;
     }
     const sc = W.szenen[id];
-    if (!sc) { toast("Szene fehlt: " + id); return hub(); }
+    if (!sc) { toast(T("Szene fehlt: {id}", { id })); return hub(); }
     closePanel(); $("#hub").hidden = true; $("#dlg").hidden = false;
     S.hub = false; S.szene = id;
     if (resumeIdx == null) { S.idx = 0; S.besucht[id] = (S.besucht[id] || 0) + 1; }
@@ -453,7 +483,7 @@
       if ($("#panel").hidden && !document.hidden && dt < 500) left -= dt;
       bar.firstChild.style.transform = `scaleX(${Math.max(0, left / dur)})`;
       if (left < 3500 && now - tick > 900) { tick = now; A.sfx("herz"); }
-      if (left <= 0) { bar.remove(); box.innerHTML = ""; S.log.push(["", "… zu spät. Du hast gezögert."]); A.sfx("luke"); return go(z.to); }
+      if (left <= 0) { bar.remove(); box.innerHTML = ""; S.log.push(["", T("… zu spät. Du hast gezögert.")]); A.sfx("luke"); return go(z.to); }
       zeitRaf = requestAnimationFrame(f);
     };
     zeitRaf = requestAnimationFrame(f);
@@ -463,8 +493,8 @@
     saveSoon();
     const e = W.ereignisse[st.id], rec = S.ereignisse[st.id] || (S.ereignisse[st.id] = { ok: false, versuche: 0 });
     $("#dlg").hidden = true; $("#hub").hidden = true; closePanel(); waitTap = null; clearTimeout(autoTimer);
-    if (S.einstellungen.ereignisse === false) { rec.ok = true; toast("⏭ Ereignis übersprungen."); return go(st.to); }
-    EV.start(e, { ruhig: !!S.einstellungen.ruhig, leben: S.flags.panzerglas ? 1 : 0, leise: !!S.flags.fluester, skip: rec.versuche > 0 || false, skipText: "Überspringen (ohne Abzeichen)", fehl: !!st.fehl,
+    if (S.einstellungen.ereignisse === false) { rec.ok = true; toast(T("⏭ Ereignis übersprungen.")); return go(st.to); }
+    EV.start(e, { ruhig: !!S.einstellungen.ruhig, leben: S.flags.panzerglas ? 1 : 0, leise: !!S.flags.fluester, skip: rec.versuche > 0 || false, skipText: T("Überspringen (ohne Abzeichen)"), fehl: !!st.fehl,
       onRuhig: v => { S.einstellungen.ruhig = v; saveSoon(); }, onTry: () => { rec.versuche++; saveSoon(); },
       onWin: skipped => { rec.ok = true; if (!skipped && e.abzeichen) apply([["abzeichen", e.abzeichen]]); saveSoon(); go(st.to); },
       onFail: () => { saveSoon(); go(st.fehl); } });
@@ -502,12 +532,12 @@
     box.hidden = false; box.innerHTML = "";
     const active = Object.keys(S.quests).filter(q => !S.quests[q].done);
     const head = h("div", { cls: "hub-head" },
-      `<small>Brücke der Nautilus${actOf(S.kapitel) ? " · Akt " + (ROMAN[actOf(S.kapitel)] || actOf(S.kapitel)) : ""}</small>` +
-      `<b><span>${esc(S.kapitel === 0 ? "Prolog" : "Kapitel " + S.kapitel)}</span>${esc(W.kapitel[String(S.kapitel)] || "")}</b>` +
+      `<small>${T("Brücke der Nautilus")}${actOf(S.kapitel) ? " · " + T("Akt") + " " + (ROMAN[actOf(S.kapitel)] || actOf(S.kapitel)) : ""}</small>` +
+      `<b><span>${esc(kapN(S.kapitel))}</span>${esc(W.kapitel[String(S.kapitel)] || "")}</b>` +
       (active.length ? `<div class="goals">` + active.slice(0, 2).map(q => `<p class="goal"><i>🎯</i><span><small>${esc(W.quests[q].titel)}</small>${fmt(S.quests[q].ziel)}</span></p>`).join("") + `</div>` : ""));
     box.appendChild(head);
     if (S.resume || S.weiter) {
-      const label = S.resume ? "Weiter, wo Du warst" : "Weiter";
+      const label = S.resume ? T("Weiter, wo Du warst") : (EN ? "Continue" : "Weiter");
       box.appendChild(h("button", { cls: "hub-go", type: "button", on: { click: () => {
         A.init();
         if (S.resume) { const r = S.resume; S.resume = null; play(r.szene, r.idx); } else play(S.weiter);
@@ -518,18 +548,18 @@
       on: { click: () => { A.init(); A.sfx("klick"); if (locked) toast(locked); else fn(); } } },
       `<span class="ic">${icon}</span><b>${name}</b><small>${sub}</small>${badge ? '<i class="new">!</i>' : ""}`));
     const newIn = st => topics(sc => sc.station === st).some(sc => !S.besucht[sc.id]);
-    station("🗺", "Seekarte", S.ort && W.orte[S.ort] ? "Hier: " + W.orte[S.ort].name : "Orte & Fahrten", openMap, false, S.orte.length ? "" : "Die Seekarte ist noch leer.");
-    station("📻", "Funkraum", "Otto & das Funkgerät", () => openStation("funk", "📻 Funkraum", "funkraum"), newIn("funk"));
-    if (Object.values(W.szenen).some(sc => sc.station === "labor")) station("🔬", "Labor", "Proben & Daten", () => openStation("labor", "🔬 Labor", "labor"), newIn("labor"));
-    if (Object.values(W.szenen).some(sc => sc.station === "maschine")) station("⚙️", "Maschinenraum", "Herz des Boots", () => openStation("maschine", "⚙️ Maschinenraum", "maschine"), newIn("maschine"));
+    station("🗺", T("Seekarte"), S.ort && W.orte[S.ort] ? T("Hier: {name}", W.orte[S.ort]) : T("Orte & Fahrten"), openMap, false, S.orte.length ? "" : T("Die Seekarte ist noch leer."));
+    station("📻", T("Funkraum"), T("Otto & das Funkgerät"), () => openStation("funk", "📻 " + T("Funkraum"), "funkraum"), newIn("funk"));
+    if (Object.values(W.szenen).some(sc => sc.station === "labor")) station("🔬", T("Labor"), T("Proben & Daten"), () => openStation("labor", "🔬 " + T("Labor"), "labor"), newIn("labor"));
+    if (Object.values(W.szenen).some(sc => sc.station === "maschine")) station("⚙️", T("Maschinenraum"), T("Herz des Boots"), () => openStation("maschine", "⚙️ " + T("Maschinenraum"), "maschine"), newIn("maschine"));
     const crewNew = crew().some(id => topics(sc => sc.bei === id).some(sc => !S.besucht[sc.id]));
-    station("👥", "Crew", crew().length + " an Bord", openCrew, crewNew, crew().length ? "" : "Noch niemand an Bord.");
-    station("📜", "Logbuch", Object.keys(S.quests).filter(q => !S.quests[q].done).length + " offene Aufträge", openLog, false);
-    station("📖", "Kodex", S.kodex.length + " Einträge", openKodex, false);
+    station("👥", T("Crew"), T("{n} an Bord", { n: crew().length }), openCrew, crewNew, crew().length ? "" : T("Noch niemand an Bord."));
+    station("📜", (EN ? "Logbook" : "Logbuch"), T("{n} offene Aufträge", { n: Object.keys(S.quests).filter(q => !S.quests[q].done).length }), openLog, false);
+    station("📖", T("Kodex"), T("{n} Einträge", { n: S.kodex.length }), openKodex, false);
     if (S.flags.werkstatt_offen) {
       const canBuild = Object.keys(W.bauteile || {}).some(id => S.gebaut.indexOf(id) < 0 && check(W.bauteile[id].wenn) && S.teile >= W.bauteile[id].kosten);
-      station("🛠", "Werkstatt", "🔩 " + (S.teile || 0) + " Bauteile", openWerkstatt, canBuild);
-    } else station("🛠", "Werkstatt", "Noch verschlossen", null, false, "Die Werkstatt ist noch verschlossen.");
+      station("🛠", T("Werkstatt"), T("🔩 {n} Bauteile", { n: S.teile || 0 }), openWerkstatt, canBuild);
+    } else station("🛠", T("Werkstatt"), T("Noch verschlossen"), null, false, T("Die Werkstatt ist noch verschlossen."));
     box.appendChild(grid);
   }
 
@@ -548,14 +578,14 @@
     const ul = h("div", { cls: "topics" });
     if (!list.length) ul.appendChild(h("p", { cls: "muted" }, emptyText));
     list.forEach(sc => ul.appendChild(h("button", { cls: "topic", type: "button", on: { click: () => { A.init(); play(sc.id); } } },
-      `${S.besucht[sc.id] ? "" : '<i class="new">neu</i>'}${fmt(sc.thema)}`)));
+      `${S.besucht[sc.id] ? "" : '<i class="new">' + T("neu") + "</i>"}${fmt(sc.thema)}`)));
     return ul;
   }
   function openStation(st, title, bg) {
     setBg(bg);
     const list = topics(sc => sc.station === st);
     const wrap = h("div");
-    wrap.appendChild(topicList(list, "Gerade nichts Neues hier."));
+    wrap.appendChild(topicList(list, T("Gerade nichts Neues hier.")));
     openPanel(title, wrap);
   }
   function openCrew() {
@@ -564,18 +594,18 @@
       const f = W.figuren[id], list = topics(sc => sc.bei === id), t = S.trust[id] || 0;
       const card = h("div", { cls: "crew-card" });
       card.appendChild(h("div", { cls: "crew-top" }, `<div class="pic">${portraitOf(id)}</div><div><b style="color:${esc(f.farbe)}">${esc(f.name)}</b><small>${esc(f.rolle)}</small>` +
-        `<div class="trust" title="Vertrauen">${Array.from({ length: 5 }, (_, i) => `<i class="${t > i * 2 ? "on" : ""}"></i>`).join("")}</div></div>`));
+        `<div class="trust" title="${T("Vertrauen")}">${Array.from({ length: 5 }, (_, i) => `<i class="${t > i * 2 ? "on" : ""}"></i>`).join("")}</div></div>`));
       if (id === "bord" && bordLevel() > 0)
         card.appendChild(h("button", { cls: "btn primary", type: "button", style: "margin:0 0 8px", on: { click: openBordChat } },
-          "💬 Frei mit BORD reden" + " · Stufe " + bordLevel()));
+          T("💬 Frei mit BORD reden") + " · " + T("Stufe {n}", { n: bordLevel() })));
       if (list.length) card.appendChild(topicList(list, ""));
       else {
         const lines = W.leerlauf[id] || ["…"];
-        card.appendChild(h("p", { cls: "idle" }, "„" + fmt(lines[(S.log.length + id.length) % lines.length]) + "“"));
+        card.appendChild(h("p", { cls: "idle" }, qu(fmt(lines[(S.log.length + id.length) % lines.length]))));
       }
       wrap.appendChild(card);
     });
-    openPanel("👥 Crew", wrap);
+    openPanel("👥 " + T("Crew"), wrap);
   }
   // ---------- Freies Gespräch mit BORD ----------
   function bordLevel() { if (TEIL > 1) return S.flags.bord_stumm ? 0 : 3; return (S.gebaut || []).filter(x => x.indexOf("bord_") === 0).length; }
@@ -584,13 +614,13 @@
   function bordFill(text) {
     const open = Object.keys(S.quests).filter(q => !S.quests[q].done);
     return text
-      .replace(/\{ziel\}/g, open.length ? S.quests[open[0]].ziel : "Im Moment gibt es keinen offenen Auftrag. Genießen Sie die Ruhe.")
-      .replace(/\{energie\}/g, `${S.energie} von ${maxE()} in der Hauptbatterie, ${S.reserve || 0} von ${RESERVE} in der Reserve`)
+      .replace(/\{ziel\}/g, open.length ? S.quests[open[0]].ziel : T("Im Moment gibt es keinen offenen Auftrag. Genießen Sie die Ruhe."))
+      .replace(/\{energie\}/g, T("{n} von {max} in der Hauptbatterie, {r} von {rmax} in der Reserve", { n: S.energie, max: maxE(), r: S.reserve || 0, rmax: RESERVE }))
       .replace(/\{heimweg\}/g, String(homeCost(S.ort)))
       .replace(/\{stufe\}/g, String(bordLevel()));
   }
   function bordAnswer(question) {
-    const nm = plain(capName()), lvl = bordLevel(), q = " " + (nm ? plain(question).split(nm).join("kapitan") : plain(question)) + " ", toks = q.trim().split(" ");
+    const nm = plain(capName()), lvl = bordLevel(), q = " " + (nm ? plain(question).split(nm).join(EN ? "captain" : "kapitan") : plain(question)) + " ", toks = q.trim().split(" ");
     let best = [], bestScore = 0;
     (W.bordchat || []).forEach(e => {
       if (e.stufe > lvl || e.w[0] === "_sonst") return;
@@ -598,7 +628,7 @@
       e.w.forEach(k => {
         const kk = plain(k);
         if (!kk) return;
-        const hit = kk.indexOf(" ") >= 0 ? q.indexOf(" " + kk) >= 0 : toks.some(t => t.indexOf(kk) === 0);
+        const hit = kk.indexOf(" ") >= 0 ? q.indexOf(" " + kk) >= 0 : EN && kk.length < 4 ? toks.indexOf(kk) >= 0 : toks.some(t => t.indexOf(kk) === 0);
         if (hit) sc += kk.length >= 5 ? 2 : 1;
       });
       if (sc && e.stufe > 1) sc += 0.1 * e.stufe;            // höhere Stufe darf bei Gleichstand gewinnen
@@ -614,11 +644,11 @@
     const hist = h("div", { cls: "bchat-hist" });
     const draw = () => {
       hist.innerHTML = "";
-      if (!S.bordchat.length) hist.appendChild(h("p", { cls: "muted small" }, "Frag BORD, was Du willst. Je weiter er ausgebaut ist, desto mehr versteht er."));
+      if (!S.bordchat.length) hist.appendChild(h("p", { cls: "muted small" }, T("Frag BORD, was Du willst. Je weiter er ausgebaut ist, desto mehr versteht er.")));
       S.bordchat.slice(-40).forEach(([who, text]) => hist.appendChild(h("p", { cls: "bmsg " + (who === "du" ? "me" : "bord") }, fmt(text))));
       hist.scrollTop = hist.scrollHeight;
     };
-    const inp = h("input", { type: "text", maxlength: "200", placeholder: "Frag BORD etwas …", autocomplete: "off", enterkeyhint: "send" });
+    const inp = h("input", { type: "text", maxlength: "200", placeholder: T("Frag BORD etwas …"), autocomplete: "off", enterkeyhint: "send" });
     const send = () => {
       const qText = inp.value.trim(); if (!qText) return;
       inp.value = "";
@@ -633,32 +663,32 @@
     };
     inp.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
     const row = h("div", { cls: "bchat-row" });
-    row.append(inp, h("button", { cls: "btn primary", type: "button", on: { click: send } }, "Senden"));
+    row.append(inp, h("button", { cls: "btn primary", type: "button", on: { click: send } }, T("Senden")));
     wrap.append(hist, row);
     draw();
-    openPanel(`💬 BORD <small class="muted">Stufe ${bordLevel()}</small>`, wrap);
+    openPanel(`💬 BORD <small class="muted">${T("Stufe {n}", { n: bordLevel() })}</small>`, wrap);
     setTimeout(() => inp.focus(), 100);
   }
 
   function openLog() {
     const wrap = h("div");
     const qs = Object.keys(S.quests);
-    wrap.appendChild(h("h3", {}, "Aufträge"));
-    if (!qs.length) wrap.appendChild(h("p", { cls: "muted" }, "Noch keine Aufträge."));
+    wrap.appendChild(h("h3", {}, T("Aufträge")));
+    if (!qs.length) wrap.appendChild(h("p", { cls: "muted" }, T("Noch keine Aufträge.")));
     qs.sort((a, b) => S.quests[a].done - S.quests[b].done).forEach(q => wrap.appendChild(h("div", { cls: "quest" + (S.quests[q].done ? " done" : "") },
-      `<b>${S.quests[q].done ? "✔" : "🎯"} ${esc(W.quests[q].titel)}</b><small>${fmt(S.quests[q].done ? "Erledigt" : S.quests[q].ziel)}</small>`)));
-    if (S.flags.werkstatt_offen) wrap.appendChild(h("p", { cls: "muted" }, "🔩 Bauteile für die Werkstatt: " + (S.teile || 0)));
-    wrap.appendChild(h("h3", {}, "Gegenstände"));
-    if (!S.items.length) wrap.appendChild(h("p", { cls: "muted" }, "Nichts im Spind."));
+      `<b>${S.quests[q].done ? "✔" : "🎯"} ${esc(W.quests[q].titel)}</b><small>${fmt(S.quests[q].done ? T("Erledigt") : S.quests[q].ziel)}</small>`)));
+    if (S.flags.werkstatt_offen) wrap.appendChild(h("p", { cls: "muted" }, T("🔩 Bauteile für die Werkstatt: {n}", { n: S.teile || 0 })));
+    wrap.appendChild(h("h3", {}, T("Gegenstände")));
+    if (!S.items.length) wrap.appendChild(h("p", { cls: "muted" }, T("Nichts im Spind.")));
     S.items.forEach(i => { const g = W.gegenstaende[i]; wrap.appendChild(h("div", { cls: "quest" }, `<b>${esc(g.symbol)} ${esc(g.name)}</b><small>${fmt(g.text)}</small>`)); });
-    wrap.appendChild(h("h3", {}, "Verlauf"));
+    wrap.appendChild(h("h3", {}, T("Verlauf")));
     wrap.appendChild(historyEl(80));
-    openPanel("📜 Logbuch", wrap);
+    openPanel("📜 " + (EN ? "Logbook" : "Logbuch"), wrap);
   }
   function historyEl(n) {
     const box = h("div", { cls: "hist" });
     S.log.slice(-n).forEach(([who, text]) => box.appendChild(h("p", {}, (who ? `<b style="color:${who !== "du" && W.figuren[who] ? esc(W.figuren[who].farbe) : "#9fd0ff"}">${esc(figName(who))}:</b> ` : "") + fmt(text))));
-    if (!S.log.length) box.appendChild(h("p", { cls: "muted small" }, "Noch nichts erlebt – die Geschichte beginnt gleich."));
+    if (!S.log.length) box.appendChild(h("p", { cls: "muted small" }, T("Noch nichts erlebt – die Geschichte beginnt gleich.")));
     setTimeout(() => { box.scrollTop = box.scrollHeight; }, 0);
     return box;
   }
@@ -666,50 +696,50 @@
     const wrap = h("div");
     const cats = {};
     S.kodex.forEach(k => { const e = W.kodex[k]; if (e) (cats[e.kategorie] = cats[e.kategorie] || []).push(e); });
-    if (!S.kodex.length) wrap.appendChild(h("p", { cls: "muted" }, "Noch leer – Du lernst die Tiefe erst kennen."));
+    if (!S.kodex.length) wrap.appendChild(h("p", { cls: "muted" }, T("Noch leer – Du lernst die Tiefe erst kennen.")));
     Object.keys(cats).forEach(c => {
       wrap.appendChild(h("h3", {}, esc(c)));
       cats[c].forEach(e => { const d = h("details", { cls: "kx" }); d.appendChild(h("summary", {}, esc(e.name))); d.appendChild(h("p", {}, fmt(e.text))); wrap.appendChild(d); });
     });
     const visBadges = Object.keys(W.abzeichen).filter(id => !W.abzeichen[id].versteckt || S.abzeichen.indexOf(id) >= 0);
-    wrap.appendChild(h("h3", {}, `Abzeichen (${S.abzeichen.filter(id => W.abzeichen[id]).length}/${visBadges.length})`));
+    wrap.appendChild(h("h3", {}, `${T("Abzeichen")} (${S.abzeichen.filter(id => W.abzeichen[id]).length}/${visBadges.length})`));
     const bz = h("div", { cls: "badges" });
     visBadges.forEach(id => { const z = W.abzeichen[id], got = S.abzeichen.indexOf(id) >= 0;
-      bz.appendChild(h("div", { cls: "badge" + (got ? "" : " off"), title: got ? z.text : "Noch nicht verdient" }, `<span>${got ? esc(z.symbol) : "?"}</span><small>${got ? esc(z.name) : "???"}</small>`)); });
+      bz.appendChild(h("div", { cls: "badge" + (got ? "" : " off"), title: got ? z.text : T("Noch nicht verdient") }, `<span>${got ? esc(z.symbol) : "?"}</span><small>${got ? esc(z.name) : "???"}</small>`)); });
     wrap.appendChild(bz);
     const visEnds = Object.keys(W.enden).filter(id => !W.enden[id].versteckt || S.enden.indexOf(id) >= 0);
-    wrap.appendChild(h("h3", {}, `Enden (${S.enden.filter(id => W.enden[id]).length}/${visEnds.length}${B && B.enden_gesamt > visEnds.length ? " · und versteckte" : ""})`));
+    wrap.appendChild(h("h3", {}, `${T("Enden")} (${S.enden.filter(id => W.enden[id]).length}/${visEnds.length}${B && B.enden_gesamt > visEnds.length ? " · " + T("und versteckte") : ""})`));
     visEnds.forEach(id => { const e = W.enden[id], got = S.enden.indexOf(id) >= 0;
       wrap.appendChild(h("div", { cls: "quest" + (got ? "" : " ghost") }, `<b>${got ? "🌑 " + esc(e.name) : "??? "}</b><small>${esc(e.hinweis)}</small>`)); });
-    openPanel("📖 Kodex", wrap);
+    openPanel("📖 " + T("Kodex"), wrap);
   }
 
   // ---------- Werkstatt ----------
   function openWerkstatt() {
     setBg("maschine");
     const wrap = h("div");
-    wrap.appendChild(h("p", { cls: "muted" }, `Jule baut aus Bauteilen Verbesserungen für die Nautilus. Du hast <b style="color:var(--gold)">🔩 ${S.teile || 0}</b> Bauteile.` +
-      (S.quests.druckhuelle && !S.quests.druckhuelle.done ? " Die Druckhülle ist das Wichtigste – im Wrackfeld findet sich immer noch etwas." : "")));
+    wrap.appendChild(h("p", { cls: "muted" }, T("Jule baut aus Bauteilen Verbesserungen für die Nautilus. Du hast {n} Bauteile.", { n: `<b style="color:var(--gold)">🔩 ${S.teile || 0}</b>` }) +
+      (S.quests.druckhuelle && !S.quests.druckhuelle.done ? " " + T("Die Druckhülle ist das Wichtigste – im Wrackfeld findet sich immer noch etwas.") : "")));
     const ids = Object.keys(W.bauteile || {}).filter(id => S.gebaut.indexOf(id) >= 0 || check(W.bauteile[id].wenn));
-    if (!ids.length) wrap.appendChild(h("p", { cls: "muted" }, "Jule hat noch keine Pläne."));
+    if (!ids.length) wrap.appendChild(h("p", { cls: "muted" }, T("Jule hat noch keine Pläne.")));
     ids.forEach(id => {
       const b = W.bauteile[id], done = S.gebaut.indexOf(id) >= 0;
       const card = h("div", { cls: "quest" + (done ? " done" : "") }, `<b>${esc(b.symbol)} ${esc(b.name)}</b><small>${fmt(b.text)}</small>`);
-      if (done) card.appendChild(h("small", {}, "✔ eingebaut"));
+      if (done) card.appendChild(h("small", {}, "✔ " + T("eingebaut")));
       else {
         const btn = h("button", { cls: "btn primary", type: "button", style: "margin-top:8px", on: { click: () => {
           if (S.teile < b.kosten) return;
           S.teile -= b.kosten; S.gebaut.push(id);
           A.sfx("metall"); setTimeout(() => A.sfx("erfolg"), 700);
-          toast("🛠 Eingebaut: " + b.name, "gold");
+          toast(T("🛠 Eingebaut: {name}", b), "gold");
           apply(b.eff); saveSoon(); openWerkstatt();
-        } } }, `Bauen (🔩 ${b.kosten})`);
-        if (S.teile < b.kosten) { btn.disabled = true; const miss = b.kosten - S.teile; btn.textContent = `Noch ${miss} ${miss === 1 ? "Bauteil" : "Bauteile"} nötig (🔩 ${b.kosten})`; }
+        } } }, T("Bauen (🔩 {n})", { n: b.kosten }));
+        if (S.teile < b.kosten) { btn.disabled = true; const miss = b.kosten - S.teile; btn.textContent = miss === 1 ? T("Noch 1 Bauteil nötig (🔩 {k})", { k: b.kosten }) : T("Noch {n} Bauteile nötig (🔩 {k})", { n: miss, k: b.kosten }); }
         card.appendChild(btn);
       }
       wrap.appendChild(card);
     });
-    openPanel("🛠 Werkstatt", wrap);
+    openPanel("🛠 " + T("Werkstatt"), wrap);
   }
 
   // ---------- Seekarte ----------
@@ -748,7 +778,7 @@
   // Seekarte von Teil 2: ein Schnitt durch das Meer – oben der Hafen, unten das, was noch niemand vermessen hat
   function chartDeep() {
     const tief = S.orte.some(o => W.orte[o] && W.orte[o].y > 53);
-    const lines = [200, 1000, 2500, 5000, 8000, 11000].map(d => { const y = 6 + 72 * Math.pow(d / 11200, 1 / 1.7); return `<path d="M0 ${y.toFixed(1)}H${MW}" stroke="#bfe3ff" stroke-opacity=".12" stroke-width=".2" stroke-dasharray="1.2 1.4"/><text x="${MW - 1}" y="${(y - .6).toFixed(1)}" class="mz-iso" text-anchor="end">${d.toLocaleString("de-DE")} m</text>`; }).join("");
+    const lines = [200, 1000, 2500, 5000, 8000, 11000].map(d => { const y = 6 + 72 * Math.pow(d / 11200, 1 / 1.7); return `<path d="M0 ${y.toFixed(1)}H${MW}" stroke="#bfe3ff" stroke-opacity=".12" stroke-width=".2" stroke-dasharray="1.2 1.4"/><text x="${MW - 1}" y="${(y - .6).toFixed(1)}" class="mz-iso" text-anchor="end">${d.toLocaleString(LOC)} m</text>`; }).join("");
     const fels = (d, c) => `<path d="${d}" fill="url(#${c})" stroke="#7fb8d8" stroke-opacity=".35" stroke-width=".35"/>`;
     return `<defs><linearGradient id="mz-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8ab0"/><stop offset=".18" stop-color="#0f4f78"/><stop offset=".45" stop-color="#071f3c"/><stop offset=".66" stop-color="#02060f"/><stop offset="1" stop-color="${tief ? "#0a4a50" : "#010308"}"/></linearGradient>` +
       `<linearGradient id="mz-fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#31506a"/><stop offset=".5" stop-color="#14263a"/><stop offset="1" stop-color="#060c16"/></linearGradient><radialGradient id="mz-gl"><stop offset="0" stop-color="#6ff0e0" stop-opacity=".45"/><stop offset="1" stop-color="#6ff0e0" stop-opacity="0"/></radialGradient></defs>` +
@@ -756,7 +786,7 @@
       `<path d="M0 5.6${Array.from({ length: 25 }, (_, i) => `q1 ${i % 2 ? .8 : -.8} 2 0t2 0`).join("")}" fill="none" stroke="#dff4ff" stroke-opacity=".6" stroke-width=".3"/>` + lines +
       fels("M0 4 6 5 9 8.5 14 12.5 18 20 20 29 27 31 34 32 38 39 45 46 52 48 55.5 51 54 54.5 44 56 30 54 16 57 0 56Z", "mz-fl") + fels(`M${MW} 9 95 11 90 23 84 31 77 33 73 41 68.5 46 66 50.5 67 54.5 76 55.5 88 53.5 ${MW} 57Z`, "mz-fl") +
       `<path d="M78 5.6 82 9.4 86 7.6 91 10.6 ${MW} 8V5.6Z" fill="#e8f8ff" opacity=".9"/>` +
-      (tief ? `<ellipse cx="55" cy="78" rx="56" ry="17" fill="url(#mz-gl)"/><path d="M0 74 12 71 24 74 40 72.6 55 75.5 70 73 86 74.6 ${MW} 71V${MH}H0Z" fill="#04161c" stroke="#6ff0e0" stroke-opacity=".5" stroke-width=".3"/>` : `<rect y="54" width="${MW}" height="24" fill="#010308" opacity=".9"/><text x="50" y="67" class="mz-land" text-anchor="middle">HIER ENDEN ALLE KARTEN</text>`) +
+      (tief ? `<ellipse cx="55" cy="78" rx="56" ry="17" fill="url(#mz-gl)"/><path d="M0 74 12 71 24 74 40 72.6 55 75.5 70 73 86 74.6 ${MW} 71V${MH}H0Z" fill="#04161c" stroke="#6ff0e0" stroke-opacity=".5" stroke-width=".3"/>` : `<rect y="54" width="${MW}" height="24" fill="#010308" opacity=".9"/><text x="50" y="67" class="mz-land" text-anchor="middle">${T("HIER ENDEN ALLE KARTEN")}</text>`) +
       `<text x="2.4" y="8" class="mz-land">NEBELHORN</text>`;
   }
   function chartBase() {
@@ -809,8 +839,9 @@
   }
   function questPlaces() {
     const txt = Object.keys(S.quests).filter(q => !S.quests[q].done).map(q => (S.quests[q].ziel || "").toLowerCase()).join(" ");
-    return S.orte.filter(id => {
-      const w = (W.orte[id].name.split(/\s+/).pop() || "").toLowerCase();
+    return S.orte.filter(id => W.orte[id]).filter(id => {
+      let w = (W.orte[id].name.split(/\s+/).pop() || "").toLowerCase();
+      if (EN && w === "station") w = /^thalassa/i.test(W.orte[id].name) ? "thalassa" : W.orte[id].name.toLowerCase();
       return w.length >= 4 && txt.indexOf(w.slice(0, Math.max(4, w.length - 1))) >= 0;
     });
   }
@@ -856,33 +887,33 @@
     // Maßstab: so weit kommt die Nautilus mit einem Energiebalken
     svg += `<g transform="translate(4 ${MH - 6})" class="mz-scale"><rect x="-1.5" y="-3.4" width="${DIST + 13}" height="6.6" rx="1.4" fill="rgba(3,10,20,.7)"/>` +
       `<path d="M0 0H${DIST}M0-1V1M${DIST / 2}-.6V.6M${DIST}-1V1" stroke="#d9b56a" stroke-width=".3"/><text x="${DIST + 1.5}" y=".9" class="mz-sc">⚡ 1</text>` +
-      `<text x="0" y="-1.6" class="mz-sc2">Maßstab</text></g>`;
+      `<text x="0" y="-1.6" class="mz-sc2">${T("Maßstab")}</text></g>`;
     svg += `</svg>`;
     const mapBox = h("div", { cls: "map-svg" }, svg);
     const legend = h("div", { cls: "map-legend" },
-      `<span><i style="background:#5fe0ff"></i>sicher</span><span><i style="background:#ffb347"></i>BORD rät ab</span><span><i style="background:#ff6b6b"></i>zu weit</span>` +
-      `<span>⚓ Ladestation</span><span><i class="ring"></i>Auftrag</span>`);
+      `<span><i style="background:#5fe0ff"></i>${T("sicher")}</span><span><i style="background:#ffb347"></i>${T("BORD rät ab")}</span><span><i style="background:#ff6b6b"></i>${T("zu weit")}</span>` +
+      `<span>⚓ ${T("Ladestation")}</span><span><i class="ring"></i>${T("Auftrag")}</span>`);
     const info = h("div", { cls: "map-info" });
     const o = W.orte[sel];
     if (o) {
       const t = tripInfo(sel), c = ZONE[o.zone] || "#9fd0ff";
       const kx = S.kodex.indexOf(KODEX_ORT[sel] || sel) >= 0 ? W.kodex[KODEX_ORT[sel] || sel] : null;
       const facts = [];
-      if (t.isHere) facts.push("📍 Hier liegt die Nautilus.");
-      else if (!t.lock) facts.push(`Fahrt <b>⚡ ${t.cost}</b> · danach noch <b>⚡ ${Math.max(0, t.after)}</b>${S.reserve ? " (mit Reserve)" : ""}`);
-      if (t.station) facts.push("⚓ Ladestation – hier lädt die Nautilus voll.");
-      else if (!t.lock && t.state !== "far") facts.push(`Rückweg zur nächsten Ladestation: <b>⚡ ${t.back}</b>`);
-      if (t.state === "risky") facts.push("⚠️ BORD rät ab: danach reicht die Energie nicht mehr bis zu einer Ladestation.");
-      if (t.state === "far") facts.push("🔋 Zu weit – dafür reicht die Energie nicht.");
-      if (t.lock) facts.push("🔒 Noch nicht erreichbar.");
-      if (targets.indexOf(sel) >= 0) facts.push("🎯 Hierher führt Dein Auftrag.");
+      if (t.isHere) facts.push(T("📍 Hier liegt die Nautilus."));
+      else if (!t.lock) facts.push(T("Fahrt <b>⚡ {n}</b> · danach noch <b>⚡ {rest}</b>", { n: t.cost, rest: Math.max(0, t.after) }) + (S.reserve ? " " + T("(mit Reserve)") : ""));
+      if (t.station) facts.push(T("⚓ Ladestation – hier lädt die Nautilus voll."));
+      else if (!t.lock && t.state !== "far") facts.push(T("Rückweg zur nächsten Ladestation: <b>⚡ {n}</b>", { n: t.back }));
+      if (t.state === "risky") facts.push(T("⚠️ BORD rät ab: danach reicht die Energie nicht mehr bis zu einer Ladestation."));
+      if (t.state === "far") facts.push(T("🔋 Zu weit – dafür reicht die Energie nicht."));
+      if (t.lock) facts.push(T("🔒 Noch nicht erreichbar."));
+      if (targets.indexOf(sel) >= 0) facts.push(T("🎯 Hierher führt Dein Auftrag."));
       info.innerHTML = `<div class="mi-head"><span class="mi-ic" style="--zc:${c}"><svg viewBox="0 0 10 10"><path d="${GLYPH[o.zone] || GLYPH.tiefsee}" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` +
-        `<div><b>${esc(o.name)}</b><small>${ZONE_NAME[o.zone] && ZONE_NAME[o.zone] !== o.name ? esc(ZONE_NAME[o.zone]) + " · " : ""}etwa ${Math.round(depthAt(o.x, o.y) / 10) * 10} m tief</small></div></div>` +
+        `<div><b>${esc(o.name)}</b><small>${ZONE_NAME[o.zone] && T(ZONE_NAME[o.zone]) !== o.name ? esc(T(ZONE_NAME[o.zone])) + " · " : ""}${T("etwa {n} m tief", { n: Math.round(depthAt(o.x, o.y) / 10) * 10 })}</small></div></div>` +
         `<ul class="mi-facts">${facts.map(f => `<li>${f}</li>`).join("")}</ul>` +
         (kx ? `<p class="mi-kx">📖 ${esc(kx.text.split(/(?<=[.!?])\s/)[0])}</p>` : "");
-      const btn = h("button", { cls: "btn primary", type: "button", on: { click: () => t.state === "risky" ? warnTrip(sel, t.cost, info) : travel(sel) } }, t.isHere ? "Umsehen" : "Hinfahren");
-      if (t.lock) { btn.disabled = true; btn.textContent = "Noch nicht erreichbar"; }
-      else if (t.state === "far") { btn.disabled = true; btn.textContent = "Zu weit"; }
+      const btn = h("button", { cls: "btn primary", type: "button", on: { click: () => t.state === "risky" ? warnTrip(sel, t.cost, info) : travel(sel) } }, t.isHere ? T("Umsehen") : T("Hinfahren"));
+      if (t.lock) { btn.disabled = true; btn.textContent = T("Noch nicht erreichbar"); }
+      else if (t.state === "far") { btn.disabled = true; btn.textContent = T("Zu weit"); }
       else if (t.state === "risky") btn.classList.add("warn");
       info.appendChild(btn);
     }
@@ -891,23 +922,21 @@
       A.sfx("klick"); openMap(g.getAttribute("data-id"));
     });
     wrap.appendChild(mapBox); wrap.appendChild(legend); wrap.appendChild(info);
-    openPanel("🗺 Seekarte", wrap, true);
+    openPanel("🗺 " + T("Seekarte"), wrap, true);
   }
   function warnTrip(id, cost, info) {
     A.sfx("alarm");
-    info.innerHTML = `<div class="bord-warn"><div class="pic">${portraitOf("bord")}</div><p><b>BORD:</b> Kapitän, ich rate dringend ab. ` +
-      `Nach dieser Fahrt reicht unsere Energie – Reserve eingerechnet – nicht mehr bis zu einer Ladestation. ` +
-      `Wir würden dort liegen bleiben. Ich bitte Sie, das noch einmal zu überdenken.</p></div>`;
+    info.innerHTML = `<div class="bord-warn"><div class="pic">${portraitOf("bord")}</div><p><b>BORD:</b> ` + T("Kapitän, ich rate dringend ab. Nach dieser Fahrt reicht unsere Energie – Reserve eingerechnet – nicht mehr bis zu einer Ladestation. Wir würden dort liegen bleiben. Ich bitte Sie, das noch einmal zu überdenken.") + `</p></div>`;
     const row = h("div", { cls: "row" });
-    row.appendChild(h("button", { cls: "btn", type: "button", on: { click: () => openMap() } }, "Lieber nicht"));
-    row.appendChild(h("button", { cls: "btn danger", type: "button", on: { click: () => { S.log.push(["bord", "Ich habe Sie gewarnt, Kapitän. Für das Protokoll."]); travel(id); } } }, "Trotzdem fahren"));
+    row.appendChild(h("button", { cls: "btn", type: "button", on: { click: () => openMap() } }, T("Lieber nicht")));
+    row.appendChild(h("button", { cls: "btn danger", type: "button", on: { click: () => { S.log.push(["bord", T("Ich habe Sie gewarnt, Kapitän. Für das Protokoll.")]); travel(id); } } }, T("Trotzdem fahren")));
     info.appendChild(row);
   }
   function travel(id) {
     const o = W.orte[id], von = S.ort;
     if (id !== S.ort) {
       const cost = costTo(S.ort, id);
-      if (total() < cost) return toast("Zu wenig Energie.");
+      if (total() < cost) return toast(T("Zu wenig Energie."));
       spend(cost); S.ort = id; drawEnergy();
       A.sfx("motor"); setTimeout(() => A.sfx("sonar"), 900);
     }
@@ -927,13 +956,13 @@
     closePanel(); $("#dlg").hidden = true; $("#hub").hidden = true; $("#card").hidden = true; afterCard = null;
     A.music("stille");
     const g = $("#gameover");
-    g.innerHTML = `<div class="go-in"><small>Ende</small><b>${esc(name || "Das Spiel ist vorbei")}</b>` +
-      `<p>🌑 Verstecktes Ende freigeschaltet. Abzeichen und Enden bleiben Dir erhalten.</p>` +
-      (trophyNow ? `<div class="go-trophy">${TROPHY_HTML.replace('<em>Tippen zum Weiterspielen</em>', '')}</div>` : "") + `</div>`;
+    g.innerHTML = `<div class="go-in"><small>${T("Ende")}</small><b>${esc(name || T("Das Spiel ist vorbei"))}</b>` +
+      `<p>${T("🌑 Verstecktes Ende freigeschaltet. Abzeichen und Enden bleiben Dir erhalten.")}</p>` +
+      (trophyNow ? `<div class="go-trophy">${TROPHY_HTML.replace(/<em>[^<]*<\/em><\/div>$/, "</div>")}</div>` : "") + `</div>`;
     trophyNow = false;
     const row = h("div", { cls: "go-btns" });
-    row.appendChild(h("button", { cls: "btn primary big", type: "button", on: { click: () => { g.hidden = true; play(W.start); drawEnergy(); } } }, "▶ Von vorn beginnen"));
-    row.appendChild(h("a", { cls: "btn big", href: "/#anbord" }, "Zurück zu Nautilus"));
+    row.appendChild(h("button", { cls: "btn primary big", type: "button", on: { click: () => { g.hidden = true; play(W.start); drawEnergy(); } } }, T("▶ Von vorn beginnen")));
+    row.appendChild(h("a", { cls: "btn big", href: "/#anbord" }, T("Zurück zu Nautilus")));
     g.firstChild.appendChild(row);
     g.hidden = false;
     setTimeout(() => g.classList.add("on"), 50);
@@ -952,12 +981,12 @@
     const showHints = () => {
       hintBox.innerHTML = "";
       for (let i = 0; i < Math.min(rec.hilfen, 2); i++) hintBox.appendChild(h("p", { cls: "hint" }, "💡 " + fmt(r.hinweise[i])));
-      if (rec.hilfen >= 3) hintBox.appendChild(h("p", { cls: "hint sol" }, "🔑 Lösung: " + fmt(api.solutionText ? api.solutionText() : r.loesung)));
-      hintBtn.textContent = rec.hilfen >= 3 ? "Alle Hilfen genutzt" : ["💡 Hinweis", "💡 Deutlicher Hinweis", "🔑 Lösung zeigen"][rec.hilfen];
+      if (rec.hilfen >= 3) hintBox.appendChild(h("p", { cls: "hint sol" }, "🔑 " + T("Lösung") + ": " + fmt(api.solutionText ? api.solutionText() : r.loesung)));
+      hintBtn.textContent = rec.hilfen >= 3 ? T("Alle Hilfen genutzt") : [T("💡 Hinweis"), T("💡 Deutlicher Hinweis"), T("🔑 Lösung zeigen")][rec.hilfen];
       hintBtn.disabled = rec.hilfen >= 3;
     };
     const hintBtn = h("button", { cls: "btn", type: "button", on: { click: () => {
-      if (rec.hilfen >= 2 && !confirm("Wirklich die Lösung zeigen?")) return;
+      if (rec.hilfen >= 2 && !confirm(T("Wirklich die Lösung zeigen?"))) return;
       rec.hilfen++; saveSoon(); showHints(); if (api.onHint) api.onHint(rec.hilfen); if (rec.hilfen >= 3 && api.onSolution) api.onSolution();
     } } });
     const solved = () => {
@@ -974,13 +1003,13 @@
     const dietrich = r.art === "code" && S.items.map(i => W.gegenstaende[i]).find(g => g && g.dietrich);
     if (dietrich) {
       wrap.appendChild(h("button", { cls: "btn key-btn", type: "button", on: { click: () => {
-        rec.hilfen = Math.max(rec.hilfen, 3); A.sfx("chor"); toast(dietrich.symbol + " " + dietrich.name + " dreht sich von selbst.", "gold"); solved();
-      } } }, esc(dietrich.symbol + " " + dietrich.name) + " benutzen (ohne Rätselabzeichen)"));
+        rec.hilfen = Math.max(rec.hilfen, 3); A.sfx("chor"); toast(T("{symbol} {name} dreht sich von selbst.", dietrich), "gold"); solved();
+      } } }, esc(T("{symbol} {name} benutzen (ohne Rätselabzeichen)", dietrich))));
     }
     wrap.appendChild(area);
     const bar = h("div", { cls: "pz-bar" });
     bar.appendChild(hintBtn);
-    bar.appendChild(h("button", { cls: "btn ghost", type: "button", on: { click: () => puzzleCancel() } }, "Später"));
+    bar.appendChild(h("button", { cls: "btn ghost", type: "button", on: { click: () => puzzleCancel() } }, T("Später")));
     wrap.appendChild(hintBox); wrap.appendChild(bar);
     showHints();
     puzzleCancel = () => {
@@ -988,6 +1017,7 @@
       S.resume = { szene: S.szene, idx: S.idx }; closePanel(); hub();
     };
     openPanel("🧩 " + esc(r.titel), wrap);
+    if (rec.hilfen >= 3 && api.onSolution) setTimeout(() => { if (!api.done && document.body.contains(area)) api.onSolution(); }, 700);   // Lösung war schon gezeigt
   }
   // Rohrstücke: N=1, O=2, S=4, W=8 (I = senkrecht, weil „|“ im Skript Felder trennt)
   const PIPE = { "-": 10, "I": 5, "L": 3, "J": 9, "7": 12, "F": 6, "^": 11, "v": 14, "<": 13, ">": 7, "+": 15 };
@@ -999,54 +1029,54 @@
       [96, 150, 204].map(x => `<circle cx="${x}" cy="134" r="19" fill="#bfe9ff" stroke="#6b3a08" stroke-width="7"/><path d="M${x - 9} 126q6-7 13-5" stroke="#fff" stroke-width="4" fill="none"/>`).join("") + `<path d="M40 134L12 108v52Z" fill="#6b3a08"/><circle cx="262" cy="134" r="8" fill="#fff6c8"/><path d="M272 134L300 110v52Z" fill="#fff6c8" opacity=".5"/><g fill="#ffd27a"><circle cx="60" cy="214" r="9"/><path d="M50 214l-14-9v18z"/></g><circle cx="58" cy="212" r="2" fill="#222"/><text x="150" y="228" font-family="Georgia,serif" font-size="22" font-style="italic" fill="#ffe6b0" text-anchor="middle">Nautilus</text></svg>`,
     noten: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="pp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e7c6"/><stop offset="1" stop-color="#d8c493"/></linearGradient></defs>` +
       `<rect width="300" height="300" fill="#2a1d10"/><rect x="12" y="10" width="276" height="280" rx="4" fill="url(#pp)"/>` +
-      `<text x="150" y="44" font-family="Georgia,serif" font-size="21" text-anchor="middle" fill="#3a2a14" font-style="italic">Das Lied von Nebelhorn</text>` +
+      `<text x="150" y="44" font-family="Georgia,serif" font-size="21" text-anchor="middle" fill="#3a2a14" font-style="italic">${T("Das Lied von Nebelhorn")}</text>` +
       `<path d="M60 54H240" stroke="#8a6a3a" stroke-width="1"/>` +
       [80, 150, 220].map((y0, k) => [0, 1, 2, 3, 4].map(i => `<path d="M26 ${y0 + i * 8}H274" stroke="#5a4628" stroke-width="1"/>`).join("") +
         `<text x="30" y="${y0 + 30}" font-family="Georgia,serif" font-size="40" fill="#3a2a14">𝄞</text>` +
         [0, 1, 2, 3, 4, 5, 6, 7].map(j => { const x = 74 + j * 25, y = y0 + 4 + ((j * 7 + k * 3) % 6) * 4; return `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="4" transform="rotate(-20 ${x} ${y})" fill="#2a1d10"/><path d="M${x + 5} ${y}V${y - 24}" stroke="#2a1d10" stroke-width="1.6"/>`; }).join("")).join("") +
       `<g transform="translate(246 252)"><path d="M-6 30h12l-2-26h-8z" fill="#b03a2e"/><path d="M-6 16h12M-5 22h10" stroke="#f3e7c6" stroke-width="3"/><rect x="-5" y="-4" width="10" height="8" fill="#ffd27a"/><path d="M-8-4h16l-8-8z" fill="#3a2a14"/></g>` +
-      `<text x="40" y="280" font-family="Georgia,serif" font-size="12" fill="#5a4628" font-style="italic">Für den Chor im Trockenen Fuß – G. H.</text>` +
+      `<text x="40" y="280" font-family="Georgia,serif" font-size="12" fill="#5a4628" font-style="italic">${T("Für den Chor im Trockenen Fuß – G. H.")}</text>` +
       `<path d="M14 120q10 4 0 10M286 200q-10 4 0 12" stroke="#b9a274" stroke-width="2" fill="none"/></svg>`,
   };
   const norm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, "");
   const PUZZLES = {
     schloss(r, area, solved) {
-      if (KAM[r.kammer]) { setTimeout(solved, 600); return { intro: r.daten + " Der Ring erkennt Dich wieder." }; }
+      if (KAM[r.kammer]) { setTimeout(solved, 600); return { intro: r.daten + " " + T("Der Ring erkennt Dich wieder.") }; }
       const row = h("div", { cls: "bchat-row" });
-      const inp = h("input", { type: "text", maxlength: "40", placeholder: "Das Wort …", autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
+      const inp = h("input", { type: "text", maxlength: "40", placeholder: T("Das Wort …"), autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
       const msg = h("p", { cls: "muted small" }, "");
       let busy = false;
       const test = () => {
         if (busy || !inp.value.trim()) return;
-        busy = true; msg.textContent = "Das Feld im Ring beginnt zu leuchten …";
+        busy = true; msg.textContent = T("Das Feld im Ring beginnt zu leuchten …");
         setTimeout(() => openChamber(r.kammer, Siegel.wordKey(inp.value, B.salt, r.kammer)).then(ok => {
           busy = false;
           if (ok) { saveSoon(); solved(); return; }
-          A.sfx("fehler"); msg.textContent = "Der Ring bleibt stumm. Vielleicht fehlt ein Stück des Wortes.";
+          A.sfx("fehler"); msg.textContent = T("Der Ring bleibt stumm. Vielleicht fehlt ein Stück des Wortes.");
           area.classList.add("shake"); setTimeout(() => area.classList.remove("shake"), 500);
         }), 60);
       };
       inp.addEventListener("keydown", e => { if (e.key === "Enter") test(); });
-      row.appendChild(inp); row.appendChild(h("button", { cls: "btn primary", type: "button", on: { click: test } }, "Wort sprechen"));
+      row.appendChild(inp); row.appendChild(h("button", { cls: "btn primary", type: "button", on: { click: test } }, T("Wort sprechen")));
       area.appendChild(row); area.appendChild(msg);
-      return { intro: r.daten, solutionText: () => "Das Wort steht nirgends geschrieben. Setze es aus den drei Hinweisen zusammen." };
+      return { intro: r.daten, solutionText: () => T("Das Wort steht nirgends geschrieben. Setze es aus den drei Hinweisen zusammen.") };
     },
     morse(r, area, solved) {
       const lamp = h("div", { cls: "lamp" });
-      const play = h("button", { cls: "btn primary", type: "button", on: { click: () => { A.init(); A.morse(r.daten, unit, on => lamp.classList.toggle("on", on)); } } }, "▶ Signal abspielen");
+      const play = h("button", { cls: "btn primary", type: "button", on: { click: () => { A.init(); A.morse(r.daten, unit, on => lamp.classList.toggle("on", on)); } } }, T("▶ Signal abspielen"));
       let unit = 170;
-      const speed = h("button", { cls: "btn", type: "button", on: { click: () => { unit = unit === 170 ? 280 : 170; speed.textContent = unit === 170 ? "🐢 Langsamer" : "🐇 Normal"; } } }, "🐢 Langsamer");
-      const inp = h("input", { type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "Entschlüsselte Nachricht" });
-      const ok = h("button", { cls: "btn primary", type: "button" }, "Senden");
+      const speed = h("button", { cls: "btn", type: "button", on: { click: () => { unit = unit === 170 ? 280 : 170; speed.textContent = unit === 170 ? T("🐢 Langsamer") : T("🐇 Normal"); } } }, T("🐢 Langsamer"));
+      const inp = h("input", { type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: T("Entschlüsselte Nachricht") });
+      const ok = h("button", { cls: "btn primary", type: "button" }, T("Senden"));
       const msg = h("p", { cls: "pz-msg" });
-      const test = () => { if (norm(inp.value) === norm(r.loesung)) solved(); else { A.sfx("fehler"); msg.textContent = "Das ergibt keinen Sinn. Noch einmal hören?"; area.classList.add("shake"); setTimeout(() => area.classList.remove("shake"), 400); } };
+      const test = () => { if (norm(inp.value) === norm(r.loesung)) solved(); else { A.sfx("fehler"); msg.textContent = T("Das ergibt keinen Sinn. Noch einmal hören?"); area.classList.add("shake"); setTimeout(() => area.classList.remove("shake"), 400); } };
       ok.addEventListener("click", test); inp.addEventListener("keydown", e => { if (e.key === "Enter") test(); });
       const table = h("details", { cls: "morsetab" });
-      table.appendChild(h("summary", {}, "Morsetafel an der Wand"));
+      table.appendChild(h("summary", {}, T("Morsetafel an der Wand")));
       table.appendChild(h("div", { cls: "mt" }, Object.keys(A.MORSE).filter(k => /[A-Z]/.test(k)).map(k => `<span><b>${k}</b> ${A.MORSE[k].replace(/\./g, "·").replace(/-/g, "–")}</span>`).join("")));
       area.append(lamp, h("div", { cls: "row" }), table, h("div", { cls: "row" }), inp, msg);
       area.children[1].append(play, speed); area.children[3].append(ok);
-      return { intro: "Ein Signal im Rauschen. Kurz · und lang – – die Lampe blinkt mit. Pausen trennen die Buchstaben." };
+      return { intro: T("Ein Signal im Rauschen. Kurz · und lang – – die Lampe blinkt mit. Pausen trennen die Buchstaben.") };
     },
     code(r, area, solved) {
       const len = norm(r.loesung).length || 4;
@@ -1060,10 +1090,10 @@
       row.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.d; digits[i] = (digits[i] + 10 + +b.dataset.s) % 10; A.sfx("klick"); draw(); });
       const msg = h("p", { cls: "pz-msg" });
       const ok = h("button", { cls: "btn primary", type: "button", on: { click: () => {
-        if (digits.join("") === norm(r.loesung)) solved(); else { A.sfx("metall"); msg.textContent = "Das Schloss rührt sich nicht."; area.classList.add("shake"); setTimeout(() => area.classList.remove("shake"), 400); }
-      } } }, "Öffnen");
+        if (digits.join("") === norm(r.loesung)) solved(); else { A.sfx("metall"); msg.textContent = T("Das Schloss rührt sich nicht."); area.classList.add("shake"); setTimeout(() => area.classList.remove("shake"), 400); }
+      } } }, T("Öffnen"));
       area.append(row, ok, msg);
-      return { intro: "Ein Zahlenschloss. Irgendwo hier steckt der Hinweis." };
+      return { intro: T("Ein Zahlenschloss. Irgendwo hier steckt der Hinweis.") };
     },
     ventile(r, area, solved) {
       const [sz, presses] = r.daten.split(":");
@@ -1079,9 +1109,9 @@
       const counter = h("p", { cls: "pz-msg" });
       const draw = () => {
         grid.innerHTML = "";
-        for (let i = 0; i < total; i++) grid.appendChild(h("button", { type: "button", cls: "valve" + (st & (1 << i) ? " shut" : " open") + (hl & (1 << i) ? " hl" : ""), "data-i": i, "aria-label": "Ventil " + (i + 1) },
+        for (let i = 0; i < total; i++) grid.appendChild(h("button", { type: "button", cls: "valve" + (st & (1 << i) ? " shut" : " open") + (hl & (1 << i) ? " hl" : ""), "data-i": i, "aria-label": T("Ventil {n}", { n: i + 1 }) },
           `<svg viewBox="-20 -20 40 40"><circle r="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M-15 0H15M0-15V15M-10-10L10 10M10-10L-10 10" stroke="currentColor" stroke-width="2"/><circle r="4" fill="currentColor"/></svg>`));
-        counter.textContent = st ? "Züge: " + moves + " · noch " + popcount(st) + " Ventile zu" : "Alle Ventile offen!";
+        counter.textContent = st ? T("Züge: {n}", { n: moves }) + " · " + T("noch {n} Ventile zu", { n: popcount(st) }) : T("Alle Ventile offen!");
       };
       const popcount = v => { let c = 0; while (v) { c += v & 1; v >>>= 1; } return c; };
       grid.addEventListener("click", e => {
@@ -1089,7 +1119,7 @@
         const i = +b.dataset.i; st ^= masks[i]; moves++; hl &= ~(1 << i); A.sfx(st ? "metall" : "blasen"); draw();
         if (!st) solved();
       });
-      const reset = h("button", { cls: "btn ghost", type: "button", on: { click: () => { st = startState; moves = 0; hl = 0; draw(); } } }, "↺ Von vorn");
+      const reset = h("button", { cls: "btn ghost", type: "button", on: { click: () => { st = startState; moves = 0; hl = 0; draw(); } } }, T("↺ Von vorn"));
       const solve = () => { // kürzeste Lösung vom aktuellen Stand (bis 4×4 per Durchprobieren)
         let best = -1, bestC = 99;
         for (let c = 0; c < (1 << total); c++) { let s = st, k = 0; for (let i = 0; i < total; i++) if (c & (1 << i)) { s ^= masks[i]; k++; } if (!s && k < bestC) { best = c; bestC = k; } }
@@ -1099,8 +1129,8 @@
       area.append(grid, counter, reset);
       if (!startState) setTimeout(solved, 900);   // Sicherheitsnetz: schon alles offen → nicht hängen bleiben
       return {
-        intro: "Jedes Rad dreht auch seine direkten Nachbarn mit. Ziel: alle Ventile offen (grün).",
-        solutionText: () => "Die markierten Räder je einmal drehen.",
+        intro: T("Jedes Rad dreht auch seine direkten Nachbarn mit. Ziel: alle Ventile offen (grün)."),
+        solutionText: () => T("Die markierten Räder je einmal drehen."),
         onSolution: () => { const b = solve(); hl = b < 0 ? 0 : b; draw(); },
       };
     },
@@ -1108,7 +1138,7 @@
       const target = r.daten.split(",").map(Number); // Stärke, Frequenz, Phase (je 1–9)
       const cur = [5, 5, 5];
       const cv = h("canvas", { width: 600, height: 220, cls: "scope" });
-      const labels = ["Stärke", "Frequenz", "Phase"];
+      const labels = [T("Stärke"), T("Frequenz"), T("Phase")];
       const sliders = labels.map((l, i) => {
         const inp = h("input", { type: "range", min: 1, max: 9, step: 1, value: 5, "aria-label": l });
         inp.addEventListener("input", () => { cur[i] = +inp.value; A.sfx("tropfen"); draw(); if (cur.every((v, k) => v === target[k])) solved(); });
@@ -1128,9 +1158,9 @@
         for (let x = 0; x < 600; x++) g.lineTo(x, 110 - wave(x, cur)); g.stroke();
       }
       const anim = () => { if (!document.body.contains(cv)) return; t0 = (t0 + 3) % 600; draw(); setTimeout(() => requestAnimationFrame(anim), 60); };
-      area.append(cv, ...sliders, h("p", { cls: "muted small" }, "Orange: das verrauschte Signal · Grün: Deine Einstellung"));
+      area.append(cv, ...sliders, h("p", { cls: "muted small" }, T("Orange: das verrauschte Signal · Grün: Deine Einstellung")));
       draw(); anim();
-      return { intro: "Bring die grüne Welle genau über das verrauschte Signal.", solutionText: () => labels.map((l, i) => l + " " + target[i]).join(", ") };
+      return { intro: T("Bring die grüne Welle genau über das verrauschte Signal."), solutionText: () => labels.map((l, i) => l + " " + target[i]).join(", ") };
     },
     // ---------- Klangfolge: die Tonfolge nachspielen, jede Runde wird sie länger ----------
     klang(r, area, solved, rec) {
@@ -1139,39 +1169,39 @@
       const COLS = ["#5fb0ff", "#7fe6c4", "#ffd27a", "#ff9fb0", "#c9a7ff", "#9fffd0", "#ffb347"];
       let round = 0, pos = 0, busy = true, timers = [];
       const organ = h("div", { cls: "organ" + (rec.hilfen >= 2 ? " num" : "") });
-      for (let i = 1; i <= n; i++) organ.appendChild(h("button", { type: "button", cls: "pipe", "data-i": i, "aria-label": "Pfeife " + i,
+      for (let i = 1; i <= n; i++) organ.appendChild(h("button", { type: "button", cls: "pipe", "data-i": i, "aria-label": T("Pfeife {n}", { n: i }),
         style: `--pc:${COLS[i - 1]};--ph:${100 - (i - 1) * 9}%` }, `<span>${i}</span>`));
       const dots = h("div", { cls: "klang-dots" });
-      const msg = h("p", { cls: "pz-msg" }, "Tipp auf „Zuhören“.");
+      const msg = h("p", { cls: "pz-msg" }, T("Tipp auf „Zuhören“."));
       const light = (i, ms) => { const b = organ.querySelector(`[data-i="${i}"]`); if (!b) return; b.classList.add("lit"); A.note(i); setTimeout(() => b.classList.remove("lit"), ms); };
       const drawDots = () => { dots.innerHTML = rounds.map((l, k) => `<i class="${k < round ? "ok" : k === round ? "cur" : ""}">${l}</i>`).join(""); };
       const playRound = () => {
         timers.forEach(clearTimeout); timers = [];
-        busy = true; pos = 0; msg.textContent = "Hör zu …";
+        busy = true; pos = 0; msg.textContent = T("Hör zu …");
         const len = rounds[round], gap = 640;
         seq.slice(0, len).forEach((v, k) => timers.push(setTimeout(() => light(v, 430), 450 + k * gap)));
-        timers.push(setTimeout(() => { busy = false; msg.textContent = `Jetzt Du – ${len} Töne.`; }, 450 + len * gap));
+        timers.push(setTimeout(() => { busy = false; msg.textContent = T("Jetzt Du – {n} Töne.", { n: len }); }, 450 + len * gap));
       };
       organ.addEventListener("click", e => {
         const b = e.target.closest(".pipe"); if (!b || busy) return;
         A.init(); const i = +b.dataset.i; light(i, 260);
         if (i !== seq[pos]) {
-          busy = true; A.sfx("fehler"); msg.textContent = "Das war ein anderer Ton. Noch einmal von vorn …";
+          busy = true; A.sfx("fehler"); msg.textContent = T("Das war ein anderer Ton. Noch einmal von vorn …");
           area.classList.add("shake"); setTimeout(() => { area.classList.remove("shake"); playRound(); }, 1200); return;
         }
         pos++;
         if (pos >= rounds[round]) {
           round++; drawDots(); busy = true;
-          if (round >= rounds.length) { msg.textContent = "Er antwortet!"; return setTimeout(solved, 600); }
-          msg.textContent = "Richtig! Es geht weiter …"; timers.push(setTimeout(playRound, 1300));
+          if (round >= rounds.length) { msg.textContent = T("Er antwortet!"); return setTimeout(solved, 600); }
+          msg.textContent = T("Richtig! Es geht weiter …"); timers.push(setTimeout(playRound, 1300));
         }
       });
-      const start = h("button", { cls: "btn primary", type: "button", on: { click: () => { A.init(); start.textContent = "↺ Noch einmal hören"; playRound(); } } }, "▶ Zuhören");
+      const start = h("button", { cls: "btn primary", type: "button", on: { click: () => { A.init(); start.textContent = T("↺ Noch einmal hören"); playRound(); } } }, T("▶ Zuhören"));
       drawDots();
       area.append(dots, organ, msg, start);
       return {
-        intro: "Hör Dir die Tonfolge an und spiel sie auf den Pfeifen nach. Jede Runde wird sie länger. (Ohne Ton geht es auch – die Pfeifen leuchten mit.)",
-        solutionText: () => "Die Pfeifen von links gezählt: " + seq.join(" – "),
+        intro: T("Hör Dir die Tonfolge an und spiel sie auf den Pfeifen nach. Jede Runde wird sie länger. (Ohne Ton geht es auch – die Pfeifen leuchten mit.)"),
+        solutionText: () => T("Die Pfeifen von links gezählt: {seq}", { seq: seq.join(" – ") }),
         onHint: k => { if (k >= 2) organ.classList.add("num"); },
       };
     },
@@ -1188,7 +1218,7 @@
       const url = `url("data:image/svg+xml,${encodeURIComponent(PICTURES[pic] ? PICTURES[pic]() : PICTURES.noten())}")`;
       const board = h("div", { cls: "slide" + (rec.hilfen >= 2 ? " num" : ""), style: `--n:${n}` });
       const tiles = st.map((_, id) => {
-        const t = h("button", { type: "button", cls: "tile" + (id === N - 1 ? " gap" : ""), "data-id": id, "aria-label": "Teil " + (id + 1) }, `<span>${id + 1}</span>`);
+        const t = h("button", { type: "button", cls: "tile" + (id === N - 1 ? " gap" : ""), "data-id": id, "aria-label": T("Teil {n}", { n: id + 1 }) }, `<span>${id + 1}</span>`);
         t.style.backgroundImage = url;
         t.style.backgroundPosition = `${(id % n) / (n - 1) * 100}% ${((id / n) | 0) / (n - 1) * 100}%`;
         board.appendChild(t); return t;
@@ -1197,7 +1227,7 @@
       const msg = h("p", { cls: "pz-msg" });
       const draw = () => {
         st.forEach((id, p) => { tiles[id].style.transform = `translate(${(p % n) * 100}%, ${((p / n) | 0) * 100}%)`; });
-        msg.textContent = moves ? "Züge: " + moves : "Nur Teile direkt neben der Lücke lassen sich schieben.";
+        msg.textContent = moves ? T("Züge: {n}", { n: moves }) : T("Nur Teile direkt neben der Lücke lassen sich schieben.");
       };
       const win = () => st.every((v, i) => v === i);
       board.addEventListener("click", ev => {
@@ -1206,15 +1236,15 @@
         [st[e], st[p]] = [st[p], st[e]]; e = p; moves++; A.sfx("klick"); draw();
         if (win()) { board.classList.add("done"); setTimeout(solved, 700); }
       });
-      const preview = h("div", { cls: "slide-pre" }, `<small>So soll es aussehen</small>`);
+      const preview = h("div", { cls: "slide-pre" }, `<small>${T("So soll es aussehen")}</small>`);
       preview.style.backgroundImage = url;
-      const reset = h("button", { cls: "btn ghost", type: "button", on: { click: () => { st = start.slice(); e = startE; moves = 0; board.classList.remove("done"); draw(); } } }, "↺ Von vorn");
+      const reset = h("button", { cls: "btn ghost", type: "button", on: { click: () => { st = start.slice(); e = startE; moves = 0; board.classList.remove("done"); draw(); } } }, T("↺ Von vorn"));
       area.append(h("div", { cls: "slide-wrap" }, ""), msg, reset);
       area.firstChild.append(board, preview);
       draw();
       return {
-        intro: "Schieb die Teile zurecht, bis das Bild wieder stimmt. Ein Teil fehlt – das ist die Lücke.",
-        solutionText: () => "Jule schiebt die Teile für Dich zurecht.",
+        intro: T("Schieb die Teile zurecht, bis das Bild wieder stimmt. Ein Teil fehlt – das ist die Lücke."),
+        solutionText: () => T("Jule schiebt die Teile für Dich zurecht."),
         onHint: k => { if (k >= 2) board.classList.add("num"); },
         onSolution: () => { st = Array.from({ length: N }, (_, i) => i); e = N - 1; draw(); board.classList.add("done"); setTimeout(solved, 900); },
       };
@@ -1253,7 +1283,7 @@
         for (let x = 0; x < Wd; x++) {
           const i = y * Wd + x, m = base[i];
           const d = [1, 2, 4, 8].filter(b => m & b).map(b => arm[b]).join("");
-          const c = h("button", { type: "button", cls: "pcell" + (m ? "" : " empty"), "data-i": i, "aria-label": "Rohr" },
+          const c = h("button", { type: "button", cls: "pcell" + (m ? "" : " empty"), "data-i": i, "aria-label": T("Rohr") },
             m ? `<svg viewBox="0 0 100 100"><g class="rg"><path d="${d}" class="pp-o"/><path d="${d}" class="pp-i"/><circle cx="50" cy="50" r="9" class="pp-c"/></g></svg>` : "");
           grid.appendChild(c); cells.push(c);
         }
@@ -1263,7 +1293,7 @@
       const draw = () => {
         const f = flow();
         cells.forEach((c, i) => { const g = c.querySelector(".rg"); if (g) g.style.transform = `rotate(${rot[i] * 90}deg)`; c.classList.toggle("wet", f.seen.has(i)); });
-        msg.textContent = f.out ? "Es fließt!" : "Tipp ein Rohrstück an, um es zu drehen.";
+        msg.textContent = f.out ? T("Es fließt!") : T("Tipp ein Rohrstück an, um es zu drehen.");
         return f.out;
       };
       let done = false;
@@ -1276,8 +1306,8 @@
       const pathCells = () => { const keep = rot.slice(); rot.fill(0); const s = flow().seen; keep.forEach((v, i) => { rot[i] = v; }); return s; };
       if (rec.hilfen >= 2) pathCells().forEach(i => cells[i].classList.add("hl"));
       return {
-        intro: "Dreh die Rohrstücke, bis eine durchgehende Leitung vom Einlass 💧 bis zum Auslass führt. Nicht jedes Stück wird gebraucht.",
-        solutionText: () => "Die markierten Stücke bilden die Leitung – Jule dreht sie für Dich richtig.",
+        intro: T("Dreh die Rohrstücke, bis eine durchgehende Leitung vom Einlass 💧 bis zum Auslass führt. Nicht jedes Stück wird gebraucht."),
+        solutionText: () => T("Die markierten Stücke bilden die Leitung – Jule dreht sie für Dich richtig."),
         onHint: k => { if (k >= 2) pathCells().forEach(i => cells[i].classList.add("hl")); },
         onSolution: () => { pathCells().forEach(i => { cells[i].classList.add("hl"); rot[i] = Math.ceil(rot[i] / 4) * 4; }); if (draw()) { done = true; setTimeout(solved, 1100); } },
       };
@@ -1296,7 +1326,7 @@
         const c = h("button", { type: "button", cls: "scell" + (b ? " buoy" : ""), "data-x": x, "data-y": y, style: b ? `--bc:${BC[b.k]}` : "" }, b ? `<b>${b.d}</b>` : "");
         grid.appendChild(c); cells.push(c);
       }
-      const msg = h("p", { cls: "pz-msg" }, "Tipp eine Boje an: Sie zeigt alle Felder in ihrer Entfernung.");
+      const msg = h("p", { cls: "pz-msg" }, T("Tipp eine Boje an: Sie zeigt alle Felder in ihrer Entfernung."));
       const draw = () => cells.forEach(c => {
         const x = +c.dataset.x, y = +c.dataset.y;
         const hits = buoys.filter(b => show.has(b.k) && Math.abs(b.x - x) + Math.abs(b.y - y) === b.d);
@@ -1310,14 +1340,14 @@
         const c = ev.target.closest(".scell"); if (!c || done) return;
         const x = +c.dataset.x, y = +c.dataset.y, b = buoys.find(q => q.x === x && q.y === y);
         if (b) { show.has(b.k) ? show.delete(b.k) : show.add(b.k); A.sfx("sonar"); draw(); return; }
-        if (x === tx && y === ty) { done = true; c.classList.add("hit"); A.sfx("sonar"); msg.textContent = "Echo! Da ist es."; setTimeout(solved, 900); return; }
-        c.classList.add("miss"); A.sfx("tropfen"); msg.textContent = "Nur Wasser. Das Echo kommt von woanders.";
+        if (x === tx && y === ty) { done = true; c.classList.add("hit"); A.sfx("sonar"); msg.textContent = T("Echo! Da ist es."); setTimeout(solved, 900); return; }
+        c.classList.add("miss"); A.sfx("tropfen"); msg.textContent = T("Nur Wasser. Das Echo kommt von woanders.");
       });
       area.append(grid, msg);
       draw();
       return {
-        intro: "Jede Boje kennt ihren Abstand zum Ziel – gezählt in Feldern, nur waagrecht und senkrecht, wie ein Taucher an der Leine. Wo die Ringe aller Bojen zusammentreffen, liegt das Ziel. Tipp dort hin.",
-        solutionText: () => `Spalte ${tx + 1}, Reihe ${ty + 1} (von links oben gezählt).`,
+        intro: T("Jede Boje kennt ihren Abstand zum Ziel – gezählt in Feldern, nur waagrecht und senkrecht, wie ein Taucher an der Leine. Wo die Ringe aller Bojen zusammentreffen, liegt das Ziel. Tipp dort hin."),
+        solutionText: () => T("Spalte {x}, Reihe {y} (von links oben gezählt).", { x: tx + 1, y: ty + 1 }),
         onHint: k => { if (k >= 2) { buoys.forEach(b => show.add(b.k)); draw(); } },
         onSolution: () => { cells[ty * n + tx].classList.add("hint-t"); },
       };
@@ -1328,41 +1358,41 @@
   function openMenu() {
     const wrap = h("div", { cls: "menu" });
     const ton = h("button", { cls: "btn", type: "button", on: { click: () => { S.einstellungen.ton = !S.einstellungen.ton; A.setOn(S.einstellungen.ton); drawSound(); saveSoon(); openMenu(); } } },
-      S.einstellungen.ton ? "🔊 Ton ist an" : "🔇 Ton ist aus");
+      S.einstellungen.ton ? T("🔊 Ton ist an") : T("🔇 Ton ist aus"));
     wrap.appendChild(ton);
     const lautlos = S.einstellungen.lautlos !== false;
     wrap.appendChild(h("button", { cls: "btn", type: "button", style: "margin-left:8px", on: { click: () => {
       S.einstellungen.lautlos = !lautlos; A.setSilentOk(S.einstellungen.lautlos); saveSoon(); openMenu(); } } },
-      lautlos ? "🔕 Ton auch bei Lautlos: an" : "🔕 Ton auch bei Lautlos: aus"));
-    wrap.appendChild(h("p", { cls: "muted small" }, "Bei „aus“ richtet sich der Ton nach dem Lautlos-Schalter des iPhones."));
+      lautlos ? T("🔕 Ton auch bei Lautlos: an") : T("🔕 Ton auch bei Lautlos: aus")));
+    wrap.appendChild(h("p", { cls: "muted small" }, T("Bei „aus“ richtet sich der Ton nach dem Lautlos-Schalter des iPhones.")));
     const sp = h("div", { cls: "seg" });
-    Object.keys(TEMPO).forEach(k => sp.appendChild(h("button", { type: "button", cls: S.einstellungen.tempo === k ? "on" : "", on: { click: () => { S.einstellungen.tempo = k; saveSoon(); openMenu(); } } }, k)));
-    wrap.appendChild(h("h3", {}, "Textgeschwindigkeit")); wrap.appendChild(sp);
+    Object.keys(TEMPO).forEach(k => sp.appendChild(h("button", { type: "button", cls: S.einstellungen.tempo === k ? "on" : "", on: { click: () => { S.einstellungen.tempo = k; saveSoon(); openMenu(); } } }, T(k))));
+    wrap.appendChild(h("h3", {}, T("Textgeschwindigkeit"))); wrap.appendChild(sp);
     if (S.flags.plattenspieler) {
       const pl = h("div", { cls: "seg" });
-      [["", "Standard"], ["heim", "Heimat"], ["ruhig", "Ruhig"], ["chor", "Chor"], ["wal", "Wal"]].forEach(([v, l]) => pl.appendChild(h("button", { type: "button",
+      [["", T("Standard")], ["heim", T("Heimat")], ["ruhig", T("Ruhig")], ["chor", T("Chor")], ["wal", T("Wal")]].forEach(([v, l]) => pl.appendChild(h("button", { type: "button",
         cls: (S.einstellungen.platte || "") === v ? "on" : "", on: { click: () => { S.einstellungen.platte = v; saveSoon(); if (S.hub) setMusic(v || "bruecke"); openMenu(); } } }, l)));
-      wrap.appendChild(h("h3", {}, "🎶 Plattenspieler (Musik auf der Brücke)")); wrap.appendChild(pl);
+      wrap.appendChild(h("h3", {}, T("🎶 Plattenspieler (Musik auf der Brücke)"))); wrap.appendChild(pl);
     }
     const auto = S.einstellungen.auto == null ? 2500 : S.einstellungen.auto;
     const ap = h("div", { cls: "seg" });
-    [[0, "aus"], [1500, "1,5 s"], [2500, "2,5 s"], [4000, "4 s"]].forEach(([v, l]) => ap.appendChild(h("button", { type: "button", cls: auto === v ? "on" : "",
+    [[0, T("aus")], [1500, T("1,5 s")], [2500, T("2,5 s")], [4000, T("4 s")]].forEach(([v, l]) => ap.appendChild(h("button", { type: "button", cls: auto === v ? "on" : "",
       on: { click: () => { S.einstellungen.auto = v; saveSoon(); openMenu(); } } }, l)));
-    wrap.appendChild(h("h3", {}, "Automatisch weiter")); wrap.appendChild(ap);
-    wrap.appendChild(h("p", { cls: "muted small" }, "So lange wartet das Spiel nach einer Zeile, bevor es von selbst weitergeht. Bei Entscheidungen wartet es immer auf Dich."));
-    wrap.appendChild(h("h3", {}, "Verlauf")); wrap.appendChild(historyEl(40));
+    wrap.appendChild(h("h3", {}, T("Automatisch weiter"))); wrap.appendChild(ap);
+    wrap.appendChild(h("p", { cls: "muted small" }, T("So lange wartet das Spiel nach einer Zeile, bevor es von selbst weitergeht. Bei Entscheidungen wartet es immer auf Dich.")));
+    wrap.appendChild(h("h3", {}, T("Verlauf"))); wrap.appendChild(historyEl(40));
     if (EV) {
-      wrap.appendChild(h("h3", {}, "Spannungsereignisse"));
+      wrap.appendChild(h("h3", {}, T("Spannungsereignisse")));
       const es = h("div", { cls: "seg" }), cur = S.einstellungen.ereignisse === false ? "aus" : S.einstellungen.ruhig ? "ruhig" : "normal";
-      [["normal", "Normal"], ["ruhig", "Ruhiger"], ["aus", "Überspringen"]].forEach(([v, l]) => es.appendChild(h("button", { type: "button", cls: cur === v ? "on" : "", on: { click: () => {
+      [["normal", T("Normal")], ["ruhig", T("Ruhiger")], ["aus", T("Überspringen")]].forEach(([v, l]) => es.appendChild(h("button", { type: "button", cls: cur === v ? "on" : "", on: { click: () => {
         S.einstellungen.ereignisse = v !== "aus"; S.einstellungen.ruhig = v === "ruhig"; S.einstellungen.zeit = v !== "aus"; saveSoon(); openMenu(); } } }, l)));
       wrap.appendChild(es);
       const gs = h("div", { cls: "seg" }), gc = S.einstellungen.grafik || "auto";
-      [["auto", "Automatisch"], ["schoen", "Schön"], ["sparsam", "Sparsam"]].forEach(([v, l]) => gs.appendChild(h("button", { type: "button", cls: gc === v ? "on" : "", on: { click: () => {
+      [["auto", T("Automatisch")], ["schoen", T("Schön")], ["sparsam", T("Sparsam")]].forEach(([v, l]) => gs.appendChild(h("button", { type: "button", cls: gc === v ? "on" : "", on: { click: () => {
         S.einstellungen.grafik = v; saveSoon(); MEER.quality(v); openMenu(); } } }, l)));
-      wrap.appendChild(h("p", { cls: "muted small" }, "„Ruhiger“: mehr Zeit, weniger Gegner, ein Leben mehr. „Überspringen“: nur die Geschichte, ohne Zeitdruck (und ohne die Abzeichen dafür)."));
-      wrap.appendChild(h("h3", {}, "Grafik")); wrap.appendChild(gs);
-      wrap.appendChild(h("p", { cls: "muted small" }, "„Sparsam“ hält Wasser und Bilder fast still und schont den Akku. „Automatisch“ schaltet selbst um, wenn das Gerät nicht mitkommt."));
+      wrap.appendChild(h("p", { cls: "muted small" }, T("„Ruhiger“: mehr Zeit, weniger Gegner, ein Leben mehr. „Überspringen“: nur die Geschichte, ohne Zeitdruck (und ohne die Abzeichen dafür).")));
+      wrap.appendChild(h("h3", {}, T("Grafik"))); wrap.appendChild(gs);
+      wrap.appendChild(h("p", { cls: "muted small" }, T("„Sparsam“ hält Wasser und Bilder fast still und schont den Akku. „Automatisch“ schaltet selbst um, wenn das Gerät nicht mitkommt.")));
     }
     // ---- Zeitkapsel: das versiegelte Logbuch öffnet nur ein Funkspruch, den der Besitzer irgendwann verrät ----
     if (B && B.kapsel) {
@@ -1370,48 +1400,48 @@
       wrap.appendChild(h("h3", {}, "🔒 " + esc(B.kapsel.titel)));
       if (KAM[kid]) {
         wrap.appendChild(h("button", { cls: "btn", type: "button", on: { click: () => {
-          if (!S.hub) return toast("📡 Das Logbuch liest Du auf der Brücke.");
-          closePanel(); play(EIN[kid]); } } }, "📡 Logbuch erneut lesen"));
+          if (!S.hub) return toast(T("📡 Das Logbuch liest Du auf der Brücke."));
+          closePanel(); play(EIN[kid]); } } }, T("📡 Logbuch erneut lesen")));
       } else {
         wrap.appendChild(h("p", { cls: "muted small" }, esc(B.kapsel.hinweis)));
         const row = h("div", { cls: "bchat-row" });
-        const inp = h("input", { type: "text", maxlength: "40", placeholder: "Funkspruch …", autocomplete: "off", spellcheck: "false" });
+        const inp = h("input", { type: "text", maxlength: "40", placeholder: T("Funkspruch …"), autocomplete: "off", spellcheck: "false" });
         const send = () => {
           if (!inp.value.trim()) return;
-          toast("📡 Sende …");
+          toast(T("📡 Sende …"));
           setTimeout(() => openChamber(kid, Siegel.wordKey(inp.value, B.salt, kid)).then(ok => {
-            if (!ok) { A.sfx("fehler"); toast("📡 Nur Rauschen. Das war nicht der richtige Funkspruch."); return; }
+            if (!ok) { A.sfx("fehler"); toast(T("📡 Nur Rauschen. Das war nicht der richtige Funkspruch.")); return; }
             saveSoon(); A.sfx("chor");
-            if (S.hub) { closePanel(); play(EIN[kid]); } else { toast("📡 Das Siegel ist gebrochen. Lies das Logbuch auf der Brücke.", "gold"); openMenu(); }
+            if (S.hub) { closePanel(); play(EIN[kid]); } else { toast(T("📡 Das Siegel ist gebrochen. Lies das Logbuch auf der Brücke."), "gold"); openMenu(); }
           }), 60);
         };
         inp.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
-        row.appendChild(inp); row.appendChild(h("button", { cls: "btn", type: "button", on: { click: send } }, "Senden"));
+        row.appendChild(inp); row.appendChild(h("button", { cls: "btn", type: "button", on: { click: send } }, T("Senden")));
         wrap.appendChild(row);
       }
     }
     // ---- Name des Kapitäns ----
-    wrap.appendChild(h("h3", {}, "Name des Kapitäns"));
+    wrap.appendChild(h("h3", {}, T("Name des Kapitäns")));
     const nameRow = h("div", { cls: "bchat-row" });
     const nameIn = h("input", { type: "text", maxlength: "24", placeholder: W.kapitaen || "Nemo", autocomplete: "off" });
     nameIn.value = (S.einstellungen.name || "");
     nameRow.appendChild(nameIn);
     nameRow.appendChild(h("button", { cls: "btn", type: "button", on: { click: () => {
-      S.einstellungen.name = nameIn.value.trim().slice(0, 24); saveSoon(); toast("⚓ Willkommen an Bord, Kapitän " + capName() + "!"); openMenu(); } } }, "Speichern"));
+      S.einstellungen.name = nameIn.value.trim().slice(0, 24); saveSoon(); toast(T("⚓ Willkommen an Bord, Kapitän {name}!", { name: capName() })); openMenu(); } } }, T("Speichern")));
     wrap.appendChild(nameRow);
-    wrap.appendChild(h("p", { cls: "muted small" }, `So nennt Dich die Crew. Leer lassen = „${esc(W.kapitaen || "Nemo")}“.`));
-    wrap.appendChild(h("h3", {}, "Spiel"));
-    wrap.appendChild(h("button", { cls: "btn danger", type: "button", on: { click: newGame } }, "✦ Neues Spiel beginnen"));
-    wrap.appendChild(h("p", { cls: "muted small" }, "Abzeichen und freigeschaltete Enden bleiben erhalten. Gespeichert wird automatisch am Pi."));
-    openPanel("☰ Menü", wrap);
+    wrap.appendChild(h("p", { cls: "muted small" }, T("So nennt Dich die Crew. Leer lassen = {name}.", { name: qu(esc(W.kapitaen || "Nemo")) })));
+    wrap.appendChild(h("h3", {}, T("Spiel")));
+    wrap.appendChild(h("button", { cls: "btn danger", type: "button", on: { click: newGame } }, T("✦ Neues Spiel beginnen")));
+    wrap.appendChild(h("p", { cls: "muted small" }, T("Abzeichen und freigeschaltete Enden bleiben erhalten. Gespeichert wird automatisch am Pi.")));
+    openPanel("☰ " + T("Menü"), wrap);
   }
   function drawSound() {
     const b = $("#snd");
     b.textContent = !S.einstellungen.ton ? "🔇" : A.running() ? "🔊" : "🔈";
-    b.title = !S.einstellungen.ton ? "Ton ist aus" : A.running() ? "Ton ist an" : "Antippen, um den Ton zu starten";
+    b.title = !S.einstellungen.ton ? T("Ton ist aus") : A.running() ? T("Ton ist an") : T("Antippen, um den Ton zu starten");
   }
   function newGame() {
-    if (S.szene || S.hub) { if (!confirm("Neues Spiel beginnen? Der aktuelle Fortschritt geht verloren (Abzeichen und Enden bleiben).")) return; }
+    if (S.szene || S.hub) { if (!confirm(T("Neues Spiel beginnen? Der aktuelle Fortschritt geht verloren (Abzeichen und Enden bleiben)."))) return; }
     S = fresh(S); dirty = true; save();
     closePanel(); $("#title").hidden = true; drawEnergy(); drawHull(); drawSound();
     A.init();
@@ -1426,12 +1456,12 @@
     const has = S.szene || S.hub;
     const btns = $("#title-btns");
     btns.innerHTML = "";
-    if (has) btns.appendChild(h("button", { cls: "btn primary big", type: "button", on: { click: () => { A.init(); t.hidden = true; resume(); } } }, "▶ Weiterspielen"));
-    btns.appendChild(h("button", { cls: "btn big" + (has ? "" : " primary"), type: "button", on: { click: () => { A.init(); newGame(); } } }, has ? "✦ Neues Spiel" : "▶ Abtauchen"));
-    if (has) $("#title-info").textContent = (S.kapitel === 0 ? "Prolog" : "Kapitel " + S.kapitel) + " · " + (W.kapitel[String(S.kapitel)] || "");
+    if (has) btns.appendChild(h("button", { cls: "btn primary big", type: "button", on: { click: () => { A.init(); t.hidden = true; resume(); } } }, T("▶ Weiterspielen")));
+    btns.appendChild(h("button", { cls: "btn big" + (has ? "" : " primary"), type: "button", on: { click: () => { A.init(); newGame(); } } }, has ? T("✦ Neues Spiel") : T("▶ Abtauchen")));
+    if (has) $("#title-info").textContent = kapN(S.kapitel || 0) + " · " + (W.kapitel[String(S.kapitel)] || "");
   }
   function resume() {
-    if (S.kapitel != null) $("#chap").textContent = (S.kapitel === 0 ? "Prolog" : "Kapitel " + S.kapitel) + " · " + (W.kapitel[String(S.kapitel)] || "");
+    if (S.kapitel != null) $("#chap").textContent = kapN(S.kapitel || 0) + " · " + (W.kapitel[String(S.kapitel)] || "");
     if (S.szene && W.szenen[S.szene]) {
       // an der zuletzt gezeigten Zeile wieder einsteigen
       const steps = W.szenen[S.szene].steps;
@@ -1485,7 +1515,7 @@
   $("#menu").addEventListener("click", () => { A.init(); openMenu(); });
   $("#snd").addEventListener("click", () => {
     // Ton soll an sein, läuft aber noch nicht (iPhone braucht einen Fingertipp): nur einschalten, nicht umschalten
-    if (S.einstellungen.ton && !A.running()) { A.init(); setTimeout(drawSound, 300); toast("🔊 Ton ist an"); return; }
+    if (S.einstellungen.ton && !A.running()) { A.init(); setTimeout(drawSound, 300); toast(T("🔊 Ton ist an")); return; }
     A.init(); S.einstellungen.ton = !S.einstellungen.ton; A.setOn(S.einstellungen.ton); drawSound(); saveSoon();
   });
   // jeder Fingertipp darf den Ton wecken
@@ -1501,14 +1531,14 @@
       S = old && old.v === 1 && !old.neu ? Object.assign(fresh(), old) : fresh(old || {});
       delete S._gespeichert;
       S.kammern = S.kammern || {};
-      if (!(await openChamber(B.kette[0]))) throw new Error("Die Startkammer lässt sich nicht öffnen.");
+      if (!(await openChamber(B.kette[0]))) throw new Error(T("Die Startkammer lässt sich nicht öffnen."));
       const akt = Math.max(0, ...W.akte.filter(a => a.ab <= (S.kapitel || 0)).map(a => a.nr));
       for (let i = 1; i <= Math.min(akt, B.kette.length - 1); i++) await openChamber(B.kette[i]);
       for (const kid of Object.keys(S.kammern)) await openChamber(kid);
-      remember();
+      sprachWechsel(); bauteileNachtragen(); remember();
       A.setSilentOk(S.einstellungen.lautlos !== false); A.setOn(S.einstellungen.ton); drawSound(); drawEnergy(); drawHull(); if (MEER) MEER.quality(S.einstellungen.grafik || "auto");
       $("#loading").hidden = true;
       title();
     })
-    .catch(err => { $("#loading").innerHTML = "Die Geschichte konnte nicht geladen werden.<br><small>" + esc(err.message) + "</small>"; });
+    .catch(err => { $("#loading").innerHTML = T("Die Geschichte konnte nicht geladen werden.") + "<br><small>" + esc(err.message) + "</small>"; });
 })();

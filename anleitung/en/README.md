@@ -11,7 +11,7 @@ and no prior knowledge needed. Allow about an hour for everything.
 > The guide is written so you can do everything on your own. If you get stuck, ask [Claude](https://claude.ai):
 > describe what you're trying to do and where you're stuck – that usually works quickly.
 
-> 🌐 The interface is available in English and German. The **story mode** is German only for now.
+> 🌐 The interface and the **story mode** are available in English and German.
 
 ## Contents
 

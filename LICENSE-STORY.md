@@ -3,7 +3,7 @@
 Copyright © 2026 redcrimestrike
 
 Die Geschichte des Storymodus – alle Texte, Dialoge, Figuren, Orte, Rätsel und die Welt von
-„Nautilus – Deeper than ever“, wie sie in `myweb/story/nautilus.sealed` und (Teil 2, „A story 2“) `nautilus2.sealed` enthalten sind – steht unter der
+„Nautilus – Deeper than ever“, wie sie in `myweb/story/nautilus.sealed` und (Teil 2, „A story 2“) `nautilus2.sealed` (samt den englischen Fassungen `*.en.sealed`) enthalten sind – steht unter der
 **Creative Commons Namensnennung – Nicht kommerziell – Weitergabe unter gleichen Bedingungen 4.0 International**
 (CC BY-NC-SA 4.0).
 

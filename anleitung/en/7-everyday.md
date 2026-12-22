@@ -45,16 +45,17 @@ automatically detected **fixed costs & subscriptions**, unusually high expenses 
 There you can also **search and edit** entries and download them as **CSV** (for Excel/Numbers).
 If you change the category of an entry, Nautilus remembers it for similar entries.
 
-## Story mode (German)
+## Story mode
 
 Under **On board** a game of its own is waiting: **“Nautilus – Deeper than ever”**. Tap **▶ Play** – you are the
 captain of the Nautilus and experience a story in five acts with puzzles, a sea chart, a workshop for
 parts, an on-board computer and several endings (some are well hidden).
 
-> 🇩🇪 The story is currently **only available in German** – even when the interface is set to English.
+> 🌐 The story follows the language of the interface (**Display → Language**). You can switch at any time – your save game
+> stays; only the history of past dialogue starts afresh.
 
 - **Your name:** the story addresses you with the name from the setup. In the game menu (☰) you can change it
-  under **“Name des Kapitäns”** at any time.
+  under **“Name of the captain”** at any time.
 - **Save game:** stored on your Pi – you can start on the iPhone and continue on the PC.
 - **Reward:** whoever finds all endings gets a hidden badge and an **epic treasure chest** in the habits.
 - **Sound:** music and sounds can be switched off in the game menu; as soon as you leave the app, everything goes quiet.

@@ -48,6 +48,7 @@ Bauteile, einem Bordcomputer und mehreren Enden (manche sind gut versteckt).
 
 - **Dein Name:** Die Geschichte spricht Dich mit dem Namen aus der Einrichtung an. Im Spielmenü (☰) kannst Du ihn
   unter **„Name des Kapitäns“** jederzeit ändern.
+- **Sprache:** Die Geschichte gibt es auf Deutsch und Englisch. Sie folgt der Sprache der Oberfläche; Dein Spielstand bleibt beim Umschalten erhalten.
 - **Spielstand:** wird auf Deinem Pi gespeichert – Du kannst am iPhone anfangen und am PC weiterspielen.
 - **Belohnung:** Wer alle Enden findet, bekommt ein verstecktes Abzeichen und eine **epische Schatzkiste** bei den
   Gewohnheiten.

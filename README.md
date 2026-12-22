@@ -8,9 +8,9 @@
 Bunker: Nautilus runs on your Pi at home, is only reachable via [Tailscale](https://tailscale.com)
 and brings together in one place what is otherwise scattered across dozens of apps.
 
-> 🌐 **Language:** The interface, reports, notifications and shortcut answers are available in **English and German** –
-> choose in the setup assistant or later under *Display* (applies to all devices). The **story mode** “Nautilus – Deeper
-> than ever” is **German only** for now.
+> 🌐 **Language:** Everything is available in **English and German** – the interface, reports, notifications, shortcut answers
+> and the complete **story mode** “Nautilus – Deeper than ever” (both parts). Choose in the setup assistant or later under
+> *Display* (applies to all devices).
 
 > ⚠️ **No support:** Bunker: Nautilus is released **without support** – no help by mail or issue, no warranty.
 > The guide is written so you can do everything on your own. If you get stuck, ask [Claude](https://claude.ai):
@@ -37,7 +37,7 @@ and brings together in one place what is otherwise scattered across dozens of ap
   a battery estimate that learns from your charging habits, and warnings when the level is low.
 - 🎯 **Habits with a diving world** – the more consistently you stick with them, the deeper the Nautilus dives:
   ranks, daily missions, treasure chests, expeditions.
-- 📖 **Story mode “Nautilus – Deeper than ever”** (German) – an adventure in five acts with puzzles, a sea chart, a workshop,
+- 📖 **Story mode “Nautilus – Deeper than ever”** – an adventure in five acts with puzzles, a sea chart, a workshop,
   an on-board computer and several (also hidden) endings. Whoever finds them all gets a real treasure chest.
   **New: “A story 2”** – the sequel with living water, animated characters and playable suspense events.
 - ✅ **Tasks, notes, clipboard, file storage, household budget.**

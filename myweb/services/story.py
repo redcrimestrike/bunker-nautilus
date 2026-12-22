@@ -59,6 +59,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import config
 from database import get_db
+from services.i18n import lang, t as _tr
 
 STORY_DIR = config.BASE_DIR / "story"
 TITLE = "Nautilus Deeper than ever: A story"
@@ -487,7 +488,13 @@ def check_event(e: Dict[str, Any]) -> List[str]:
 
 
 SEALED = {1: STORY_DIR / "nautilus.sealed", 2: STORY_DIR / "nautilus2.sealed"}
-_bundle: Dict[int, Dict[str, Any]] = {}
+# Englische Fassung: dieselben Kammern, Schlüssel und Szenen, nur mit englischen Texten – ein Spielstand passt in beiden Sprachen
+SEALED_EN = {1: STORY_DIR / "nautilus.en.sealed", 2: STORY_DIR / "nautilus2.en.sealed"}
+_bundle: Dict[str, Dict[str, Any]] = {}
+
+
+def _sealed_file(teil: int) -> Path:
+    return SEALED_EN[teil] if lang() == "en" and SEALED_EN[teil].exists() else SEALED[teil]
 
 
 def has_part(teil: int) -> bool:
@@ -503,13 +510,14 @@ def load_bundle(teil: int = 1) -> Dict[str, Any]:
     """Die versiegelte Geschichte (tools/seal_story.py im privaten Repo): Basis + verschlüsselte Kammern.
     Der Server kennt die Inhalte nicht – er reicht sie nur weiter; geöffnet wird im Browser."""
     try:
-        key = SEALED[teil].stat().st_mtime
+        path = _sealed_file(teil)
+        key = path.stat().st_mtime
     except (OSError, KeyError):
         raise StoryError("Die versiegelte Geschichte fehlt.")
     with _lock:
-        if _bundle.get(teil, {}).get("key") != key:
-            _bundle[teil] = {"key": key, "data": json.loads(SEALED[teil].read_text(encoding="utf-8"))}
-        return _bundle[teil]["data"]
+        if _bundle.get(path.name, {}).get("key") != key:
+            _bundle[path.name] = {"key": key, "data": json.loads(path.read_text(encoding="utf-8"))}
+        return _bundle[path.name]["data"]
 
 
 def fingerprint(salt: str, ident: str) -> str:
@@ -589,8 +597,7 @@ def _all_endings_reward(got: List[str], teil: int = 1) -> bool:
                 return False
         try:
             from services.notify import NORMAL, notify
-            notify("🏆 Nautilus – alle Enden gefunden!", "Für Dich liegt eine epische Schatzkiste bei den Gewohnheiten. "
-                   "Dreimal antippen – vielleicht wird sie noch wertvoller.", priority=NORMAL, tags=["trophy"], kind="feste")
+            notify(_tr("🏆 Nautilus – alle Enden gefunden!"), _tr("Für Dich liegt eine epische Schatzkiste bei den Gewohnheiten. Dreimal antippen – vielleicht wird sie noch wertvoller."), priority=NORMAL, tags=["trophy"], kind="feste")
         except Exception:
             pass
         return True
@@ -631,7 +638,7 @@ def summary(teil: int = 1) -> Dict[str, Any]:
     endings = [{"id": e["fp"], "frei": e["fp"] in got_fp, "name": e["name"] if e["fp"] in got_fp else "???", "hinweis": e["hinweis"]}
                for e in basis["enden"]]
     visible_fp = {e["fp"] for e in basis["enden"]}
-    endings += [{"id": fp, "frei": True, "name": se.get(i, "???"), "hinweis": "Ein verstecktes Ende."}
+    endings += [{"id": fp, "frei": True, "name": se.get(i, "???"), "hinweis": _tr("Ein verstecktes Ende.")}
                 for fp, i in got_fp.items() if fp not in visible_fp]
     chapter = int(save.get("kapitel") or 0)
     kodex = len(save.get("kodex", []))

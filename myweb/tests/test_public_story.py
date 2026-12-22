@@ -42,7 +42,8 @@ def test_no_godmode_in_public_repo():
 
 
 def test_story_only_sealed():
-    assert sorted(p.name for p in (BASE / "story").iterdir() if p.name != "__pycache__") == ["nautilus.sealed", "nautilus2.sealed"]
+    assert sorted(p.name for p in (BASE / "story").iterdir() if p.name != "__pycache__") == [
+        "nautilus.en.sealed", "nautilus.sealed", "nautilus2.en.sealed", "nautilus2.sealed"]
     assert not (BASE / "tools" / "seal_story.py").exists()
     b = _bundle()
     assert b["format"] == "nautilus-siegel-1" and len(b["kammern"]) >= 8
@@ -132,3 +133,37 @@ def test_fund_normalisierung():
 
 def test_spiel_bekommt_keine_fundkaestchen(client):
     assert "funde" not in client.get("/story/world").json()
+
+
+def test_english_edition_has_the_same_chambers_and_opens():
+    for name in ("nautilus", "nautilus2"):
+        de, en = (json.loads((BASE / "story" / f"{name}{x}.sealed").read_text(encoding="utf-8")) for x in ("", ".en"))
+        assert list(de["kammern"]) == list(en["kammern"]) and de["basis"]["enden_alle"] == en["basis"]["enden_alle"]
+        key = hashlib.sha256(("Nautilus · Deeper than ever · " + en["basis"]["salt"]).encode()).digest()
+        for kid in en["basis"]["kette"]:
+            p = _unseal(key, en["kammern"][kid])
+            assert p is not None, f"{name}: Kette reißt bei {kid}"
+            assert not re.search(r"[äöüßÄÖÜ„]", json.dumps([[s.get("text", ""), [o["text"] for o in s.get("opts", [])]] for z in p["welt"]["szenen"].values()
+                                                             for s in z["steps"] if s["t"] in ("say", "choice")], ensure_ascii=False))
+            nxt = list(p["schluessel"].values())
+            key = base64.b64decode(nxt[0]) if nxt else None
+
+
+def test_story_follows_the_interface_language(client):
+    from services import i18n
+    de = client.get("/story/world").json()["basis"]
+    try:
+        i18n.set_lang("en")
+        en = client.get("/story/world").json()["basis"]
+    finally:
+        i18n.set_lang("de")
+    assert en["salt"] == de["salt"] and en["enden"] != de["enden"]
+    assert client.get("/story/world").json()["basis"]["enden"] == de["enden"]
+
+
+def test_every_game_text_has_an_english_version():
+    table = json.loads((BASE / "i18n" / "en.json").read_text(encoding="utf-8"))
+    for f in ("engine.js", "ereignisse.js"):
+        src = (BASE / "static" / "story" / f).read_text(encoding="utf-8")
+        keys = {json.loads('"' + k + '"') for k in re.findall(r'\bT\("((?:[^"\\]|\\.)*)"', src)}
+        assert keys and not keys - set(table), f"{f}: ohne englische Fassung: {sorted(keys - set(table))[:5]}"

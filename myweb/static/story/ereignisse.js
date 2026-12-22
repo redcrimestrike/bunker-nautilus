@@ -4,6 +4,7 @@
    Jede Szene: Erklärkarte → 3-2-1 → Spiel. Mit dem Finger, der Maus und der Tastatur spielbar, „Ruhiger“ macht es leichter. */
 (function () {
   "use strict";
+  const T = window.T || ((s, v) => { for (const k in (v || {})) s = s.split("{" + k + "}").join(v[k]); return s; });
   const A = () => window.StoryAudio;
   const WIE = {
     flucht: "Zieh den Finger hinauf und hinunter (oder Pfeiltasten): So steuerst Du die Nautilus an Felsen, Minen und Torpedos vorbei.",
@@ -28,11 +29,11 @@
     const cfg = { v, ruhig: !!o.ruhig, leise: !!o.leise, leben };
     G = null; size(); on(window, "resize", size);
     backdrop();
-    const card = el("ev-card", `<small>⚠ Spannung</small><b>${esc(e.titel)}</b><p>${esc(e.text)}</p><p class="wie">${WIE[e.art]}</p>`);
-    const go = el("btn primary big", "Los!", "button"); go.type = "button"; card.appendChild(go);
-    const calm = el("btn", o.ruhig ? "🌊 Ruhiger Modus: an" : "🌊 Ruhiger Modus: aus", "button"); calm.type = "button"; card.appendChild(calm);
+    const card = el("ev-card", `<small>⚠ ${T("Spannung")}</small><b>${esc(e.titel)}</b><p>${esc(e.text)}</p><p class="wie">${T(WIE[e.art])}</p>`);
+    const go = el("btn primary big", T("Los!"), "button"); go.type = "button"; card.appendChild(go);
+    const calm = el("btn", o.ruhig ? T("🌊 Ruhiger Modus: an") : T("🌊 Ruhiger Modus: aus"), "button"); calm.type = "button"; card.appendChild(calm);
     calm.onclick = () => { o.onRuhig(!o.ruhig); start(e, Object.assign({}, o, { ruhig: !o.ruhig })); };
-    if (o.skip) { const s = el("btn ghost", o.skipText || "Überspringen", "button"); s.type = "button"; s.onclick = () => { stop(); o.onWin(true); }; card.appendChild(s); }
+    if (o.skip) { const s = el("btn ghost", o.skipText || T("Überspringen"), "button"); s.type = "button"; s.onclick = () => { stop(); o.onWin(true); }; card.appendChild(s); }
     box.appendChild(card);
     go.onclick = () => { if (A()) A().init(); card.remove(); countdown(() => run(e, cfg, o)); };
     setTimeout(() => go.focus(), 60);
@@ -78,11 +79,11 @@
     cancelAnimationFrame(raf); G = null; cleanup.forEach(f => f()); cleanup = []; o.onTry();
     [...box.children].forEach(c => { if (c !== cv) c.remove(); });
     on(window, "resize", () => { size(); backdrop(); });
-    const card = el("ev-card", `<small>Nicht geschafft</small><b>${esc(e.titel)}</b><p>${o.fehl ? "Das ging schief. Du kannst es noch einmal versuchen – oder mit den Folgen leben." : "Durchatmen. Noch einmal."}</p>`);
+    const card = el("ev-card", `<small>${T("Nicht geschafft")}</small><b>${esc(e.titel)}</b><p>${o.fehl ? T("Das ging schief. Du kannst es noch einmal versuchen – oder mit den Folgen leben.") : T("Durchatmen. Noch einmal.")}</p>`);
     const b = (cls, t, f) => { const x = el(cls, t, "button"); x.type = "button"; x.onclick = f; card.appendChild(x); };
-    b("btn primary big", "↺ Noch einmal", () => start(e, Object.assign({}, o, { skip: true, skipText: "Überspringen (ohne Abzeichen)" })));
-    if (o.fehl) b("btn", "Weiter – mit den Folgen", () => { stop(); o.onFail(); });
-    else b("btn ghost", "Überspringen (ohne Abzeichen)", () => { stop(); o.onWin(true); });
+    b("btn primary big", T("↺ Noch einmal"), () => start(e, Object.assign({}, o, { skip: true, skipText: T("Überspringen (ohne Abzeichen)") })));
+    if (o.fehl) b("btn", T("Weiter – mit den Folgen"), () => { stop(); o.onFail(); });
+    else b("btn ghost", T("Überspringen (ohne Abzeichen)"), () => { stop(); o.onWin(true); });
     box.appendChild(card);
   }
   function stop() { cancelAnimationFrame(raf); G = null; cleanup.forEach(f => f()); cleanup = []; if (window.Meer) window.Meer.pause(false); if (box) { box.hidden = true; box.innerHTML = ""; box.classList.remove("weh"); } }
@@ -156,7 +157,7 @@
     // ---------- Schleichfahrt: nur bewegen, wenn niemand lauscht ----------
     schleich(api, cfg) {
       const need = cfg.v[0] * (cfg.ruhig ? .8 : 1), tempo = cfg.v[1] * (cfg.ruhig ? .72 : 1) * (cfg.leise ? .8 : 1);
-      const btn = el("ev-btn", "Fahrt (halten)", "button"), h = { an: 0 }; api.foot.appendChild(btn); hold(btn, h); keyboard();
+      const btn = el("ev-btn", T("Fahrt (halten)"), "button"), h = { an: 0 }; api.foot.appendChild(btn); hold(btn, h); keyboard();
       let ph = "ruhig", pt = 1.8, prog = 0, t = 0, laut = 0, sx = 0, ms = motes(50), v = 0;
       const nxt = () => { if (ph === "ruhig") { ph = "warn"; pt = .95 / Math.sqrt(tempo); if (A()) A().sfx("tropfen"); } else if (ph === "warn") { ph = "strahl"; pt = 1.7; if (A()) A().sfx("sonar"); } else { ph = "ruhig"; pt = rnd(1.1, 3.0) / tempo; } };
       return {
@@ -177,7 +178,7 @@
           g.save(); g.translate(hx, hy); g.scale(k, k); const m = g.createLinearGradient(0, -60, 0, 40); m.addColorStop(0, "#46525e"); m.addColorStop(1, "#05070a"); g.fillStyle = m; g.beginPath(); [[-250, 4], [-190, -26], [-40, -32], [-20, -70], [50, -70], [70, -32], [190, -24], [250, 2], [190, 28], [-190, 30]].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill(); g.fillStyle = red ? "#ff3a2a" : war ? "#ffc24a" : "#4a6a50"; [-150, -50, 50, 150].forEach(x => { g.beginPath(); g.arc(x, -2, 6, 0, 7); g.fill(); }); g.restore(); if (red) glow(hx, hy, 170, "rgba(255,60,40,.5)");
           g.fillStyle = "#03080d"; g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= 24; i++) g.lineTo(i / 24 * W, H * .8 - 26 * Math.sin(i * 1.3 + sx * .012) - 16 * Math.sin(i * 2.9 + sx * .02)); g.lineTo(W, H); g.fill();
           sub(W * (.12 + .72 * clamp(prog / need, 0, 1)), H * .68 + Math.sin(t * 1.3) * 3, clamp(W / 1300, .42, .7), { lamp: 0, hit: api.unver > .9 });
-          text(red ? "STILL!" : war ? "Achtung …" : v > .3 ? "Schleichfahrt" : "Weiter – sie lauschen gerade nicht", H * .48, red ? "#ff8a7a" : war ? "#ffd27a" : "#9fd0e8", red ? 34 : 18);
+          text(red ? T("STILL!") : war ? T("Achtung …") : v > .3 ? T("Schleichfahrt") : T("Weiter – sie lauschen gerade nicht"), H * .48, red ? "#ff8a7a" : war ? "#ffd27a" : "#9fd0e8", red ? 34 : 18);
           const bw = Math.min(260, W * .6); g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(W / 2 - bw / 2, H * .5 + 14, bw, 6); g.fillStyle = laut > .5 ? "#ff8a4a" : "#5dff9a"; g.fillRect(W / 2 - bw / 2, H * .5 + 14, bw * (.06 + laut * .9), 6);
           if (!api.over) document.body.dataset.evStrahl = red || war ? "1" : "0";
         },
@@ -213,7 +214,7 @@
     // ---------- Druck halten ----------
     druck(api, cfg) {
       const dur = cfg.v[0] * (cfg.ruhig ? .8 : 1), st = cfg.v[1] * (cfg.ruhig ? .66 : 1);
-      const l = { an: 0 }, r = { an: 0 }, bl = el("ev-btn", "◀ Gegen", "button"), br = el("ev-btn", "Gegen ▶", "button"); api.foot.append(bl, br); hold(bl, l); hold(br, r); keyboard();
+      const l = { an: 0 }, r = { an: 0 }, bl = el("ev-btn", T("◀ Gegen"), "button"), br = el("ev-btn", T("Gegen ▶"), "button"); api.foot.append(bl, br); hold(bl, l); hold(br, r); keyboard();
       let t = 0, x = 0, v = 0, z = 0, zz = 0, out = 0, kick = 0, good = 0; const breit = cfg.ruhig ? .3 : .23;
       return {
         step(dt) {
@@ -231,7 +232,7 @@
           g.strokeStyle = bad ? "#c0503a" : "#3fd17a"; g.beginPath(); g.arc(cx, cy, R, an(clamp(z - breit, -1, 1)), an(clamp(z + breit, -1, 1))); g.stroke();
           for (let i = -10; i <= 10; i++) { const a = an(i / 10); g.strokeStyle = "rgba(220,240,255,.5)"; g.lineWidth = i % 5 ? 1.5 : 3.5; g.beginPath(); g.moveTo(cx + Math.cos(a) * R * .8, cy + Math.sin(a) * R * .8); g.lineTo(cx + Math.cos(a) * R * .88, cy + Math.sin(a) * R * .88); g.stroke(); }
           g.save(); g.translate(cx, cy); g.rotate(an(x) + (bad ? Math.sin(t * 60) * .012 : 0)); g.shadowColor = "#ff8a4a"; g.shadowBlur = 16; g.fillStyle = "#ffb06a"; g.beginPath(); g.moveTo(-14, -7); g.lineTo(R * .96, 0); g.lineTo(-14, 7); g.fill(); g.restore(); g.fillStyle = "#c89a4a"; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();
-          text(bad ? "Gegensteuern!" : "Halten …", cy + 62, bad ? "#ff9a8a" : "#9ff0c0", 22);
+          text(bad ? T("Gegensteuern!") : T("Halten …"), cy + 62, bad ? "#ff9a8a" : "#9ff0c0", 22);
           if (out > .1) { g.fillStyle = `rgba(255,40,20,${out * .22})`; g.fillRect(0, 0, W, H); }
         },
       };
@@ -245,14 +246,14 @@
       return {
         step(dt) {
           t += dt; api.p = t / dur; wait -= dt; if (t >= dur) return api.end(true);
-          if (wait <= 0 && t < dur - 2) { wait = rnd(2.6, 4.4); shown++; const b = el("ev-lock", LOCK[(shown * 3) % LOCK.length]); b.style.left = rnd(8, 60) + "%"; b.style.top = rnd(24, 74) + "%"; api.box.appendChild(b); setTimeout(() => b.remove(), 2500); if (A()) A().sfx(shown % 2 ? "funk" : "tropfen"); }
+          if (wait <= 0 && t < dur - 2) { wait = rnd(2.6, 4.4); shown++; const b = el("ev-lock", T(LOCK[(shown * 3) % LOCK.length])); b.style.left = rnd(8, 60) + "%"; b.style.top = rnd(24, 74) + "%"; api.box.appendChild(b); setTimeout(() => b.remove(), 2500); if (A()) A().sfx(shown % 2 ? "funk" : "tropfen"); }
           rip.forEach(q => { q.r += dt * 380; }); rip = rip.filter(q => q.r < 900);
         },
         draw() {
           g.fillStyle = "#010207"; g.fillRect(0, 0, W, H); const c = Math.min(W, H), k = clamp(t / dur, 0, 1);
           for (let i = 0; i < 8; i++) { const r = c * (.05 + i * .075) * (1 + .03 * Math.sin(t * .8 - i * .7)); g.strokeStyle = `rgba(200,216,255,${(.42 - i * .045) * (.35 + .65 * k)})`; g.lineWidth = 1.6; g.beginPath(); g.ellipse(W / 2, H / 2, r, r * .86, 0, 0, 7); g.stroke(); }
           glow(W / 2, H / 2, c * (.1 + .28 * k), "rgba(210,222,255,.6)", .3 + .6 * k); rip.forEach(q => { g.strokeStyle = `rgba(255,120,100,${1 - q.r / 900})`; g.lineWidth = 4; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.stroke(); });
-          text(api.unver > .3 ? "Es zuckt zurück. Still …" : k < .25 ? "Nicht bewegen." : k < .6 ? "Es kommt näher." : "Es hört zu.", H * .86, api.unver > .3 ? "#ff9a8a" : "rgba(207,220,255,.75)", 18);
+          text(api.unver > .3 ? T("Es zuckt zurück. Still …") : k < .25 ? T("Nicht bewegen.") : k < .6 ? T("Es kommt näher.") : T("Es hört zu."), H * .86, api.unver > .3 ? "#ff9a8a" : "rgba(207,220,255,.75)", 18);
         },
       };
     },
@@ -269,7 +270,7 @@
       const move = d => { if (api.over || mc > 0) return; const [dx, dy, bit] = D[d]; if (m[me] & bit) { mx = me; me = me + dx + dy * cw; mc = 1; if (A()) A().sfx("tropfen"); if (me === goal) { api.p = 1; api.end(true); } } else { bump = .3; seenW[me + ":" + d] = 3; if (A()) A().sfx("metall"); if (ziel < 0) ziel = me; } };
       on(cv, "pointerdown", e => { const [px, py] = pos(me), dx = e.clientX - px, dy = e.clientY - py; if (Math.hypot(dx, dy) < 8) return; move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); });
       on(window, "keydown", e => { const k = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].indexOf(e.key); if (k >= 0) { move(k); e.preventDefault(); } if (e.key === " ") { sonar(); e.preventDefault(); } });
-      const btn = el("ev-btn", "((•)) Sonar", "button"); btn.type = "button"; api.foot.appendChild(btn); on(btn, "pointerdown", e => { e.preventDefault(); sonar(); });
+      const btn = el("ev-btn", T("((•)) Sonar"), "button"); btn.type = "button"; api.foot.appendChild(btn); on(btn, "pointerdown", e => { e.preventDefault(); sonar(); });
       const sonar = () => { if (cd > 0 || api.over) return; ping = 1; pc = me; ziel = me; cd = 1.6; if (A()) A().sfx("sonar"); };
       const mask = i => [0, 1, 2, 3].filter(d => !(m[i] & D[d][2]));
       ping = 1; pc = me;
@@ -290,7 +291,7 @@
           const [bx, by] = pos(mx), [cx, cy] = pos(me), px = cx + (bx - cx) * mc, py = cy + (by - cy) * mc; glow(px, py, S * 1.3, "rgba(120,200,255,.4)"); if (!(api.unver > 0 && Math.floor(api.unver * 10) % 2)) sub(px, py, S / 150, { lamp: 0, hit: bump > .1 });
           const [f1, f2] = pos(fx), [h1, h2] = pos(foe), qx = f1 + (h1 - f1) * fk, qy = f2 + (h2 - f2) * fk, near = clamp(1.25 - Math.hypot(qx - px, qy - py) / (S * 3.2), 0, 1), sicht = Math.max(near, ping > .1 ? .75 : 0); if (sicht > .02) { g.globalAlpha = sicht; for (let i = 0; i < 5; i++) { g.strokeStyle = `rgba(255,${120 - i * 14},${110 - i * 14},${.8 - i * .14})`; g.lineWidth = 2; g.beginPath(); g.ellipse(qx, qy, S * (.1 + i * .09) * (1 + .1 * Math.sin(t * 7 + i)), S * (.08 + i * .07), t * .6 + i, 0, 7); g.stroke(); } g.globalAlpha = 1; }
           if (near > .25) { g.fillStyle = `rgba(255,30,20,${near * .16 * (.6 + .4 * Math.sin(t * 9))})`; g.fillRect(0, 0, W, H); }
-          text(ziel >= 0 ? "Es hat Dich gehört." : near > .3 ? "Es ist ganz nah …" : "Zum Licht.", H - 118, ziel >= 0 || near > .3 ? "#ff9a8a" : "#9fd0e8", 17);
+          text(ziel >= 0 ? T("Es hat Dich gehört.") : near > .3 ? T("Es ist ganz nah …") : T("Zum Licht."), H - 118, ziel >= 0 || near > .3 ? "#ff9a8a" : "#9fd0e8", 17);
           api.debug = { me, goal, path, D, m, move, foe };
         },
       };

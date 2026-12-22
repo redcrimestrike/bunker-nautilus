@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from auth import require_auth
 from services import story
+from services.i18n import t as _tr
 from templating import templates
 
 router = APIRouter(tags=["story"], dependencies=[Depends(require_auth)])
@@ -14,13 +15,13 @@ router = APIRouter(tags=["story"], dependencies=[Depends(require_auth)])
 
 def _part(teil: int = 1) -> int:
     if teil not in story.PARTS or not story.has_part(teil):
-        raise HTTPException(status_code=404, detail="Diesen Teil der Geschichte gibt es (noch) nicht.")
+        raise HTTPException(status_code=404, detail=_tr("Diesen Teil der Geschichte gibt es (noch) nicht."))
     return teil
 
 
 def _open(teil: int = Depends(_part)) -> int:
     if not story.unlocked(teil):
-        raise HTTPException(status_code=403, detail="Teil 2 öffnet sich, sobald Du in Teil 1 ein Ende gefunden hast.")
+        raise HTTPException(status_code=403, detail=_tr("Teil 2 öffnet sich, sobald Du in Teil 1 ein Ende gefunden hast."))
     return teil
 
 
