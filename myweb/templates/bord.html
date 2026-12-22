@@ -320,7 +320,7 @@
     #title .tag { color: #d9b56a; font-family: Georgia, serif; font-style: italic; letter-spacing: .06em; }
     #title-btns { display: grid; gap: 10px; }
     #title-info { color: var(--muted); font-size: .85rem; min-height: 1.2em; }
-    .teile { display: flex; gap: 8px; justify-content: center; margin-top: 14px; } .teile a { color: #cfe2ff; text-decoration: none; font-size: .86rem; padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 99px; border: 1px solid var(--line); background: rgba(4, 12, 24, .6); } .teile a.on { border-color: rgba(217, 181, 106, .6); color: #ffe6b0; }
+    .teile { display: flex; gap: 8px; justify-content: center; margin-top: 14px; } .teile a { color: #cfe2ff; text-decoration: none; font-size: .86rem; padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 99px; border: 1px solid var(--line); background: rgba(4, 12, 24, .6); } .teile .zu { color: #8fa3bd; font-size: .86rem; padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 99px; border: 1px dashed var(--line); background: rgba(4, 12, 24, .6); } .teile-info { margin: 0; color: var(--muted); font-size: .8rem; text-align: center; } .teile a.on { border-color: rgba(217, 181, 106, .6); color: #ffe6b0; }
     #loading { position: fixed; z-index: 60; inset: 0; display: grid; place-content: center; text-align: center; color: var(--muted); background: #01060d; }
     /* Laptop/PC: Brücke als Seitenleiste rechts – das Bild bleibt frei; Text etwas größer */
     @media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
@@ -357,7 +357,8 @@
       <div class="t-foot">
         <div id="title-btns"></div>
         <div id="title-info"></div>
-        {% if teil2 %}<nav class="teile" id="title-teile"><a href="/bord"{% if teil == 1 %} class="on" aria-current="page"{% endif %}>{{ _("Teil 1") }}</a><a href="/bord?teil=2"{% if teil == 2 %} class="on" aria-current="page"{% endif %}>{{ _("Teil 2") }}</a></nav>{% endif %}
+        {% if teil2 %}<nav class="teile" id="title-teile"><a href="/bord"{% if teil == 1 %} class="on" aria-current="page"{% endif %}>{{ _("Teil 1") }}</a>{% if teil2_offen %}<a href="/bord?teil=2"{% if teil == 2 %} class="on" aria-current="page"{% endif %}>{{ _("Teil 2") }}</a>{% else %}<span class="zu">🔒 {{ _("Teil 2") }}</span>{% endif %}</nav>
+        {% if not teil2_offen %}<p class="teile-info">{{ _("Teil 2 öffnet sich mit Deinem ersten Ende in Teil 1.") }}</p>{% endif %}{% endif %}
       </div>
     </div>
 

@@ -3,7 +3,7 @@ from typing import Any, Dict
 
 import config
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from auth import require_auth
 from services import story
@@ -15,6 +15,12 @@ router = APIRouter(tags=["story"], dependencies=[Depends(require_auth)])
 def _part(teil: int = 1) -> int:
     if teil not in story.PARTS or not story.has_part(teil):
         raise HTTPException(status_code=404, detail="Diesen Teil der Geschichte gibt es (noch) nicht.")
+    return teil
+
+
+def _open(teil: int = Depends(_part)) -> int:
+    if not story.unlocked(teil):
+        raise HTTPException(status_code=403, detail="Teil 2 öffnet sich, sobald Du in Teil 1 ein Ende gefunden hast.")
     return teil
 
 
@@ -31,21 +37,24 @@ def _world(teil: int) -> Dict[str, Any]:
 
 @router.get("/bord", response_class=HTMLResponse)
 def bord(request: Request, teil: int = Depends(_part)):
-    return templates.TemplateResponse(request, "bord.html", {"title": story.TITLES[teil], "teil": teil, "teil2": story.has_part(2)})
+    if not story.unlocked(teil):
+        return RedirectResponse("/bord", status_code=303)
+    return templates.TemplateResponse(request, "bord.html", {"title": story.TITLES[teil], "teil": teil, "teil2": story.has_part(2),
+                                                             "teil2_offen": story.unlocked(2)})
 
 
 @router.get("/story/world")
-def story_world(teil: int = Depends(_part)) -> Dict[str, Any]:
+def story_world(teil: int = Depends(_open)) -> Dict[str, Any]:
     return _world(teil)
 
 
 @router.get("/story/save")
-def story_get_save(teil: int = Depends(_part)) -> Dict[str, Any]:
+def story_get_save(teil: int = Depends(_open)) -> Dict[str, Any]:
     return {"save": story.get_save(teil)}
 
 
 @router.put("/story/save")
-async def story_put_save(request: Request, teil: int = Depends(_part)) -> Dict[str, Any]:
+async def story_put_save(request: Request, teil: int = Depends(_open)) -> Dict[str, Any]:
     try:
         data = await request.json()
     except Exception:
@@ -57,7 +66,7 @@ async def story_put_save(request: Request, teil: int = Depends(_part)) -> Dict[s
 
 
 @router.delete("/story/save")
-def story_reset(teil: int = Depends(_part)) -> Dict[str, Any]:
+def story_reset(teil: int = Depends(_open)) -> Dict[str, Any]:
     return story.reset_save(teil)
 
 

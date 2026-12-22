@@ -101,7 +101,7 @@
     if (S.log.length > 300) S.log = S.log.slice(-300);
     fetch("/story/save" + Q, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(S), keepalive: !!keepalive })
       .then(r => { if (!r.ok) throw new Error(r.status); $("#savedot").classList.remove("err"); return r.json(); })
-      .then(j => { if (j && j.kiste) toast("🏆 Alle Enden! Eine epische Schatzkiste wartet in Deiner Tauch-Welt bei den Gewohnheiten.", "gold"); })
+      .then(j => { if (j && j.teil2) toast("🔓 Dein erstes Ende! Teil 2 ist jetzt offen – am Titelbild oder bei „An Bord“.", "gold"); if (j && j.kiste) toast("🏆 Alle Enden! Eine epische Schatzkiste wartet in Deiner Tauch-Welt bei den Gewohnheiten.", "gold"); })
       .catch(() => { dirty = true; $("#savedot").classList.add("err"); })
       .finally(() => { saving = false; });
   }

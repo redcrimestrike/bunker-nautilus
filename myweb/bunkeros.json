@@ -1,7 +1,17 @@
 {
   "name": "BunkerOS",
-  "version": "V2.1.1",
+  "version": "V2.2.1",
   "history": [
+    {
+      "version": "V2.2.1",
+      "date": "2026-12-22",
+      "size": "mittel",
+      "text": "Story-Fortschritt und Reihenfolge",
+      "details": [
+        "BIG GET hat den neuen Punkt „📖 Story-Fortschritt“: Kapitel, Enden, Abzeichen und Kodex von beiden Teilen der Geschichte.",
+        "„A story 2“ öffnet sich jetzt, sobald Du in Teil 1 mindestens ein Ende gefunden hast. Wer Teil 2 schon begonnen hat, spielt einfach weiter."
+      ]
+    },
     {
       "version": "V2.1.1",
       "date": "2026-12-22",

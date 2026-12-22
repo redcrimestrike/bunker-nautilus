@@ -55,8 +55,9 @@ Bauteile, einem Bordcomputer und mehreren Enden (manche sind gut versteckt).
 - **Geheimnisse:** Nicht alles in der Geschichte zeigt sich von selbst. Und im Spielmenü liegt ein **versiegeltes Logbuch** –
   öffnen kann es nur ein Funkspruch. Wann der kommt? Wer weiß.
 - **Teil 2 – „A story 2“:** die Fortsetzung, ebenfalls fünf Akte. Du findest sie bei **An Bord** oder am Titelbild unter
-  **Teil 2**. Sie hat einen eigenen Spielstand; Teil 1 bleibt, wie er ist. Am besten spielst Du zuerst Teil 1 – Teil 2
-  erinnert sich, welche Enden Du gefunden hast.
+  **Teil 2**. Sie öffnet sich, sobald Du in Teil 1 **mindestens ein Ende** gefunden hast. Sie hat einen eigenen Spielstand;
+  Teil 1 bleibt, wie er ist – Teil 2 erinnert sich nur, welche Enden Du gefunden hast.
+- **Fortschritt am iPhone:** BIG GET → **📖 Story-Fortschritt** zeigt Kapitel, Enden, Abzeichen und Kodex.
 - **Spannungsereignisse (Teil 2):** kurze Szenen zum Mitspielen, etwa ausweichen, schleichen oder Lecks abdichten. Zu schwer
   oder zu hektisch? Im Spielmenü (☰) gibt es **Ruhiger** und **Überspringen**. Dort steht auch **Grafik: Sparsam** – das
   schont den Akku.

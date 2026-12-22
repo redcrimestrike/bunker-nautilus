@@ -494,6 +494,11 @@ def has_part(teil: int) -> bool:
     return teil in SEALED and SEALED[teil].exists()
 
 
+def unlocked(teil: int) -> bool:
+    """Teil 2 öffnet sich mit dem ersten gefundenen Ende in Teil 1. Wer Teil 2 schon begonnen hat, darf weiterspielen."""
+    return teil == 1 or bool((get_save(1) or {}).get("enden")) or get_save(teil) is not None
+
+
 def load_bundle(teil: int = 1) -> Dict[str, Any]:
     """Die versiegelte Geschichte (tools/seal_story.py im privaten Repo): Basis + verschlüsselte Kammern.
     Der Server kennt die Inhalte nicht – er reicht sie nur weiter; geöffnet wird im Browser."""
@@ -554,6 +559,7 @@ def put_save(data: Any, teil: int = 1) -> Dict[str, Any]:
     if len(raw.encode()) > SAVE_MAX:
         raise StoryError("Spielstand zu groß.")
     now = datetime.now().astimezone().isoformat(timespec="seconds")
+    war_zu = teil == 1 and has_part(2) and not unlocked(2)
     with get_db() as conn:
         if teil == 1:
             conn.execute("INSERT INTO story_save (id, data, updated_at) VALUES (1, ?, ?) "
@@ -562,6 +568,8 @@ def put_save(data: Any, teil: int = 1) -> Dict[str, Any]:
             conn.execute("INSERT INTO story_saves (teil, data, updated_at) VALUES (?, ?, ?) "
                          "ON CONFLICT(teil) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at", (teil, raw, now))
     out = {"status": "ok", "gespeichert": now}
+    if war_zu and data.get("enden"):
+        out["teil2"] = True                              # das erste Ende: Teil 2 ist ab jetzt offen
     if _all_endings_reward(data.get("enden") or [], teil):
         out["kiste"] = True
     return out
@@ -631,6 +639,7 @@ def summary(teil: int = 1) -> Dict[str, Any]:
             "kapitel_titel": shown.get("kapitel") or ("Prolog" if save.get("szene") else ""),
             "abzeichen": badges, "abzeichen_gesamt": basis["abzeichen_gesamt"] + hidden_badges,
             "enden": endings, "enden_frei": sum(1 for e in endings if e["frei"]),
+            "offen": unlocked(teil), "komplett": len(got) >= basis["enden_gesamt"], "zuletzt": save.get("_gespeichert"),
             "kodex": kodex, "kodex_gesamt": max(basis["kodex_gesamt"], kodex),
             "geheim": bool(basis.get("geheimnisse")) and len(got) < basis["enden_gesamt"]}
 

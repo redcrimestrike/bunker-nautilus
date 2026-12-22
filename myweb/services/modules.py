@@ -43,7 +43,7 @@ MODULES: List[Dict[str, Any]] = [
     {"key": "storymodus", "name": "Storymodus „Nautilus“", "icon": "📖",
      "text": "Das Spiel „Nautilus – Deeper than ever“: eine Geschichte in fünf Akten mit Rätseln, Seekarte, Werkstatt und mehreren Enden.",
      "cards": [], "nav": [], "routers": ["story"], "jobs": [],
-     "shortcuts": [], "reports": [], "tables": ["story_save", "story_saves"]},
+     "shortcuts": ["📖"], "reports": [], "tables": ["story_save", "story_saves"]},
     {"key": "feste", "name": "Adventkalender & Geburtstag", "icon": "🎄",
      "text": "Im Dezember ein Adventkalender mit Tiefsee-Geschichten, am Geburtstag Glückwünsche und Geschenke.",
      "cards": ["advent", "geburtstag"], "nav": ["advent"], "routers": [], "jobs": ["Tauchgang & Feste"],

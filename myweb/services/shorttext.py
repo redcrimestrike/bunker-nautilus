@@ -244,6 +244,40 @@ def anbord() -> str:
     return dive.status_text()
 
 
+def story_progress() -> str:
+    """BIG GET „📖 Story-Fortschritt“: Kapitel, Enden, Abzeichen und Kodex beider Teile."""
+    from services import story
+
+    def part(s) -> str:
+        if not s["offen"]:
+            return _tr("🔒 Öffnet sich mit Deinem ersten Ende in Teil 1.")
+        if s["begonnen"]:
+            stand = "▶️ " + (_tr("Prolog") if s["kapitel"] == 0 else _tr("Kapitel {n}", n=s["kapitel"]))
+            if s["kapitel_titel"] and s["kapitel_titel"] != "Prolog":
+                stand += f" · {s['kapitel_titel']}"
+        else:
+            stand = _tr("Noch nicht begonnen") if not s["enden_frei"] else _tr("Bereit für ein neues Spiel")
+        lines = [stand]
+        if s["begonnen"] or s["enden_frei"]:
+            lines.append("🌑 " + (_tr("Alle Enden gefunden") if s["komplett"] else
+                                  _tr("Enden: {a} von {b}", a=s["enden_frei"], b=len(s["enden"])) + (_tr(" (und versteckte)") if s["geheim"] else "")))
+            namen = [e["name"] for e in s["enden"] if e["frei"]]
+            if namen:
+                lines.append("   " + ", ".join(namen))
+            lines.append(_tr("🏅 {a} von {b} Abzeichen · 📜 {c} von {d} Kodex-Einträgen", a=len(s["abzeichen"]), b=s["abzeichen_gesamt"],
+                             c=s["kodex"], d=s["kodex_gesamt"]))
+        if s["begonnen"] and s["zuletzt"]:
+            lines.append(_tr("🕐 Zuletzt gespielt {wann}", wann=time_ago(s["zuletzt"], datetime.now().astimezone())))
+        return "\n".join(lines)
+
+    out = [block(_tr("📖 STORY-FORTSCHRITT"))]
+    for teil in story.PARTS:
+        if story.has_part(teil):
+            s = story.summary(teil)
+            out.append(block(s["title"], part(s)))
+    return "\n\n".join(out)
+
+
 def adventkalender() -> str:
     """BIG GET „🎄 Adventkalender“: heutiges Türchen öffnen und vorlesen."""
     from services import advent

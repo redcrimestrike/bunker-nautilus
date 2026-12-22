@@ -90,6 +90,7 @@ def get_items() -> List[Tuple[str, Callable[[], str]]]:
         ("🌤️ Wetter", shorttext.weather),
         ("📊 Wochenrückblick", weekly.weekly_report),
         ("⚓ An Bord", shorttext.anbord),
+        ("📖 Story-Fortschritt", shorttext.story_progress),
         ("📍 Wo war ich?", places.text),
         ("⚙️ My Own Way", myway.summary_text),
     ]

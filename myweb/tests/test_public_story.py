@@ -62,6 +62,10 @@ def test_second_part_opens_and_has_its_own_save(client):
         nxt = list(p["schluessel"].values())
         key = base64.b64decode(nxt[0]) if nxt else None
     assert szenen > 300 and ereignisse == 20
+    assert client.get("/bord?teil=2", follow_redirects=False).status_code == 303 and client.get("/story/world?teil=2").status_code == 403
+    assert "🔒" in client.post("/shortcuts/get", json={"text": "📖 Story-Fortschritt"}).text
+    assert client.put("/story/save", json={"v": 1, "szene": "x", "enden": ["neu"]}).json()["teil2"] is True      # erstes Ende öffnet Teil 2
+    assert "🔒" not in client.post("/shortcuts/get", json={"text": "📖 Story-Fortschritt"}).text
     assert client.get("/bord?teil=2").status_code == 200 and client.get("/bord?teil=3").status_code == 404
     assert client.put("/story/save", json={"v": 1, "szene": "x", "enden": ["neu"]}).status_code == 200
     assert client.put("/story/save?teil=2", json={"v": 1, "szene": "y"}).status_code == 200

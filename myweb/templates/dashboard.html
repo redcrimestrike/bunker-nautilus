@@ -614,7 +614,7 @@
             {% for e in st.enden %}<span class="ab-end{% if e.frei %} on{% endif %}" title="{{ e.hinweis }}"><i>{{ "🌑" if e.frei else "?" }}</i><small>{{ _(e.name) }}</small></span>{% endfor %}
           </div>
           {% if st.teil == 1 and st.geheim and not (funde and funde.gesamt) %}<p class="ab-secret">{{ _("🔒 Es gibt Dinge, die noch niemand gefunden hat.") }}</p>{% endif %}
-          <a class="btn primary ab-play" href="/bord{% if st.teil > 1 %}?teil={{ st.teil }}{% endif %}">{{ _("▶ Weiterspielen") if st.begonnen else _("▶ Spielen") }}</a>
+          {% if st.offen %}<a class="btn primary ab-play" href="/bord{% if st.teil > 1 %}?teil={{ st.teil }}{% endif %}">{{ _("▶ Weiterspielen") if st.begonnen else _("▶ Spielen") }}</a>{% else %}<p class="ab-secret">{{ _("🔒 Teil 2 öffnet sich mit Deinem ersten Ende in Teil 1.") }}</p>{% endif %}
         </div>
         {% endfor %}
         {% if funde and funde.gesamt %}{% set fu = funde %}
