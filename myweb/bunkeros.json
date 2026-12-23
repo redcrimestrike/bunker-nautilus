@@ -1,7 +1,17 @@
 {
   "name": "BunkerOS",
-  "version": "V2.3.1",
+  "version": "V2.3.2",
   "history": [
+    {
+      "version": "V2.3.2",
+      "date": "2026-12-23",
+      "size": "klein",
+      "text": "Schatzkisten: lange Namen passen in den Knopf",
+      "details": [
+        "Auf der Karte „Gewohnheiten“ ragte „Adventkalender“ aus dem Knopf der Schatzkiste und bei mehreren Kisten in die nächste hinein. Der Knopf wird jetzt so breit wie sein längstes Wort.",
+        "Auch „Haushaltsbuch“ passt jetzt sauber hinein."
+      ]
+    },
     {
       "version": "V2.3.1",
       "date": "2026-12-22",

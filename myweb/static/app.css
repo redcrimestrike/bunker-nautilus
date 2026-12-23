@@ -1670,11 +1670,11 @@ body { background-image: radial-gradient(900px 420px at 100% -10%, color-mix(in 
 /* Schatzkisten in der Karte */
 .hb-chests { background: linear-gradient(135deg, rgba(255, 181, 46, .14), rgba(255, 61, 110, .05)); }
 .hb-chest-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.chest-btn { display: grid; justify-items: center; gap: 2px; width: 84px; padding: 6px 4px 5px; border-radius: 12px; cursor: pointer;
+.chest-btn { display: grid; justify-items: center; gap: 2px; width: min-content; min-width: 84px; max-width: 100%; padding: 6px 4px 5px; border-radius: 12px; cursor: pointer;
   border: 1px solid color-mix(in srgb, var(--tier) 60%, transparent); background: color-mix(in srgb, var(--tier) 12%, var(--surface));
   color: var(--text); animation: chest-wiggle 3.2s ease-in-out infinite; }
 .chest-btn:nth-child(2n) { animation-delay: -1.1s; }
-.chest-btn small { font-size: var(--fs-1); color: var(--muted); line-height: 1.15; text-align: center; }
+.chest-btn small { font-size: var(--fs-1); color: var(--muted); line-height: 1.15; text-align: center; max-width: 100%; overflow-wrap: break-word; }
 .chest-mini { display: block; width: 52px; height: 45px; }
 .chest-mini svg, .cm-chest svg { width: 100%; height: 100%; overflow: visible; }
 .ch-band { fill: var(--tier); }
