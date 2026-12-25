@@ -261,11 +261,17 @@ def _probe_now(device: str):
     return run
 
 
+PROBE_DAYS = 14
+
+
 def _probe_devices() -> List[str]:
-    from services import battery_probe
-    rows = battery_probe.settings()
-    enabled = [r["device"] for r in rows if r["enabled"]]
-    return enabled or [r["device"] for r in rows]
+    """Geräte zur Auswahl, zuletzt gemeldete zuerst. Ob die regelmäßigen Schätzproben an sind, spielt hier keine Rolle:
+    Sonst käme bei nur einem eingeschalteten Gerät gar keine Frage. Lange stille Geräte fehlen (außer alle sind still)."""
+    import time
+    from routers.battery import latest_per_device
+    rows = sorted(latest_per_device(), key=lambda d: -(d["ts"] or 0))
+    fresh = [d["device"] for d in rows if d["ts"] and time.time() - d["ts"] < PROBE_DAYS * 86400]
+    return fresh or [d["device"] for d in rows]
 
 
 def _power(mode: str):

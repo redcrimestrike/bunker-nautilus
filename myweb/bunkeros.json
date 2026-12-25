@@ -1,7 +1,17 @@
 {
   "name": "BunkerOS",
-  "version": "V2.5.1",
+  "version": "V2.5.2",
   "history": [
+    {
+      "version": "V2.5.2",
+      "date": "2026-12-25",
+      "size": "klein",
+      "text": "BIG POST fragt wieder nach dem Gerät",
+      "details": [
+        "Bei der Akkustandschätzung über BIG POST kommt jetzt immer die Frage nach dem Gerät, sobald sich mehrere gemeldet haben. Vorher wurde ungefragt das genommen, bei dem die Schätzproben eingeschaltet sind.",
+        "Zur Auswahl stehen alle Geräte der letzten 14 Tage, das zuletzt gemeldete steht vorne."
+      ]
+    },
     {
       "version": "V2.5.1",
       "date": "2026-12-25",

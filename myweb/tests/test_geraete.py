@@ -77,6 +77,24 @@ def test_schaetzprobe_nach_anzeigename(client, monkeypatch):
     assert "Reise Handy 📱" in antwort and antwort.count("Schätzprobe") == 1
 
 
+def test_big_post_fragt_nach_dem_geraet(client, monkeypatch):
+    """Fall 66: Sind die Schätzproben nur bei einem Gerät an, wurde ungefragt dieses genommen."""
+    from services import battery_probe
+    monkeypatch.setattr(battery_probe, "notify", lambda *a, **k: [])
+    with get_db() as conn:
+        conn.execute("DELETE FROM device_status")
+    wahl = "🔋 Akkustandschätzung"
+    fragen = lambda: client.post("/shortcuts/post/questions", json={"text": wahl}).text
+    _melde(client, ALT, 30, 80)
+    battery_probe.save(ALT, True, "09:00")
+    assert fragen() == ""                                         # nur ein Gerät: nichts zu fragen
+    _melde(client, NEU, 5, 60)
+    _melde(client, "Uralt", 60 * 24 * 20, 50)
+    assert f"{NEU} · {ALT}" in fragen() and "Uralt" not in fragen()
+    antwort = client.post("/shortcuts/post", json={"text": wahl, "answers": NEU}).text
+    assert NEU in antwort and antwort.count("Schätzprobe") == 1
+
+
 def test_meldungen_verschieben_und_loeschen(client):
     from services import battery_probe
     _zwei(client)
