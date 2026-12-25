@@ -11,6 +11,7 @@ import config
 from database import get_db, meta_get, meta_set
 from services.notify import HIGH, LOW, NORMAL, channels, notify
 from utils import time_ago
+from services import geraete
 from services.i18n import t as _tr
 from services import myway
 
@@ -52,7 +53,7 @@ def estimated_low() -> None:
                 continue
             conn.execute("INSERT INTO battery_alerts (device, low) VALUES (?, 1) "
                          "ON CONFLICT(device) DO UPDATE SET low = 1", (d["device"],))
-        sent = notify(_tr("🪫 {v0}: vermutlich nur noch ≈{v1} %", v0=d['device'], v1=d['now']),
+        sent = notify(_tr("🪫 {v0}: vermutlich nur noch ≈{v1} %", v0=geraete.name(d['device']), v1=d['now']),
                       _tr("Zuletzt gemeldet: {v0} % {v1} – seither geschätzt.", v0=d['reported'], v1=time_ago(d['timestamp'], now))
                       + (f"\n{d['text'][:1].upper()}{d['text'][1:]}." if d.get("text") else ""),
                       priority=HIGH, tags=["battery"], kind="akku")
@@ -120,7 +121,7 @@ def charge_reminder(now: datetime = None) -> None:
         meta_set("charge_reminder", today)
         wake = f"{int(r['wake'])}:{int(r['wake'] % 1 * 60):02d}"
         notify(_tr("🔌 Laden nicht vergessen"),
-               _tr("{v0} hat {v1}{v2} % und hängt nicht am Kabel. Bis zum Aufstehen (≈ {wake}) wären es nur noch ≈ {v4} %.", v0=d['device'], v1='≈' if d['estimated'] else '', v2=d['now'], wake=wake, v4=round(morning)),
+               _tr("{v0} hat {v1}{v2} % und hängt nicht am Kabel. Bis zum Aufstehen (≈ {wake}) wären es nur noch ≈ {v4} %.", v0=geraete.name(d['device']), v1='≈' if d['estimated'] else '', v2=d['now'], wake=wake, v4=round(morning)),
                priority=NORMAL, tags=["electric_plug"], kind="akku")
         return
 
@@ -150,7 +151,7 @@ def day_forecast(now: datetime = None) -> None:
         meta_set(key, now.date().isoformat())
         empty = now + timedelta(hours=d["eta_hours"])
         bed = f"{int(r['bed'] % 24)}:{int(r['bed'] % 1 * 60):02d}"
-        notify(_tr("🔋 {v0} reicht heute wohl nicht", v0=d['device']),
+        notify(_tr("🔋 {v0} reicht heute wohl nicht", v0=geraete.name(d['device'])),
                _tr("Bei gewohnter Nutzung ist der Akku ({v0}{v1} %) gegen {v2} leer – Schlafenszeit ist meist ≈ {bed}. Lieber zwischendurch laden.", v0='≈' if d['estimated'] else '', v1=d['now'], v2=format(empty, '%H:%M'), bed=bed),
                priority=NORMAL, tags=["battery"], kind="akku")
 

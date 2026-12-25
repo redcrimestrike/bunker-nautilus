@@ -20,7 +20,7 @@
       {% set boot = [] %}
       {% set _x = boot.append(("Druckhülle", "dicht", "ok")) %}
       {% if power.temp is not none %}{% set _x = boot.append(("Reaktorkern", num(power.temp) ~ " °C", "ok" if power.temp <= power.target + 2 else "warn")) %}{% endif %}
-      {% for d in ((devices|rejectattr("old")|list)[:2] if on("akku") else []) %}{% set _x = boot.append((_("Energie") ~ " " ~ d.device, ("≈" if d.live.estimated else "") ~ (d.percent if d.percent is not none else "?") ~ " %", "warn" if d.level == "low" else "ok")) %}{% endfor %}
+      {% for d in ((devices|rejectattr("old")|list)[:2] if on("akku") else []) %}{% set _x = boot.append((_("Energie") ~ " " ~ (d.device|geraet), ("≈" if d.live.estimated else "") ~ (d.percent if d.percent is not none else "?") ~ " %", "warn" if d.level == "low" else "ok")) %}{% endfor %}
       {% if on("werbeblocker") and pihole.configured %}{% set _x = boot.append(("Schutzschild", pihole.state if pihole.state else "?", "ok" if pihole.state == "aktiv" else "warn")) %}{% endif %}
       {% if on("mail") and inbox.configured %}{% set _x = boot.append(("Funkverkehr", _("{n} neu", n=unread), "ok")) %}{% endif %}
       {% if on("aufgaben") %}{% set _x = boot.append(("Navigation", _("{n} Aufgaben", n=open_tasks) if open_tasks else _("Kurs frei"), "ok")) %}{% endif %}
@@ -208,7 +208,7 @@
           {% set p = d.percent if d.percent is not none else 0 %}
           {% set lv = d.live %}
           <article class="device lvl-{{ d.level }}{% if d.stale %} stale{% endif %}{% if lv.charging %} is-charging{% endif %}{% if lv.estimated %} is-estimated{% endif %}">
-            <div class="gauge" role="img" aria-label="{{ d.device }}: {{ _('etwa ') if lv.estimated }}{{ d.percent }} %{{ _(', lädt') if lv.charging }}">
+            <div class="gauge" role="img" aria-label="{{ d.device|geraet }}: {{ _('etwa ') if lv.estimated }}{{ d.percent }} %{{ _(', lädt') if lv.charging }}">
               <svg viewBox="0 0 68 68">
                 <circle cx="34" cy="34" r="28" fill="none" stroke="var(--track)" stroke-width="7"/>
                 <circle class="gauge-arc" cx="34" cy="34" r="28" fill="none" stroke="var(--lvl)" stroke-width="7" stroke-linecap="round"
@@ -218,7 +218,7 @@
               {% if lv.charging %}<span class="gauge-bolt" title="{{ _("lädt") }}">{{ icon("bolt", 13) }}</span>{% endif %}
             </div>
             <div class="device-body">
-              <div class="device-name"><span class="device-kind" aria-hidden="true">{{ _(d.kind) }}</span><span class="device-title">{{ _(d.device) }}</span>
+              <div class="device-name"><span class="device-kind" aria-hidden="true">{{ _(d.kind) }}</span><span class="device-title">{{ d.device|geraet }}</span><button class="device-edit" type="button" data-geraet="{{ d.device }}" data-name="{{ d.device|geraet }}" aria-label="{{ _("{v0} umbenennen und Meldungen ansehen", v0=d.device|geraet) }}" title="{{ _("Umbenennen · Meldungen") }}">{{ icon("edit", 15) }}</button>
                 {% if d.silent %}<span class="dpill warn">{{ icon("offline", 12) }} {{ _("still") }}</span>
                 {% elif lv.state == "full" %}<span class="dpill good">{{ icon("bolt", 12) }} {{ _("voll") }}</span>
                 {% elif lv.charging %}<span class="dpill good">{{ icon("bolt", 12) }} {{ _("lädt") }}</span>
@@ -298,7 +298,7 @@
         <div class="health">
           {% for h in health %}
           <div class="health-item">
-            <h4><i data-series="{{ h.device }}"></i>{{ _(h.device) }}</h4>
+            <h4><i data-series="{{ h.device }}"></i>{{ h.device|geraet }}</h4>
             {% if h.rate_week or h.rate_month %}
             <dl class="kv">
               <dt>{{ _("Diese Woche") }}</dt><dd>{{ (h.rate_week|num ~ _(" %/Std")) if h.rate_week else "–" }}</dd>
@@ -357,8 +357,8 @@
           <ul class="probe-list">
             {% for d in devices %}{% set pr = d.probe %}
             <li class="probe-row" data-device="{{ d.device }}">
-              <label class="probe-switch"><input type="checkbox"{% if pr and pr.enabled %} checked{% endif %}><span>{{ _(d.kind) }} {{ _(d.device) }}</span></label>
-              <input class="input probe-times" value="{{ pr.times if pr else '09:00, 13:00, 17:00, 21:00' }}" aria-label="{{ _("Uhrzeiten für {v0}", v0=d.device) }}" placeholder="09:00, 13:00, 17:00">
+              <label class="probe-switch"><input type="checkbox"{% if pr and pr.enabled %} checked{% endif %}><span>{{ _(d.kind) }} {{ d.device|geraet }}</span></label>
+              <input class="input probe-times" value="{{ pr.times if pr else '09:00, 13:00, 17:00, 21:00' }}" aria-label="{{ _("Uhrzeiten für {v0}", v0=d.device|geraet) }}" placeholder="09:00, 13:00, 17:00">
               <div class="probe-actions">
                 <button class="btn small primary" type="button" data-probe-save>{{ _("Speichern") }}</button>
                 <button class="btn small" type="button" data-probe-test>{{ _("Jetzt testen") }}</button>
@@ -1239,6 +1239,31 @@
     {% endfor %}
     <button type="button" data-open-more aria-expanded="false">{{ icon("dots", 22) }}<span>{{ _("Mehr") }}</span></button>
   </nav>
+
+  <dialog class="sheet" id="geraet-fenster" aria-labelledby="geraet-titel">
+    <div class="sheet-head">
+      <h2 id="geraet-titel">{{ icon("battery", 20) }} <span></span></h2>
+      <button class="iconbtn" type="button" data-zu aria-label="{{ _("Schließen") }}">✕</button>
+    </div>
+    <div class="sheet-body">
+      <form class="pref" id="geraet-name-form">
+        <label for="geraet-name">{{ _("Name im Bunker") }}</label>
+        <div class="geraet-zeile"><input class="input" id="geraet-name" maxlength="40" autocomplete="off" enterkeyhint="done">
+          <button class="btn primary" type="submit">{{ _("Speichern") }}</button></div>
+        <small>{{ _("Meldet sich als:") }} <b id="geraet-roh"></b><br>{{ _("Das bleibt so, geändert wird nur die Anzeige. Leer lassen = wieder dieser Name.") }}</small>
+      </form>
+      <div class="pref">
+        <span class="pref-label">{{ _("Akkumeldungen aussortieren") }}</span>
+        <small>{{ _("Ist hier eine Meldung von einem anderen Gerät gelandet? Auswählen und verschieben oder löschen.") }}</small>
+        <ul class="geraet-meldungen" id="geraet-meldungen"></ul>
+      </div>
+    </div>
+    <div class="sheet-foot geraet-fuss" id="geraet-fuss">
+      <select class="input" id="geraet-ziel" aria-label="{{ _("Zu welchem Gerät verschieben?") }}"></select>
+      <button class="btn small primary" type="button" id="geraet-verschieben">{{ _("Verschieben") }}</button>
+      <button class="btn small danger" type="button" id="geraet-loeschen">{{ _("Löschen") }}</button>
+    </div>
+  </dialog>
 
   <dialog class="sheet" id="prefs" aria-labelledby="prefs-title">
     <div class="sheet-head">

@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from database import get_db
+from services import geraete
 from services.alerts import battery_percent
 from services import charging as charging_model
 from services.cache import TTLCache
@@ -790,6 +791,12 @@ def health() -> List[Dict[str, Any]]:
     return _health_cache.get() or []
 
 
+def forget() -> None:
+    """Gemerkte Auswertungen verwerfen – z. B. wenn Meldungen einem anderen Gerät zugeordnet wurden."""
+    _health_cache.clear()
+    _slot_cache.clear()
+
+
 def profile(device: str) -> Dict[str, Any]:
     return next((h for h in health() if h["device"] == device), {})
 
@@ -1147,9 +1154,9 @@ def level_after(device: str, level: float, start_ts: float, hours: float) -> Opt
 
 def health_text_line(h: Dict[str, Any]) -> str:
     if not h["rate_week"] and not h["rate_month"]:
-        return _tr("{v0}: noch zu wenig Daten", v0=h['device'])
+        return _tr("{v0}: noch zu wenig Daten", v0=geraete.name(h['device']))
     rate = h["rate_week"] or h["rate_month"]
-    line = f"{h['device']}: Ø {str(rate).replace('.', ',')} %/Std"
+    line = f"{geraete.name(h['device'])}: Ø {str(rate).replace('.', ',')} %/Std"
     if h["range_hours"]:
         line += _tr(", eine Ladung reicht ≈ {v0}", v0=_duration_text(h['range_hours']).replace('Tagen', _tr('Tage')))
     if h["trend_percent"] is not None and abs(h["trend_percent"]) >= 10:

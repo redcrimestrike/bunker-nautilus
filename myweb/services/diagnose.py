@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional
 
 import config
 from database import meta_get, meta_set
+from services import geraete
 
 log = logging.getLogger("myweb")
 
@@ -697,7 +698,7 @@ def battery_text(hours: float = 48, name: str = "") -> str:
     if name.lower() == "alle":
         chosen = devices
     elif name:
-        chosen = [d for d in devices if name.lower() in d.lower()]
+        chosen = [d for d in devices if name.lower() in d.lower() or name.lower() in geraete.name(d).lower()]
     else:
         chosen = [d for d in devices if sets.get(d, {}).get("enabled")] or devices
     if not chosen:
@@ -719,7 +720,7 @@ def battery_text(hours: float = 48, name: str = "") -> str:
             except Exception:
                 probes = []
         st = sets.get(dev, {})
-        out.append(f"\n### {dev}")
+        out.append(f"\n### {dev}" + (f" (heißt im Bunker „{geraete.name(dev)}“)" if geraete.name(dev) != dev else ""))
         out.append(f"Schätzprobe: {'an' if st.get('enabled') else 'aus'}" + (f" · Uhrzeiten {st.get('times')}" if st.get("enabled") else ""))
         if not rows:
             out.append("⚠️ Keine einzige Meldung in diesem Zeitraum." + (f" Letzte Meldung: {fmt(before['ts'])}." if before else ""))

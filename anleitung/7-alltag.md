@@ -32,6 +32,18 @@ Du über die Leiste unten zwischen den Bereichen. Die Menüs ordnen sich nach de
 Dazu kommen **Berichte**: morgens ein Überblick über den Tag, abends eine Bilanz und sonntags ein Wochenrückblick –
 per Mitteilung und, wenn eingerichtet, per Mail.
 
+### Geräte umbenennen
+
+Neben jedem Gerät auf der Karte „Geräte“ ist ein kleiner **Stift**. Er öffnet ein Fenster mit zwei Dingen:
+
+- **Name im Bunker:** So heißt das Gerät überall – im Dashboard, im Akku-Verlauf, in Berichten, Mitteilungen und Kurzbefehlen.
+  Am Kurzbefehl änderst Du nichts, und der Akku-Verlauf bleibt erhalten. Lass das Feld leer, um den alten Namen zurückzuholen.
+- **Akkumeldungen aussortieren:** Ist eine Meldung beim falschen Gerät gelandet, verschiebe sie zum richtigen oder lösche sie.
+
+> **Zwei iPhones mit derselben Apple-ID?** iCloud gleicht Kurzbefehle ab. Änderst Du bei `device` den Namen auf einem Handy,
+> ändert er sich auch am anderen, und beide landen in einem Verlauf. Schalte den Abgleich auf einem der beiden aus
+> (Einstellungen → Apps → Kurzbefehle → iCloud-Synchronisierung) und trage dann auf jedem Handy einen eigenen Namen ein.
+
 ### Haushaltsbuch-Analyse
 
 Unten in der Karte **Haushaltsbuch** öffnet **„📊 Analyse, Fixkosten & alle Einträge“** eine eigene Seite:

@@ -1,7 +1,19 @@
 {
   "name": "BunkerOS",
-  "version": "V2.3.2",
+  "version": "V2.4.1",
   "history": [
+    {
+      "version": "V2.4.1",
+      "date": "2026-12-25",
+      "size": "mittel",
+      "text": "Geräte umbenennen und Meldungen aussortieren",
+      "details": [
+        "Neben jedem Gerät ist jetzt ein Stift. Damit gibst Du ihm einen eigenen Namen, auch mit Emoji. Er erscheint überall: Dashboard, Akku-Verlauf, Berichte, Mitteilungen, BIG GET und Statistik.",
+        "Am Kurzbefehl ändert sich dabei nichts, und der Akku-Verlauf bleibt erhalten.",
+        "Ist eine Akkumeldung beim falschen Gerät gelandet, kannst Du sie im selben Fenster zum richtigen verschieben oder löschen. Der Pi lernt danach neu.",
+        "Alles auch auf Englisch. Die Anleitung erklärt, worauf Du bei zwei iPhones mit derselben Apple-ID achten musst."
+      ]
+    },
     {
       "version": "V2.3.2",
       "date": "2026-12-23",

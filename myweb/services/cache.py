@@ -67,6 +67,10 @@ class TTLCache:
         self._loaded_at = time.monotonic()
         self._attempted = True
 
+    def clear(self) -> None:
+        """Verwerfen – der nächste Abruf lädt neu."""
+        self._value, self._attempted = None, False
+
     def get(self) -> Any:
         """Liefert frische Daten; schlägt das Laden fehl, die letzten bekannten (oder None)."""
         if (_prefer_stale.get() and self._attempted and self._value is not None and not self._fresh()

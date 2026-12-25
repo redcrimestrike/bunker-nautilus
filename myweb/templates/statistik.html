@@ -78,7 +78,7 @@
       {% for d in battery %}
       <div class="dev">
         <div class="kpis">
-          <div class="kpi"><b>{{ _(d.device) }}</b><span>{{ d.reports }} {{ _("Meldungen") }}</span></div>
+          <div class="kpi"><b>{{ d.device|geraet }}</b><span>{{ d.reports }} {{ _("Meldungen") }}</span></div>
           <div class="kpi"><b>{{ d.avg_low if d.avg_low is not none else "–" }} %</b><span>{{ _("Ø tiefster Stand am Tag") }}</span></div>
           <div class="kpi"><b>{{ d.min if d.min is not none else "–" }} %</b><span>{{ _("tiefster Stand") }}</span></div>
           <div class="kpi"><b>{{ _(d.charges) }}×</b><span>{{ _("geladen") }}</span></div>

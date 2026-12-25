@@ -35,6 +35,8 @@
     return node;
   }
 
+  const nameOf = (device) => (data.names && data.names[device]) || device;   // Anzeigename (die Farbe hängt am gemeldeten)
+
   // Farbe gehört zum Gerät, nicht zur Position im Zeitraum.
   function colorOf(device) {
     const i = data.all_devices.indexOf(device);
@@ -103,7 +105,7 @@
 
     const wide = width >= 560 && series.length <= 4;
     // rechts Platz für die längste Endbeschriftung („Apple Watch 100 %“), links für „100 %“
-    const labelW = Math.max(...series.map(s => (s.device + " 100 %").length)) * 6.4;
+    const labelW = Math.max(...series.map(s => (nameOf(s.device) + " 100 %").length)) * 6.4;
     const m = { top: 12, right: wide ? Math.min(170, Math.round(labelW) + 18) : 12, bottom: 24, left: 46 };
     const now = Date.now();
     const min = now - hours * HOUR;
@@ -173,7 +175,7 @@
         const lx = width - m.right + 10;
         el("line", { x1: x(e.ms) + 5, y1: y(e.p), x2: lx - 3, y2: e.ly, stroke: "var(--grid)", "stroke-width": 1 }, svg);
         const t = el("text", { x: lx, y: e.ly + 4, class: "end-label" }, svg);
-        t.textContent = `${e.device} ${e.p} %`;
+        t.textContent = `${nameOf(e.device)} ${e.p} %`;
       }
     }
 
@@ -241,7 +243,7 @@
       const val = document.createElement("b");
       val.textContent = `${pt[1]} %${pt[2] === 1 ? " ⚡" : ""}`;
       const name = document.createElement("span");
-      name.textContent = s.device;
+      name.textContent = nameOf(s.device);
       row.append(key, val, name);
       tip.appendChild(row);
     });
@@ -279,7 +281,7 @@
       const item = document.createElement("span");
       const key = document.createElement("i");
       key.style.background = colorOf(s.device);
-      const name = document.createTextNode(s.device + " ");
+      const name = document.createTextNode(nameOf(s.device) + " ");
       const val = document.createElement("b");
       val.textContent = s.points[s.points.length - 1][1] + " %";
       item.append(key, name, val);
@@ -291,7 +293,7 @@
     table.textContent = "";
     if (!series.length) return;
     const head = table.createTHead().insertRow();
-    for (const label of ["Zeit", ...series.map((s) => s.device)]) {
+    for (const label of ["Zeit", ...series.map((s) => nameOf(s.device))]) {
       const th = document.createElement("th");
       th.textContent = label;
       head.appendChild(th);

@@ -10,6 +10,7 @@ from database import get_db, meta_get, meta_set
 from services import battery_stats, budget, habits, watch
 from services.mailer import is_configured
 from utils import german_date, num
+from services import geraete
 from services.i18n import t as _tr
 from services import myway
 
@@ -155,7 +156,7 @@ def _batteries(start: date) -> str:
             continue
         prof = profiles.get(device, {})
         live = battery_stats.live(entry)
-        lines = [f"{device}"]
+        lines = [geraete.name(device)]
         state = f"≈ {live['now']} %" if live["estimated"] else f"{live['now']} %"
         lines.append(_tr("  Jetzt: {state}", state=state) + (f" – {live['text']}" if live["text"] else ""))
         if w.get("drain"):

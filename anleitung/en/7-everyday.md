@@ -37,6 +37,19 @@ category itself (`#leisure` sets it explicitly).
 
 **Language:** palette icon (top right) → **Display** → *Sprache · Language*. It applies to all devices.
 
+### Renaming devices
+
+Next to every device on the “Devices” card there is a small **pencil**. It opens a window with two things:
+
+- **Name in the Bunker:** this is what the device is called everywhere – on the dashboard, in the battery history, in reports,
+  notifications and shortcuts. You don't change anything in the shortcut, and the battery history is kept. Leave the field empty to go
+  back to the old name.
+- **Sort out battery reports:** if a report ended up with the wrong device, move it to the right one or delete it.
+
+> **Two iPhones with the same Apple ID?** iCloud syncs shortcuts. If you change the name under `device` on one phone, it also changes
+> on the other, and both end up in one history. Turn syncing off on one of them (Settings → Apps → Shortcuts → iCloud Sync),
+> then enter a separate name on each phone.
+
 ### Budget analysis
 
 At the bottom of the **Budget** card, **“📊 Analysis, fixed costs & all entries”** opens a page of its own:

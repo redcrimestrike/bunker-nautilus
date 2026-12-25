@@ -115,5 +115,11 @@ def _battery_age_status(device):
     return battery_age.status(device)
 
 
+def _device_label(device):
+    from services import geraete
+    return geraete.name(device)
+
+
+templates.env.filters["geraet"] = _device_label
 templates.env.globals["charge_routine"] = _charge_routine
 templates.env.globals["battery_age_status"] = _battery_age_status

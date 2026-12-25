@@ -1022,6 +1022,17 @@ dialog.sheet::backdrop { background: rgba(5, 12, 24, .45); -webkit-backdrop-filt
 .device-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: var(--fs-4); line-height: 1.25; }
 .device-title { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .device-kind { margin-right: 0; }
+.device-edit { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -2px 0; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
+.device-edit::after { content: ""; position: absolute; inset: -10px; }   /* Tippfläche 44 px */
+.device-edit:hover { color: var(--accent); background: var(--track); }
+.geraet-zeile { display: flex; gap: 8px; } .geraet-zeile .input { flex: 1; min-width: 0; }
+.geraet-meldungen { list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--fs-2); }
+.geraet-meldungen li + li { border-top: 1px solid var(--border); }
+.geraet-meldungen label { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto minmax(0, 6.5em); align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.geraet-meldungen input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.geraet-meldungen b { font-variant-numeric: tabular-nums; } .geraet-meldungen small { margin: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.geraet-fuss[hidden] { display: none; } .geraet-fuss .input { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .geraet-fuss { flex-wrap: wrap; } .geraet-fuss .input { flex: 1 0 100%; } }
 .device-meta { font-size: var(--fs-1); margin-top: 1px; }
 .device-line { margin-top: 3px; font-size: var(--fs-2); }
 .device-line.strong { color: var(--text); font-weight: 550; }

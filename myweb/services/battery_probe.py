@@ -19,6 +19,7 @@ import config
 from database import get_db, meta_get, meta_set
 from services import battery_stats
 from services.notify import NORMAL, notify
+from services import geraete
 from services.i18n import t as _tr
 from utils import num
 
@@ -128,8 +129,8 @@ def _hm(hours: float) -> str:
 def probe_message(device: str, state: Optional[Dict[str, Any]], now: datetime) -> str:
     """Text der Mitteilung: Schätzung plus kurze Begründung und Bitte um Rückmeldung."""
     if not state or state.get("now") is None:
-        return (_tr("Schätzung: noch keine – von {device} gibt es noch keine Meldung.\nAntippen führt den Kurzbefehl „{v1}“ aus, dann kann der Pi zu schätzen beginnen.", device=device, v1=config.BATTERY_SHORTCUT))
-    lines = [_tr("Schätzung: ≈{v0} % ({device})", v0=state['now'], device=device)]
+        return (_tr("Schätzung: noch keine – von {device} gibt es noch keine Meldung.\nAntippen führt den Kurzbefehl „{v1}“ aus, dann kann der Pi zu schätzen beginnen.", device=geraete.name(device), v1=config.BATTERY_SHORTCUT))
+    lines = [_tr("Schätzung: ≈{v0} % ({device})", v0=state['now'], device=geraete.name(device))]
     if state.get("reported") is not None:
         since = now - timedelta(hours=state.get("age_hours") or 0)
         lines.append(_tr("Zuletzt gemeldet: {v0} % um {v1} (vor {v2}).", v0=state['reported'], v1=format(since, '%H:%M'), v2=_hm(state.get('age_hours') or 0)))
@@ -179,7 +180,7 @@ def request(device: str, slot: str, now: Optional[datetime] = None, note: str = 
     # Mehrere Geräte eingeschaltet → Gerätename in den Titel, sonst wäre unklar, wer gemeint ist
     with get_db() as conn:
         several = conn.execute("SELECT COUNT(*) FROM battery_probe_settings WHERE enabled = 1").fetchone()[0] > 1
-    title = _tr("Akkustandschätzung") + (" ✨" if note else "") + (f" · {device}" if several else "")
+    title = _tr("Akkustandschätzung") + (" ✨" if note else "") + (f" · {geraete.name(device)}" if several else "")
     send_probe_push(title, (note + "\n" if note else "") + probe_message(device, state, now))
     return {"device": device, "slot": slot, "predicted": predicted}
 
@@ -404,6 +405,13 @@ def _learn(device: str) -> None:
         w = len(part) / (len(part) + PART_PRIOR)
         value = _clamp(math.exp((1 - w) * math.log(base) + w * math.log(_clamp(_weighted_median(part)))))
         meta_set(f"battery_factor:{device}:{i}", f"{value:.3f}")
+
+
+def relearn(device: str) -> None:
+    """Lernwerte verwerfen und aus den verbliebenen Proben neu bilden (nach dem Aussortieren falscher Meldungen)."""
+    for key in [f"battery_factor:{device}"] + [f"battery_factor:{device}:{i}" for i in range(len(DAYPARTS))]:
+        meta_set(key, None)
+    _learn(device)
 
 
 def factor(device: str, hour: Optional[int] = None) -> float:

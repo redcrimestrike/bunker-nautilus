@@ -18,6 +18,7 @@ from services.notify import HIGH, LOW, NORMAL, channels, notify
 from services.notify import report as notify_report
 from services.report import morning_report
 from utils import duration, german_date, readable_time
+from services import geraete
 from services.i18n import t as _tr
 from services import myway
 
@@ -288,7 +289,7 @@ def check_silent_devices() -> None:
     now = datetime.now().astimezone()
     for entry in latest_per_device():
         device = entry["device"]
-        if device.lower() in config.SILENT_IGNORE:
+        if {device.lower(), geraete.name(device).lower()} & set(config.SILENT_IGNORE):
             continue
         try:
             last = datetime.fromisoformat(entry["timestamp"])
@@ -301,14 +302,14 @@ def check_silent_devices() -> None:
             continue
         if age > myway.get("SILENT_HOURS") * 3600 and not flagged:
             _meta_set(key, "1")
-            sent = notify(_tr("📵 {device} meldet sich nicht", device=device),
+            sent = notify(_tr("📵 {device} meldet sich nicht", device=geraete.name(device)),
                           _tr("Letzte Meldung: {v0} (vor {v1}), Akku damals {v2}.", v0=readable_time(entry['timestamp']), v1=duration(age, dative=True), v2=entry['battery']),
                           priority=NORMAL, tags=["warning"], kind="akku")
             if not sent:
                 _meta_set(key, None)
         elif age <= myway.get("SILENT_HOURS") * 3600 and flagged:
             _meta_set(key, None)
-            notify(_tr("✅ {device} ist wieder da", device=device), _tr("Neue Meldung: Akku {v0}.", v0=entry['battery']),
+            notify(_tr("✅ {device} ist wieder da", device=geraete.name(device)), _tr("Neue Meldung: Akku {v0}.", v0=entry['battery']),
                    priority=LOW, tags=["white_check_mark"], kind="akku")
 
 

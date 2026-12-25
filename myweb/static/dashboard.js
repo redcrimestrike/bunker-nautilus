@@ -752,6 +752,54 @@
     });
   });
 
+  // ---- Gerät: umbenennen, falsch zugeordnete Akkumeldungen verschieben oder löschen ----
+  (() => {
+    const win = document.getElementById("geraet-fenster");
+    if (!win || !win.showModal) return;
+    const $ = (id) => document.getElementById(id), list = $("geraet-meldungen"), foot = $("geraet-fuss"), target = $("geraet-ziel");
+    const reload = () => (window.bnReload ? bnReload() : location.reload());
+    let device = "", changed = false;
+    const chosen = () => [...list.querySelectorAll("input:checked")].map((x) => Number(x.value));
+    const drawFoot = () => { const n = chosen().length; foot.hidden = !n; $("geraet-loeschen").textContent = `${T("Löschen")} (${n})`; $("geraet-verschieben").textContent = `${T("Verschieben")} (${n})`; };
+    const when = (ts) => new Date(ts * 1000).toLocaleString(window.__L === "en" ? "en-GB" : "de-AT", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+    async function load() {
+      list.textContent = T("Lädt …"); foot.hidden = true;
+      const d = await call("GET", "/battery/geraet/meldungen?device=" + encodeURIComponent(device));
+      list.textContent = "";
+      d.reports.forEach((r) => {
+        const li = document.createElement("li"), label = document.createElement("label"), box = document.createElement("input");
+        box.type = "checkbox"; box.value = r.id; box.addEventListener("change", drawFoot);
+        const t = document.createElement("span"), b = document.createElement("b"), via = document.createElement("small");
+        t.textContent = when(r.ts); b.textContent = `${String(r.battery).replace(/\s*%$/, "")} %${r.charging === 1 ? " ⚡" : ""}`; via.textContent = r.tag || "";
+        label.append(box, t, b, via); li.append(label); list.append(li);
+      });
+      target.replaceChildren(...d.others.map((o) => new Option("→ " + o.name, o.device)));
+      target.hidden = $("geraet-verschieben").hidden = !d.others.length;
+    }
+    document.querySelectorAll("[data-geraet]").forEach((btn) => btn.addEventListener("click", () => {
+      device = btn.dataset.geraet; changed = false;
+      $("geraet-titel").querySelector("span").textContent = btn.dataset.name; $("geraet-roh").textContent = device;
+      $("geraet-name").value = btn.dataset.name; $("geraet-name").placeholder = device;
+      win.showModal(); win.querySelector("[data-zu]").focus();
+      load().catch((e) => { list.textContent = T("Meldungen gerade nicht verfügbar."); fail(e); });
+    }));
+    $("geraet-name-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      try { await call("POST", "/battery/geraet/name", { device, name: $("geraet-name").value }); changed = false; win.close(); reload(); } catch (e) { fail(e); }
+    });
+    const sortOut = async (to) => {
+      const ids = chosen();
+      if (!ids.length || (!to && !confirm(ids.length === 1 ? T("Diese Meldung endgültig löschen?") : T("Diese {n} Meldungen endgültig löschen?", { n: ids.length })))) return;
+      try { await call("POST", "/battery/geraet/meldungen", to ? { device, ids, target: to } : { device, ids }); changed = true; } catch (e) { fail(e); return; }
+      load().catch(() => win.close());               // keine Meldung mehr übrig = das Gerät gibt es nicht mehr
+    };
+    $("geraet-verschieben").addEventListener("click", () => sortOut(target.value));
+    $("geraet-loeschen").addEventListener("click", () => sortOut(null));
+    win.querySelector("[data-zu]").addEventListener("click", () => win.close());
+    win.addEventListener("click", (ev) => { if (ev.target === win) win.close(); });
+    win.addEventListener("close", () => { if (changed) reload(); });
+  })();
+
   // ---- Werbeblocker: pausieren / einschalten ----
   document.querySelectorAll("[data-adblock]").forEach((btn) => {
     btn.addEventListener("click", async () => {

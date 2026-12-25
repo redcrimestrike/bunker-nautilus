@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Callable, List
 
 from utils import german_date, num, time_ago, thousands
+from services import geraete
 from services.i18n import t as _tr
 
 
@@ -48,9 +49,9 @@ def battery() -> str:
     for d in devices:
         st = battery_stats.live(d)
         if st["reported"] is None:
-            lines.append(f"• {d['device']}: {d['battery']} ({time_ago(d['timestamp'], now)})")
+            lines.append(f"• {geraete.name(d['device'])}: {d['battery']} ({time_ago(d['timestamp'], now)})")
             continue
-        head = f"• {d['device']}: {'≈' if st['estimated'] else ''}{st['now']} %"
+        head = f"• {geraete.name(d['device'])}: {'≈' if st['estimated'] else ''}{st['now']} %"
         if st["charging"]:
             head += " ⚡"
         if st["text"]:
@@ -155,7 +156,7 @@ def overview() -> str:
             st = battery_stats.live(d)
             if st["now"] is None:
                 continue
-            parts.append(f"{d['device']} {'≈' if st['estimated'] else ''}{st['now']} %{' ⚡' if st['charging'] else ''}")
+            parts.append(f"{geraete.name(d['device'])} {'≈' if st['estimated'] else ''}{st['now']} %{' ⚡' if st['charging'] else ''}")
         return "🔋 " + " · ".join(parts) if parts else _tr("🔋 noch keine Meldungen")
 
     def aufgaben() -> str:
@@ -318,7 +319,7 @@ def statistik() -> str:
 
     def akku() -> str:
         rows = stats.battery()
-        return "\n".join(_tr("🔋 {v0}: Ø tiefster Stand {v1} %, tiefster {v2} %, {v3}× geladen", v0=d['device'], v1=d['avg_low'], v2=d['min'], v3=d['charges'])
+        return "\n".join(_tr("🔋 {v0}: Ø tiefster Stand {v1} %, tiefster {v2} %, {v3}× geladen", v0=geraete.name(d['device']), v1=d['avg_low'], v2=d['min'], v3=d['charges'])
                          for d in rows if d["avg_low"] is not None)
 
     def pi() -> str:

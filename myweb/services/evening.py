@@ -11,6 +11,7 @@ from services import battery_stats, budget, habits, watch
 from services.mailer import is_configured
 from services.weather import get_weather
 from utils import german_date, num
+from services import geraete
 from services.i18n import t as _tr
 from services import myway
 
@@ -89,7 +90,7 @@ def _batteries() -> str:
         if state["reported"] is None or state["age_hours"] > 48:
             continue
         value = f"≈ {state['now']} %" if state["estimated"] else f"{state['now']} %"
-        line = f"{entry['device']}: {value}"
+        line = f"{geraete.name(entry['device'])}: {value}"
         if state["text"]:
             line += f" – {state['text']}"
         if state["now"] is not None and state["now"] <= 30 and not state["charging"]:

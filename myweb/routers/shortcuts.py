@@ -38,6 +38,7 @@ from datetime import datetime
 from services import myway
 from services import budget, evening, files, modules, habits, places, rain, report, shorttext, watch, weather_alerts, weekly
 from services.scheduler import send_report
+from services import geraete
 from services.i18n import t as _tr
 
 log = logging.getLogger("myweb")
@@ -131,7 +132,7 @@ def _probe_text() -> str:
     lines = []
     for st in battery_probe.settings():
         live = battery_stats.live(entries[st["device"]]) if st["device"] in entries else {}
-        line = f"🎯 {st['device']}: ≈{live.get('now', '?')} %"
+        line = f"🎯 {geraete.name(st['device'])}: ≈{live.get('now', '?')} %"
         if live.get("text"):
             line += f" – {live['text']}"
         line += _tr("\n   Proben {v0}", v0=_tr('an (') + st['times'] + ')' if st['enabled'] else 'aus')
@@ -255,7 +256,7 @@ def _probe_now(device: str):
         from services import battery_probe
         res = battery_probe.request(device, "kurzbefehl " + datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
         est = f"≈{res['predicted']} %" if res.get("predicted") is not None else _tr("noch keine Schätzung")
-        return _tr("🔋 {device}: Schätzprobe verschickt ({est}) – Mitteilung antippen, Antwort zählt 90 Min.", device=device, est=est)
+        return _tr("🔋 {device}: Schätzprobe verschickt ({est}) – Mitteilung antippen, Antwort zählt 90 Min.", device=geraete.name(device), est=est)
     return run
 
 
@@ -353,9 +354,10 @@ def _probe_pick(a, _c):
     devices = _probe_devices()
     word = _norm(_answer(a, 0))
     chosen = devices if not word or word == "alle" else \
-        [d for d in devices if _norm(d) == word] or [d for d in devices if word in _norm(d)]
+        [d for d in devices if _norm(geraete.name(d)) == word] or [d for d in devices if _norm(d) == word] \
+        or [d for d in devices if word in _norm(geraete.name(d)) or word in _norm(d)]
     if not chosen:
-        return _tr("„{v0}“ kenne ich nicht. Geräte: {v1}", v0=_answer(a, 0), v1=', '.join(devices))
+        return _tr("„{v0}“ kenne ich nicht. Geräte: {v1}", v0=_answer(a, 0), v1=', '.join(geraete.name(d) for d in devices))
     return "\n".join(_probe_now(d)(a, _c) for d in chosen)
 
 
@@ -384,7 +386,7 @@ def post_items() -> List[Tuple[str, List[str], Callable]]:
     if len(devices) == 1:
         items.append(("🔋 Akkustandschätzung", [], _probe_now(devices[0])))
     elif devices:
-        items.append(("🔋 Akkustandschätzung", [_tr("Welches Gerät? {v0} (leer = alle)", v0=' · '.join(devices))], _probe_pick))
+        items.append(("🔋 Akkustandschätzung", [_tr("Welches Gerät? {v0} (leer = alle)", v0=' · '.join(geraete.name(d) for d in devices))], _probe_pick))
     return modules.keep_items(alpha(items))
 
 

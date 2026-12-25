@@ -9,6 +9,7 @@ from auth import require_auth
 from database import get_db
 import config
 from services.alerts import battery_percent, check_battery
+from services import geraete
 from services.i18n import t as _tr
 from services import myway
 
@@ -144,6 +145,7 @@ def battery_history(hours: int) -> Dict[str, Any]:
         "hours": hours,
         "threshold": myway.get("BATTERY_ALERT_THRESHOLD"),
         "all_devices": all_devices,
+        "names": geraete.names(),
         "devices": devices,
     }
 
@@ -233,7 +235,7 @@ def add_battery(report: BatteryReport, background: BackgroundTasks, request: Req
         except Exception:
             pass
         return {"status": "ok", "percent": percent, "merged": True,
-                "message": _tr("{v0}: {percent} % – gleiche Meldung wie eben, zusammengelegt.", v0=report.device, percent=percent)}
+                "message": _tr("{v0}: {percent} % – gleiche Meldung wie eben, zusammengelegt.", v0=geraete.name(report.device), percent=percent)}
     if charging != 1 and last and last["percent"] is not None and percent is not None \
             and percent - last["percent"] >= RISE_MIN and 0 <= ts - last["ts"] <= RISE_WINDOW_S:
         # Akku ist seit der letzten Meldung gestiegen → in der Zwischenzeit wurde geladen
@@ -268,7 +270,7 @@ def add_battery(report: BatteryReport, background: BackgroundTasks, request: Req
         state += _tr(" – Schätzprobe: ") + (_tr("genau getroffen 🎯") if miss < 1 else _tr("{v0} % daneben", v0=format(miss, '.0f')))
         if not probe.get("by_hand"):
             state += _tr(" (automatische Meldung)")
-    return {"status": "ok", "percent": percent, "message": _tr("{v0}: {percent} %{state} gespeichert.", v0=report.device, percent=percent, state=state)}
+    return {"status": "ok", "percent": percent, "message": _tr("{v0}: {percent} %{state} gespeichert.", v0=geraete.name(report.device), percent=percent, state=state)}
 
 
 @router.get("")
@@ -314,3 +316,38 @@ def probe_now(body: ProbeNow, request: Request) -> Dict[str, Any]:
     if request.headers.get("x-myweb") != "1":
         raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
     return battery_probe.request(body.device, "test " + datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+
+# ---------- Geräte: Anzeigename, falsch zugeordnete Meldungen ----------
+
+class DeviceName(BaseModel):
+    device: str = Field(min_length=1, max_length=100)
+    name: str = Field(default="", max_length=200)
+
+
+class SortOut(BaseModel):
+    device: str = Field(min_length=1, max_length=100)
+    ids: List[int] = Field(min_length=1, max_length=geraete.SHOW)
+    target: Optional[str] = Field(default=None, min_length=1, max_length=100)      # ohne Ziel = löschen
+
+
+def _device_call(fn, *args) -> Dict[str, Any]:
+    try:
+        return fn(*args)
+    except geraete.DeviceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.post("/geraet/name")
+def device_rename(body: DeviceName) -> Dict[str, Any]:
+    return _device_call(geraete.rename, body.device, body.name)
+
+
+@router.get("/geraet/meldungen")
+def device_reports(device: str = Query(min_length=1, max_length=100)) -> Dict[str, Any]:
+    return _device_call(geraete.reports, device)
+
+
+@router.post("/geraet/meldungen")
+def device_sort_out(body: SortOut) -> Dict[str, Any]:
+    return _device_call(geraete.sort_out, body.device, body.ids, body.target)

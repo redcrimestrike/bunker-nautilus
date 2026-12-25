@@ -13,6 +13,7 @@ from services import power
 from services.system import get_status
 from services.weather import get_weather
 from utils import duration, german_date, num, time_ago
+from services import geraete
 from services.i18n import t as _tr
 
 
@@ -25,12 +26,12 @@ def battery_text() -> str:
     for d in devices:
         state = battery_stats.live(d)
         if state["reported"] is None:
-            lines.append(f"{d['device']}: {d['battery']} ({time_ago(d['timestamp'], now)})")
+            lines.append(f"{geraete.name(d['device'])}: {d['battery']} ({time_ago(d['timestamp'], now)})")
             continue
         if state["estimated"]:
-            line = _tr("{v0}: etwa {v1} % (gemeldet {v2} % {v3})", v0=d['device'], v1=state['now'], v2=state['reported'], v3=time_ago(d['timestamp'], now))
+            line = _tr("{v0}: etwa {v1} % (gemeldet {v2} % {v3})", v0=geraete.name(d['device']), v1=state['now'], v2=state['reported'], v3=time_ago(d['timestamp'], now))
         else:
-            line = f"{d['device']}: {state['reported']} % ({time_ago(d['timestamp'], now)})"
+            line = f"{geraete.name(d['device'])}: {state['reported']} % ({time_ago(d['timestamp'], now)})"
         if state["text"]:
             line += f" – {state['text']}"
         if state.get("activity") == "ruhend":
