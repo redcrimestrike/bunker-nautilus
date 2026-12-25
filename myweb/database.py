@@ -57,6 +57,29 @@ SCHEMA = [
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_expenses_day ON expenses (day)",
+    # Highscores: Spiele (parent_id = Untertyp von …) und ihre Ergebnisse (Zeiten in Sekunden)
+    """
+    CREATE TABLE IF NOT EXISTS highscore_boards (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        parent_id  INTEGER,
+        name       TEXT NOT NULL,
+        unit       TEXT NOT NULL DEFAULT '',
+        better     TEXT NOT NULL DEFAULT 'mehr',
+        kind       TEXT NOT NULL DEFAULT 'zahl',
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS highscore_entries (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        board_id   INTEGER NOT NULL,
+        value      REAL NOT NULL,
+        note       TEXT NOT NULL DEFAULT '',
+        day        TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_highscore_board ON highscore_entries (board_id, day, id)",
     # Gewohnheiten und ein Eintrag pro erledigtem Tag
     """
     CREATE TABLE IF NOT EXISTS habits (

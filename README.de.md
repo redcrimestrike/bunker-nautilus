@@ -37,6 +37,7 @@ und sammelt an einem Ort, was sonst über zig Apps verstreut ist.
   Bordcomputer und mehreren (auch versteckten) Enden. Wer alle findet, bekommt eine echte Schatzkiste.
   **Neu: „A story 2“** – die Fortsetzung mit lebendigem Wasser, Figuren mit Mimik und spielbaren Spannungsereignissen.
 - ✅ **Aufgaben, Notizen, Zwischenablage, Datei-Ablage, Haushaltsbuch.**
+- 🏆 **Highscores** – eigene Rekorde für jedes Spiel mit Untertypen, Zahl oder Zeit, dazu ein kleiner Tracker.
 - 🌤️ **Wetter, Wetterwarnungen und Regen-Radar** für Deine Orte.
 - 📬 **E-Mail-Postfächer** (nur lesend) mit Mitteilung bei neuer Mail.
 - 📰 **Morgen-, Abend- und Wochenbericht** per Push und Mail.

@@ -58,6 +58,18 @@ automatically detected **fixed costs & subscriptions**, unusually high expenses 
 There you can also **search and edit** entries and download them as **CSV** (for Excel/Numbers).
 If you change the category of an entry, Nautilus remembers it for similar entries.
 
+### High scores
+
+On the **High scores** card you keep your own records, whether it's chess, darts or a 5 km run:
+
+- **Create a game:** “View all” → **New game**. You count a number (with a unit if you like) or a time, and you decide whether higher or
+  lower is better.
+- **Subtypes:** every game can have its own variants, for example “Chess › Blindfold”. Each one has its own record.
+- **Tracker:** record, latest result, average of the last 5, trend and a small chart (golden dots = records).
+- **Shortcuts:** BIG GET “🏆 High scores”, BIG POST “🏆 Add high score” and “🏆 New high score game”.
+
+New records also appear in the evening and weekly report.
+
 ## Story mode
 
 Under **On board** a game of its own is waiting: **“Nautilus – Deeper than ever”**. Tap **▶ Play** – you are the

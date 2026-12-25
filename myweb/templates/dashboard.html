@@ -736,6 +736,30 @@
         <a class="btn ghost budget-more" href="/budget/analyse">{{ _("📊 Analyse, Fixkosten & alle Einträge") }}</a>
       </section>
 
+      <section class="card span-6" data-fold id="highscores">
+        <div class="card-head">
+          <h2 class="card-title">{{ icon("trophy") }} {{ _("Highscores") }}</h2>
+          <span class="card-sub">{% if hs.games %}<a href="/highscores" data-nav="highscores">{{ _("Alle ansehen") }} ›</a>{% endif %}</span>
+        </div>
+        {% if hs.boards %}
+        <form class="row" id="hs-form" autocomplete="off">
+          <select class="input hs-wahl" name="board" aria-label="{{ _("Spiel") }}">{% for b in hs.boards %}<option value="{{ b.id }}">{{ b.title }}</option>{% endfor %}</select>
+          <input class="input" name="value" placeholder="{{ _("Ergebnis") }}" aria-label="{{ _("Ergebnis") }}" maxlength="40" required enterkeyhint="done">
+          <button class="btn primary" type="submit" aria-label="{{ _("Eintragen") }}">{{ icon("plus", 16) }}</button>
+        </form>
+        <ul class="hs-kurz">
+          {% for b in hs.played[:4] %}
+          <li><a href="/highscores#brett-{{ b.id }}" data-nav="highscores"><span class="hs-name">{{ b.title }}<small>{{ _("zuletzt") }} {{ b.last.text }}{% if b.trend == "besser" %} ↗{% elif b.trend == "schlechter" %} ↘{% endif %}</small></span>
+            {% if b.chart %}<svg viewBox="-3 -8 106 116" preserveAspectRatio="none" aria-hidden="true"><polyline points="{% for p in b.chart %}{{ p.x }},{{ p.y }} {% endfor %}"/></svg>{% endif %}
+            <b class="num">🏆 {{ b.best.text }}</b></a></li>
+          {% else %}<li class="empty">{{ _("Noch kein Ergebnis. Trag oben Dein erstes ein.") }}</li>{% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">{{ _("Noch keine Highscores. Leg ein Spiel an, dann merkt sich der Bunker Deine Rekorde.") }}</p>
+        <a class="btn" href="/highscores" data-nav="highscores">{{ icon("plus", 16) }} {{ _("Erstes Spiel anlegen") }}</a>
+        {% endif %}
+      </section>
+
       {# ---------- Notizen ---------- #}
       <section class="card span-6" data-fold id="notizen">
         <div class="card-head"><h2 class="card-title">{{ icon("note") }} {{ _("Notizen") }}</h2>

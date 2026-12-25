@@ -36,7 +36,7 @@ from routers import tasks as tasks_router
 from datetime import datetime
 
 from services import myway
-from services import budget, evening, files, modules, habits, places, rain, report, shorttext, watch, weather_alerts, weekly
+from services import budget, evening, files, modules, habits, highscores, places, rain, report, shorttext, watch, weather_alerts, weekly
 from services.scheduler import send_report
 from services import geraete
 from services.i18n import t as _tr
@@ -82,6 +82,7 @@ def get_items() -> List[Tuple[str, Callable[[], str]]]:
         ("📁 Dateien", files.files_text),
         ("🎯 Gewohnheiten", habits.habits_text),
         ("💶 Haushaltsbuch", budget.summary_text),
+        ("🏆 Highscores", highscores.text),
         ("📬 Mails", shorttext.mails),
         ("🗒️ Notizen", lambda: report.notes_text(limit=50)),
         ("📰 Tagesbericht", shorttext.daily_report),
@@ -318,6 +319,43 @@ def _habit_new(a, _c):
     return "🎯 " + habits.create(name, _answer(a, 1), _answer(a, 2), _answer(a, 3))["message"]
 
 
+def _score_question() -> str:
+    names = [b["title"] for b in highscores.state()["boards"][:12]]      # zuletzt gespielte zuerst
+    return _tr("Welches Spiel? {v0}", v0=" · ".join(names))
+
+
+def _score_add(a, _c):
+    """🏆 Highscore eintragen: Spiel, Ergebnis, Notiz."""
+    word = _answer(a, 0)
+    boards = highscores.state()["boards"]
+    hits = highscores.find(word) if word else boards[:1] if len(boards) == 1 else []
+    if not hits:
+        return _tr("„{word}“ kenne ich nicht.", word=word) + "\n" + _score_question()
+    if len(hits) > 1:
+        return _tr("„{word}“ passt auf mehrere: {v1}. Bitte genauer.", word=word, v1=", ".join(b["title"] for b in hits))
+    try:
+        return highscores.add(hits[0]["id"], _answer(a, 1), _answer(a, 2))["message"]
+    except highscores.ScoreError as exc:
+        return f"⚠️ {exc}"
+
+
+def _score_new(a, _c):
+    """🏆 Neues Highscore-Spiel: Name, Untertyp, Einheit oder „Zeit“, Richtung. Gibt es das Spiel schon, kommt nur der Untertyp dazu."""
+    name, sub, unit, less = (_answer(a, i) for i in range(4))
+    kind = "zeit" if _norm(unit) in ("zeit", "time") else "zahl" if unit else ""
+    less = _norm(less)
+    better = "weniger" if less in ("ja", "j", "yes", "y", "weniger", "less") else "mehr" if less else ""
+    unit = "" if kind == "zeit" else unit
+    try:
+        parent = next((g for g in highscores.state()["games"] if _norm(g["name"]) == _norm(name) and _norm(name)), None)
+        if parent and sub:
+            return highscores.create(sub, parent["id"], unit, better, kind)["message"]
+        made = highscores.create(name, None, unit, better, kind)
+        return highscores.create(sub, made["id"])["message"] if sub else made["message"]
+    except highscores.ScoreError as exc:
+        return f"⚠️ {exc}"
+
+
 def _freeze_question() -> str:
     st = habits.state(award=False)
     if not st["rescues"]:
@@ -382,6 +420,11 @@ def post_items() -> List[Tuple[str, List[str], Callable]]:
     if habits.list_habits():
         items.append(("🎯 Gewohnheit abhaken", [_habit_question()], _habit_check))
         items.append(("🧊 Streak-Freezer einsetzen", [_freeze_question()], _freeze))
+    items.append(("🏆 Neues Highscore-Spiel", ["Wie heißt das Spiel? (z. B. ♟️ Schach)", "Untertyp? z. B. Ohne Hinsehen (leer = keiner)",
+                                               "Einheit? z. B. Punkte, Elo – oder „Zeit“ (leer = keine)",
+                                               "Ist weniger besser? ja / nein (leer = mehr ist besser, bei Zeit weniger)"], _score_new))
+    if highscores.state()["boards"]:
+        items.append(("🏆 Highscore eintragen", [_score_question(), "Ergebnis? (Zahl oder Zeit, z. B. 1250 oder 1:23,4)", "Notiz? (leer = keine)"], _score_add))
     devices = _probe_devices()
     if len(devices) == 1:
         items.append(("🔋 Akkustandschätzung", [], _probe_now(devices[0])))

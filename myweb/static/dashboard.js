@@ -515,6 +515,15 @@
     const day = budgetForm.day ? budgetForm.day.value : "";
     try { await call("POST", "/budget", day ? { text, day } : { text }); (window.bnReload ? bnReload() : location.reload()); } catch (e) { fail(e); }
   });
+  const hsForm = document.getElementById("hs-form");
+  if (hsForm) hsForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    try {
+      const d = await call("POST", "/highscores/entry", { board: Number(hsForm.board.value), value: hsForm.value.value });
+      try { sessionStorage.setItem("bn-flash", d.message); } catch (e) {}
+      (window.bnReload ? bnReload() : location.reload());
+    } catch (e) { fail(e); }
+  });
   if (budgetForm && budgetForm.day) budgetForm.day.addEventListener("change", () => {
     const v = budgetForm.day.value, t = document.getElementById("budget-day-text");
     const today = budgetForm.day.max;

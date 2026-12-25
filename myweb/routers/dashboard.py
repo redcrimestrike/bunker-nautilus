@@ -16,7 +16,7 @@ from routers.clipboard import recent_clips
 from routers.notes import list_notes
 from routers.tasks import list_tasks
 from routers.terminal import QUICK_COMMANDS
-from services import (advent, api_tokens, places, birthday, dive, battery_probe, battery_stats, budget, cache, files, habits, layout, modules, login_link, mail_watch, notify, pihole, power, rain, story, updater, watch,
+from services import (advent, api_tokens, places, birthday, dive, battery_probe, battery_stats, budget, cache, files, habits, highscores, layout, modules, login_link, mail_watch, notify, pihole, power, rain, story, updater, watch,
                       weather_alerts)
 from services.email_inbox import get_inbox
 from services.system import get_status
@@ -202,6 +202,7 @@ def _render(request: Request):
         "habits_done": hb["done"],
         "habits_planned": hb["planned"],
         "budget": budget.summary(),
+        "hs": _safe(highscores.state, {"games": [], "played": [], "boards": []}),
         "euro": budget.euro,
         "inbox": inbox,
         "unread": unread,

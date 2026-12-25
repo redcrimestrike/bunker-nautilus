@@ -158,6 +158,7 @@ def evening_report() -> str:
         (_tr("🎯 GEWOHNHEITEN"), _habits()),
         (_tr("⚓ AN BORD"), _safe_call("dive", "report_evening")),
         (_tr("💶 HAUSHALTSBUCH"), _money()),
+        (_tr("🏆 HIGHSCORES"), _safe_call("highscores", "report", date.today(), date.today())),
         (_tr("📍 HEUTE UNTERWEGS"), _safe_call("places", "report_line", date.today())),
         (_tr("🔋 AKKUS"), _batteries()),
         (_tr("🌤️ MORGEN"), _tomorrow()),

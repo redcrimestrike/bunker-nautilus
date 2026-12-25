@@ -214,11 +214,15 @@ def overview() -> str:
         from services import dive
         return dive.overview_line()
 
+    def rekorde() -> str:
+        from services import highscores, modules
+        return highscores.overview_line() if modules.is_on("highscores") else ""
+
     def standort() -> str:
         from services import places
         return places.last_line() or ""
 
-    for part in (wx, akku, aufgaben, gewohnheiten, anbord, standort, post, geld, blocker, pi):
+    for part in (wx, akku, aufgaben, gewohnheiten, anbord, standort, post, geld, rekorde, blocker, pi):
         text = _safe(part, "")
         if text:
             lines.append(text)

@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 import config
 from database import init_db
 from routers import myway as myway_router
-from routers import (battery, modules as modules_router, setup as setup_router, budget, clipboard, dashboard, email, files, fun, habits, places, login, mail, notes, pihole,
+from routers import (battery, modules as modules_router, setup as setup_router, budget, clipboard, dashboard, email, files, fun, habits, highscores, places, login, mail, notes, pihole,
                      shortcuts, story, system, tasks, terminal, power as power_router, texts, updates, weather)
 from services import diagnose, modules, power, scheduler
 from services.terminal import session as terminal_session
@@ -102,6 +102,7 @@ app.include_router(mail.router, dependencies=_mod("mail"))
 app.include_router(notes.router, dependencies=_mod("notes"))
 app.include_router(tasks.router, dependencies=_mod("tasks"))
 app.include_router(budget.router, dependencies=_mod("budget"))
+app.include_router(highscores.router, dependencies=_mod("highscores"))
 app.include_router(habits.router, dependencies=_mod("habits"))
 app.include_router(fun.router)
 app.include_router(story.router, dependencies=_mod("story"))

@@ -52,6 +52,18 @@ Ausgaben nach Wochentag, automatisch erkannte **Fixkosten & Abos**, ungewöhnlic
 Dort kannst Du Einträge auch **suchen, bearbeiten** und als **CSV** (für Excel/Numbers) herunterladen.
 Änderst Du die Kategorie eines Eintrags, merkt sich Nautilus das für ähnliche Einträge.
 
+### Highscores
+
+Auf der Karte **Highscores** hältst Du eigene Rekorde fest, egal ob Schach, Darts oder 5 km laufen:
+
+- **Spiel anlegen:** „Alle ansehen“ → **Neues Spiel**. Gezählt wird eine Zahl (mit Einheit, wenn Du magst) oder eine Zeit, und Du
+  legst fest, ob mehr oder weniger besser ist.
+- **Untertypen:** Zu jedem Spiel gibt es eigene Varianten, zum Beispiel „Schach › Ohne Hinsehen“. Jede hat ihren eigenen Rekord.
+- **Tracker:** Rekord, letztes Ergebnis, Durchschnitt der letzten 5, Entwicklung und eine kleine Kurve (goldene Punkte = Rekorde).
+- **Kurzbefehle:** BIG GET „🏆 Highscores“, BIG POST „🏆 Highscore eintragen“ und „🏆 Neues Highscore-Spiel“.
+
+Neue Rekorde stehen auch im Abend- und Wochenbericht.
+
 ## Storymodus
 
 Bei **An Bord** wartet ein eigenes Spiel: **„Nautilus – Deeper than ever“**. Tippe auf **▶ Spielen** – Du bist

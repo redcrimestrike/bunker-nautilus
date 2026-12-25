@@ -1,0 +1,193 @@
+{% extends "page.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ _("Highscores · Bunker: Nautilus") }}{% endblock %}
+{% block style %}
+    .hs { max-width: 980px; margin: 0 auto; padding: 16px 16px 60px; }
+    .hs-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .hs-top p { margin: 0; color: var(--text-2); font-size: var(--fs-3); flex: 1 1 240px; }
+    .hs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: start; }
+    .hs-game { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); min-width: 0; }
+    .hs-game > header { display: flex; align-items: center; gap: 8px; }
+    .hs-game h2 { margin: 0; flex: 1; min-width: 0; font-size: var(--fs-5); overflow-wrap: anywhere; }
+    .hs-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+    .hs-tab { min-height: 36px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font: inherit; font-size: var(--fs-2); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hs-tab[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 650; }
+    .hs-tab.neu { border-style: dashed; }
+    .hs-best { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; }
+    .hs-best > i { font-style: normal; font-size: 2.2rem; line-height: 1; }
+    .hs-best b { display: block; font-size: var(--fs-8); line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .hs-best small, .hs-leer { color: var(--muted); font-size: var(--fs-2); }
+    .hs-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; }
+    .hs-kpis div { padding: 9px 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); min-width: 0; }
+    .hs-kpis span { display: block; color: var(--muted); font-size: var(--fs-1); }
+    .hs-kpis b { font-size: var(--fs-4); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+    .hs-kpis .gut { color: var(--good); } .hs-kpis .schlecht { color: var(--bad); }
+    .hs-kurve { position: relative; height: 96px; margin: 12px 0 2px; padding: 8px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+    .hs-kurve svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .hs-kurve polyline { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+    .hs-kurve line { stroke-linecap: round; stroke-width: 6; stroke: var(--accent); vector-effect: non-scaling-stroke; }
+    .hs-kurve line.r { stroke: #d99a12; stroke-width: 10; }
+    .hs-leg { margin: 4px 2px 0; color: var(--muted); font-size: var(--fs-1); } .hs-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #d99a12; margin-right: 4px; }
+    .hs-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+    .hs-form .input { min-width: 0; width: 100%; } .hs-form [name="value"] { font-weight: 650; }
+    .hs-form [name="value"] { grid-column: 1 / 3; } .hs-form button { grid-column: 3; grid-row: 1 / 3; min-width: 52px; }
+    @media (max-width: 480px) { .hs-form [name="note"], .hs-form [name="day"] { grid-column: 1 / 3; } .hs-form button { grid-row: 1 / 4; } }
+    .hs-liste { list-style: none; margin: 10px 0 0; padding: 0; }
+    .hs-liste li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto 40px; gap: 8px; align-items: center; min-height: 44px; border-top: 1px solid var(--border); font-size: var(--fs-3); }
+    .hs-liste small { display: block; color: var(--muted); font-size: var(--fs-2); overflow-wrap: anywhere; } .hs-liste b { font-variant-numeric: tabular-nums; }
+    .hs-liste button { width: 40px; height: 40px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 10px; }
+    .hs details > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--accent); font-size: var(--fs-2); }
+    .hs-meldung { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); white-space: pre-line; }
+    .hs-meldung.rekord { border-color: #d99a12; background: color-mix(in srgb, #ffcf5c 20%, var(--surface)); font-weight: 650; animation: hs-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+    @keyframes hs-pop { from { transform: scale(.9); opacity: 0; } }
+    .hs-start { text-align: center; padding: 34px 20px; border: 1px dashed var(--border); border-radius: 16px; background: var(--surface); }
+    .hs-start i { font-style: normal; font-size: 3rem; } .hs-start p { color: var(--text-2); max-width: 46ch; margin: 8px auto 16px; }
+    dialog.hs-ed { width: min(440px, calc(100vw - 32px)); padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); }
+    dialog.hs-ed::backdrop { background: rgba(0, 0, 0, .45); }
+    .hs-ed h2 { margin: 0 0 12px; font-size: var(--fs-5); } .hs-ed form { display: grid; gap: 12px; }
+    .hs-ed label { display: grid; gap: 4px; font-size: var(--fs-2); color: var(--text-2); } .hs-ed label[hidden] { display: none; }
+    .hs-ed .input { width: 100%; min-width: 0; box-sizing: border-box; }
+    .hs-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; } .hs-knoepfe .danger { margin-right: auto; }
+    .hs-fehler { margin: 0; color: var(--bad); font-size: var(--fs-2); } .hs-fehler:empty { display: none; }
+    @media (prefers-reduced-motion: reduce) { .hs-meldung.rekord { animation: none; } }
+{% endblock %}
+{% block content %}
+<div class="hs">
+  <a class="back" href="/#highscores">{{ icon("back", 16) }} {{ _("Dashboard") }}</a>
+  <h1>🏆 {{ _("Highscores") }}</h1>
+  <p class="hs-meldung" id="hs-meldung" role="status" hidden></p>
+  {% if hs.games %}
+  <div class="hs-top"><p>{{ _("Trag Deine Ergebnisse ein. Der Bunker merkt sich Rekorde und zeigt, wie Du Dich entwickelst.") }}</p>
+    <button class="btn primary" type="button" data-neu>{{ icon("plus", 16) }} {{ _("Neues Spiel") }}</button></div>
+  <div class="hs-grid">
+    {% for g in hs.games %}
+    <section class="hs-game" data-game="{{ g.id }}">
+      <header><h2>{{ g.name }}</h2></header>
+      <div class="hs-tabs" role="tablist" aria-label="{{ g.name }}">
+        {% for b in g.boards if g.boards|length > 1 %}<button class="hs-tab" type="button" role="tab" id="tab-{{ b.id }}" aria-controls="brett-{{ b.id }}" aria-selected="{{ 'true' if b.id == g.active else 'false' }}" data-tab="{{ b.id }}">{{ _("Allgemein") if b.parent_id is none else b.name }}</button>{% endfor %}
+        <button class="hs-tab neu" type="button" data-unter="{{ g.id }}">+ {{ _("Untertyp") }}</button>
+      </div>
+      {% for b in g.boards %}
+      <div id="brett-{{ b.id }}" data-brett="{{ b.id }}"{% if g.boards|length > 1 %} role="tabpanel" aria-labelledby="tab-{{ b.id }}"{% endif %}{% if b.id != g.active %} hidden{% endif %}>
+        {% if b.best %}
+        <div class="hs-best"><i aria-hidden="true">🏆</i><div><b>{{ b.best.text }}</b>
+          <small>{% if b.best.days == 0 %}{{ _("Rekord von heute") }}{% elif b.best.days == 1 %}{{ _("Rekord seit gestern") }}{% else %}{{ _("Rekord seit {n} Tagen", n=b.best.days) }}{% endif %}{% if b.best.note %} · {{ b.best.note }}{% endif %}</small></div></div>
+        <div class="hs-kpis">
+          <div><span>{{ _("Zuletzt") }}</span><b>{{ b.last.text }}</b></div>
+          <div><span>{{ _("Ø der letzten 5") }}</span><b>{{ b.average }}</b></div>
+          <div><span>{{ _("Entwicklung") }}</span><b class="{{ 'gut' if b.trend == 'besser' else 'schlecht' if b.trend == 'schlechter' else '' }}">{% if b.trend == "besser" %}{{ _("besser") }} ↗{% elif b.trend == "schlechter" %}{{ _("schwächer") }} ↘{% elif b.trend == "gleich" %}{{ _("gleich") }} →{% else %}–{% endif %}</b></div>
+        </div>
+        {% if b.chart %}
+        <div class="hs-kurve"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="{{ _("Verlauf der letzten {n} Ergebnisse", n=b.chart|length) }}">
+          <polyline points="{% for p in b.chart %}{{ p.x }},{{ p.y }} {% endfor %}"/>
+          {% for p in b.chart %}<line{% if p.record %} class="r"{% endif %} x1="{{ p.x }}" y1="{{ p.y }}" x2="{{ p.x }}" y2="{{ p.y }}"/>{% endfor %}</svg></div>
+        <p class="hs-leg"><i></i>{{ _("Rekord") }} · {{ _("{n} Ergebnisse", n=b.count) }} · {{ _("weniger ist besser") if b.better == "weniger" else _("mehr ist besser") }}</p>
+        {% endif %}
+        {% else %}<p class="hs-leer">{{ _("Noch kein Ergebnis. Trag hier Dein erstes ein.") }}</p>{% endif %}
+        <form class="hs-form" data-eintrag="{{ b.id }}" autocomplete="off">
+          <input class="input" name="value" required maxlength="40" enterkeyhint="done" aria-label="{{ _("Ergebnis") }}" placeholder="{{ _("Zeit, z. B. 1:23,4") if b.kind == "zeit" else (_("Ergebnis") ~ (" (" ~ b.unit ~ ")" if b.unit else "")) }}">
+          <input class="input" name="note" maxlength="200" aria-label="{{ _("Notiz") }}" placeholder="{{ _("Notiz (optional)") }}">
+          <input class="input" type="date" name="day" value="{{ hs_today }}" max="{{ hs_today }}" aria-label="{{ _("Tag") }}">
+          <button class="btn primary" type="submit" aria-label="{{ _("Eintragen") }}">{{ icon("plus", 18) }}</button>
+        </form>
+        {% if b.entries %}
+        <details><summary>{{ _("Alle Ergebnisse ({n})", n=b.count) }}</summary>
+          <ul class="hs-liste">{% for e in b.entries[:200] %}
+            <li><span aria-hidden="true">{{ "🏆" if e.top else "⭐" if e.record else "" }}</span><span>{{ e.day[8:10] }}.{{ e.day[5:7] }}.{{ e.day[0:4] }}{% if e.note %}<small>{{ e.note }}</small>{% endif %}</span><b>{{ e.text }}</b>
+              <button type="button" data-weg="{{ e.id }}" data-text="{{ e.text }}" aria-label="{{ _("{v0} löschen", v0=e.text) }}">{{ icon("trash", 16) }}</button></li>{% endfor %}</ul></details>
+        {% endif %}
+        <button class="btn ghost small" type="button" data-bearbeiten="{{ b.id }}" data-name="{{ b.name }}" data-unit="{{ b.unit }}" data-better="{{ b.better }}" data-kind="{{ b.kind }}" data-unterzahl="{{ g.boards|length - 1 if b.parent_id is none else 0 }}" aria-label="{{ _("„{name}“ bearbeiten", name=b.name) }}">{{ icon("edit", 14) }} {{ _("Bearbeiten") }}</button>
+      </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="hs-start"><i aria-hidden="true">🏆</i><h2>{{ _("Noch keine Highscores") }}</h2>
+    <p>{{ _("Leg ein Spiel an, zum Beispiel „♟️ Schach“. Dazu kannst Du Untertypen machen, etwa „Ohne Hinsehen“, jeder mit eigenem Rekord.") }}</p>
+    <button class="btn primary" type="button" data-neu>{{ icon("plus", 16) }} {{ _("Erstes Spiel anlegen") }}</button></div>
+  {% endif %}
+</div>
+
+<dialog class="hs-ed" id="hs-ed" aria-labelledby="hs-ed-titel"><h2 id="hs-ed-titel"></h2>
+  <form id="hs-ed-form" autocomplete="off">
+    <label>{{ _("Name") }}<input class="input" name="name" required maxlength="60"></label>
+    <label id="hs-art">{{ _("Was wird gezählt?") }}<select class="input" name="kind"><option value="zahl">{{ _("Zahl (Punkte, Siege, Meter …)") }}</option><option value="zeit">{{ _("Zeit") }}</option></select></label>
+    <label id="hs-einheit">{{ _("Einheit (optional)") }}<input class="input" name="unit" maxlength="16" placeholder="{{ _("z. B. Punkte, Elo, m") }}"></label>
+    <label>{{ _("Was ist besser?") }}<select class="input" name="better"><option value="mehr">{{ _("mehr ist besser") }}</option><option value="weniger">{{ _("weniger ist besser") }}</option></select></label>
+    <p class="hs-fehler" role="alert"></p>
+    <div class="hs-knoepfe"><button class="btn danger" type="button" id="hs-loeschen">{{ _("Löschen") }}</button>
+      <button class="btn ghost" type="button" id="hs-zu">{{ _("Abbrechen") }}</button><button class="btn primary" type="submit">{{ _("Speichern") }}</button></div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  const T = window.T || ((s, v) => { let o = s; if (v) for (const k in v) o = o.split("{" + k + "}").join(v[k]); return o; });
+  const $ = (s) => document.querySelector(s), alle = (s, f) => document.querySelectorAll(s).forEach(f);
+  async function api(method, url, body) {
+    const r = await fetch(url, { method, headers: { "Content-Type": "application/json", "X-MyWeb": "1" }, body: body ? JSON.stringify(body) : undefined });
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error((d && typeof d.detail === "string" && d.detail) || T("Fehler {n}", { n: r.status }));
+    return d;
+  }
+  const meldung = $("#hs-meldung");
+  function sag(text, rekord) { meldung.textContent = text; meldung.classList.toggle("rekord", !!rekord); meldung.hidden = false; meldung.scrollIntoView({ block: "nearest" }); }
+  const neuLaden = (brett, text, rekord) => {
+    try { sessionStorage.setItem("hs-nach", JSON.stringify({ brett, text, rekord })); } catch (e) {}
+    location.reload();
+  };
+  function zeige(id) {
+    const p = document.getElementById("brett-" + id); if (!p) return null;
+    const g = p.closest(".hs-game");
+    g.querySelectorAll("[data-brett]").forEach((x) => { x.hidden = x !== p; });
+    g.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === String(id))));
+    return g;
+  }
+  alle("[data-tab]", (b) => b.addEventListener("click", () => zeige(b.dataset.tab)));
+  alle("[data-eintrag]", (f) => f.addEventListener("submit", async (ev) => {
+    ev.preventDefault(); const b = f.querySelector("button"); b.disabled = true;
+    try { const d = await api("POST", "/highscores/entry", { board: Number(f.dataset.eintrag), value: f.value.value, note: f.note.value, day: f.day.value || null }); neuLaden(d.board, d.message, d.record); }
+    catch (e) { b.disabled = false; alert(e.message); }
+  }));
+  alle("[data-weg]", (b) => b.addEventListener("click", async () => {
+    if (!confirm(T("Ergebnis „{v0}“ löschen?", { v0: b.dataset.text }))) return;
+    try { await api("DELETE", "/highscores/entry/" + b.dataset.weg); neuLaden(b.closest("[data-brett]").dataset.brett); } catch (e) { alert(e.message); }
+  }));
+  // Fenster: neues Spiel, neuer Untertyp, bearbeiten
+  const ed = $("#hs-ed"), form = $("#hs-ed-form"), fehler = ed.querySelector(".hs-fehler"); let was = {};
+  const einheit = () => { $("#hs-einheit").hidden = form.kind.value === "zeit"; };
+  form.kind.addEventListener("change", () => { einheit(); form.better.value = form.kind.value === "zeit" ? "weniger" : "mehr"; });
+  function auf(neu, titel, w) {
+    was = neu; $("#hs-ed-titel").textContent = titel; fehler.textContent = "";
+    form.name.value = w.name || ""; form.kind.value = w.kind || "zahl"; form.unit.value = w.unit || ""; form.better.value = w.better || "mehr";
+    $("#hs-art").hidden = !!neu.id; $("#hs-loeschen").hidden = !neu.id; einheit(); ed.showModal(); form.name.focus();
+  }
+  alle("[data-neu]", (b) => b.addEventListener("click", () => auf({}, T("Neues Spiel"), {})));
+  alle("[data-unter]", (b) => b.addEventListener("click", () => {
+    const v = b.closest(".hs-game").querySelector(`[data-bearbeiten="${b.dataset.unter}"]`).dataset;
+    auf({ parent: Number(b.dataset.unter) }, T("Untertyp von „{name}“", { name: v.name }), { kind: v.kind, unit: v.unit, better: v.better });
+  }));
+  alle("[data-bearbeiten]", (b) => b.addEventListener("click", () => { const v = b.dataset; auf({ id: Number(v.bearbeiten), name: v.name, unter: Number(v.unterzahl) }, T("Bearbeiten"), v); }));
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault(); fehler.textContent = "";
+    const body = { name: form.name.value, unit: form.unit.value, better: form.better.value };
+    try {
+      const d = was.id ? await api("PUT", "/highscores/board/" + was.id, body) : await api("POST", "/highscores/board", { ...body, kind: form.kind.value, parent: was.parent || null });
+      neuLaden(d.id);
+    } catch (e) { fehler.textContent = e.message; }
+  });
+  $("#hs-loeschen").addEventListener("click", async () => {
+    if (!confirm(was.unter ? T("„{name}“ mit allen Untertypen und Ergebnissen endgültig löschen?", { name: was.name }) : T("„{name}“ mit allen Ergebnissen endgültig löschen?", { name: was.name }))) return;
+    try { await api("DELETE", "/highscores/board/" + was.id); neuLaden(0); } catch (e) { fehler.textContent = e.message; }
+  });
+  $("#hs-zu").addEventListener("click", () => ed.close());
+  ed.addEventListener("click", (ev) => { if (ev.target === ed) ed.close(); });
+  // Nach dem Neuladen: wieder dasselbe Brett zeigen, Meldung dazu
+  let nach = null; try { nach = JSON.parse(sessionStorage.getItem("hs-nach") || "null"); sessionStorage.removeItem("hs-nach"); } catch (e) {}
+  const ziel = nach && nach.brett ? nach.brett : (location.hash.match(/^#brett-(\d+)$/) || [])[1];
+  if (ziel) { const g = zeige(ziel); if (g && !(nach && nach.text)) g.scrollIntoView({ block: "nearest" }); }
+  if (nach && nach.text) sag(nach.text, nach.rekord);
+})();
+</script>
+{% endblock %}

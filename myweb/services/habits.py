@@ -81,9 +81,9 @@ PERFECT_CHEST_CHANCE = 0.2                   # perfekter Tag
 MILESTONE_TIER = {7: 0, 14: 0, 30: 1, 50: 1, 75: 2, 100: 2, 150: 3, 200: 3, 365: 3}
 SOURCES = {"zufall": "Zufallsfund", "perfekt": "Perfekter Tag", "meilenstein": "Meilenstein", "woche": "Expedition",
            "tauchgang": "Tauchgang", "advent": "Adventkalender", "geburtstag": "Geburtstag",
-           "aufgabe": "Aufgabe erledigt", "haushalt": "Haushaltsbuch", "notiz": "Notiz", "buch": "Bücher", "story": "Nautilus-Story"}
+           "aufgabe": "Aufgabe erledigt", "highscore": "Highscore", "haushalt": "Haushaltsbuch", "notiz": "Notiz", "buch": "Bücher", "story": "Nautilus-Story"}
 # Schatzkisten überall im Bunker: kleine Chance beim Erledigen von Dingen (fest je Eintrag – Hin- und Herklicken bringt nichts)
-FIND_CHANCE = {"aufgabe": 0.10, "buch": 0.08, "haushalt": 0.06, "notiz": 0.05}
+FIND_CHANCE = {"aufgabe": 0.10, "buch": 0.08, "haushalt": 0.06, "notiz": 0.05, "highscore": 0.06}
 FIND_PER_DAY = 2                             # höchstens so viele solche Funde am Tag
 ITEMS = [
     [("🐚", "Muschel"), ("🪸", "Korallenstück"), ("🦀", "Krebspanzer"), ("🪨", "Glatter Kiesel"), ("🌿", "Seegras"),

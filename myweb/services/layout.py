@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 
 from database import meta_get, meta_set
 
-DEFAULT = ["geraete", "history", "gesundheit", "aufgaben", "gewohnheiten", "anbord", "advent", "haushalt", "notizen", "wetter", "mail",
+DEFAULT = ["geraete", "history", "gesundheit", "aufgaben", "gewohnheiten", "anbord", "advent", "haushalt", "highscores", "notizen", "wetter", "mail",
            "ablage", "dateien", "pi", "waechter", "werbeblocker", "temperatur", "system"]
 # Menü (Leiste oben, Leiste unten, „Mehr“): (Schlüssel, Ziel, Symbol, Name, Kurzname) in der Grund-Reihenfolge.
 # Die Reihenfolge passt sich an, was Du am häufigsten öffnest – gezählt werden dieselben Besuche wie bei den Karten.
@@ -27,6 +27,7 @@ NAV = [
     ("gewohnheiten", "#gewohnheiten", "target", "Gewohnheiten", "Routinen"),
     ("anbord", "#anbord", "sub", "An Bord", "An Bord"),
     ("haushalt", "#haushalt", "wallet", "Haushaltsbuch", "Geld"),
+    ("highscores", "/highscores", "trophy", "Highscores", "Rekorde"),
     ("notizen", "#notizen", "note", "Notizen", "Notizen"),
     ("advent", "#advent", "gift", "Adventkalender", "Advent"),
     ("history", "#history", "chart", "Akku-Verlauf", "Verlauf"),

@@ -300,6 +300,7 @@ def weekly_report(today: Optional[date] = None) -> str:
     start, end = _week(today)
     sections = [
         (_tr("💶 HAUSHALTSBUCH"), _money(start, end)),
+        (_tr("🏆 HIGHSCORES"), _safe(lambda: __import__("services.highscores", fromlist=["x"]).report(start, end))),
         (_tr("🎯 GEWOHNHEITEN"), _habits(start, end)),
         (_tr("⚓ AN BORD"), "\n".join(x for x in (
             _safe(lambda: __import__("services.dive", fromlist=["x"]).report_week(start, end)),

@@ -41,6 +41,7 @@ and brings together in one place what is otherwise scattered across dozens of ap
   an on-board computer and several (also hidden) endings. Whoever finds them all gets a real treasure chest.
   **New: “A story 2”** – the sequel with living water, animated characters and playable suspense events.
 - ✅ **Tasks, notes, clipboard, file storage, household budget.**
+- 🏆 **High scores** – your own records for any game with subtypes, number or time, plus a small tracker.
 - 🌤️ **Weather, weather warnings and rain radar** for your places.
 - 📬 **Mailboxes** (read-only) with a notification for new mail.
 - 📰 **Morning, evening and weekly report** via push and mail.

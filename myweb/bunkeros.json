@@ -1,7 +1,22 @@
 {
   "name": "BunkerOS",
-  "version": "V2.4.1",
+  "version": "V2.5.1",
   "history": [
+    {
+      "version": "V2.5.1",
+      "date": "2026-12-25",
+      "size": "mittel",
+      "text": "Highscores",
+      "details": [
+        "🏆 Neu: Halte eigene Rekorde fest, für jedes Spiel und mit Untertypen (z. B. Schach und dazu „Ohne Hinsehen“). Jeder Untertyp hat seinen eigenen Rekord.",
+        "Gezählt wird eine Zahl mit Einheit oder eine Zeit, und Du legst fest, ob mehr oder weniger besser ist.",
+        "Kleiner Tracker: Rekord und seit wann, letztes Ergebnis, Durchschnitt der letzten 5, Entwicklung und eine Kurve mit goldenen Punkten für jeden Rekord.",
+        "Direkt auf der neuen Dashboard-Karte eintragen, auch für frühere Tage und mit Notiz auf der eigenen Seite.",
+        "BIG GET zeigt „🏆 Highscores“, BIG POST kann „🏆 Highscore eintragen“ und „🏆 Neues Highscore-Spiel“.",
+        "Neue Rekorde stehen im Abend- und Wochenbericht und im Überblick. Beim Eintragen findest Du manchmal eine Schatzkiste.",
+        "Als eigenes Modul abschaltbar, auch auf Englisch, mit Kapitel in der Anleitung."
+      ]
+    },
     {
       "version": "V2.4.1",
       "date": "2026-12-25",
