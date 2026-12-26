@@ -16,7 +16,7 @@ from database import init_db
 from routers import myway as myway_router
 from routers import (battery, modules as modules_router, setup as setup_router, budget, clipboard, dashboard, email, files, fun, habits, highscores, places, login, mail, notes, pihole,
                      shortcuts, story, system, tasks, terminal, power as power_router, texts, updates, weather)
-from services import diagnose, modules, power, scheduler
+from services import auszeit, diagnose, modules, power, scheduler
 from services.terminal import session as terminal_session
 from services.i18n import t as _tr
 
@@ -28,6 +28,7 @@ async def lifespan(app: FastAPI):
     power.startup()
     scheduler.start()
     yield
+    auszeit.note_stop()
     scheduler.stop()
     terminal_session.stop()
 

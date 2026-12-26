@@ -120,6 +120,13 @@ The **My Own Way** module is off at first. Switch it on under **Modules**, then 
 You can also view everything via shortcut (BIG GET → “⚙️ My Own Way”). If you switch the module off again, everything
 is as intended – your settings stay saved.
 
+## Switching off the Pi
+
+Unplugging the Pi or taking it with you? Tell it first: on the card **System → Pi will be switched off** or via BIG COMMAND
+“🔌 Pi will be switched off”. Then there is no restart notice after switching it back on. The announcement is valid for 12 hours and does
+not switch off the Pi itself. The gentlest way is to shut it down first with `sudo shutdown -h now`. Nautilus detects that even
+without an announcement.
+
 ## Updates
 
 New versions appear as a **release** with a version number (e.g. V1.1.1) – half-finished intermediate states never

@@ -17,6 +17,8 @@ Adresse: Nach einem Adresswechsel einfach noch einmal.
 ## Keine Mitteilungen
 
 - In der App **ntfy** prüfen, ob der richtige Kanal abonniert ist (genau der Name aus dem Assistenten).
+- **Neues Handy?** Die App allein reicht nicht, der Kanal muss dort neu abonniert werden: Karte **System → Push-Mitteilungen →
+  Neues Handy verbinden** zeigt ihn an.
 - iPhone: Einstellungen → Mitteilungen → ntfy → **Mitteilungen erlauben**.
 - Im Assistenten (`/einrichtung`) noch einmal **Testmitteilung senden**.
 

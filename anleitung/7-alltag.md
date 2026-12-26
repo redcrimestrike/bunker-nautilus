@@ -113,6 +113,12 @@ Das Modul **My Own Way** ist anfangs aus. Schalte es unter **Module** ein, dann 
 Ansehen geht auch per Kurzbefehl (BIG GET → „⚙️ My Own Way“). Schaltest Du das Modul wieder aus, gilt alles wie
 vorgesehen – Deine Einstellungen bleiben gespeichert.
 
+## Den Pi abdrehen
+
+Du steckst den Pi aus oder nimmst ihn mit? Sag es ihm vorher: auf der Karte **System → Pi wird abgedreht** oder über BIG COMMAND
+„🔌 Pi wird abgedreht“. Dann kommt nach dem Einschalten keine Neustart-Meldung. Die Ansage gilt 12 Stunden und schaltet den Pi nicht
+selbst aus. Am schonendsten ist es, ihn vorher mit `sudo shutdown -h now` herunterzufahren. Das erkennt Nautilus auch ohne Ansage.
+
 ## Updates
 
 Neue Versionen erscheinen als **Veröffentlichung** mit Versionsnummer (z. B. V1.1.1) – halbfertige Zwischenstände kommen

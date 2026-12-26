@@ -1,7 +1,20 @@
 {
   "name": "BunkerOS",
-  "version": "V2.5.2",
+  "version": "V2.6.1",
   "history": [
+    {
+      "version": "V2.6.1",
+      "date": "2026-12-26",
+      "size": "mittel",
+      "text": "Pi abdrehen ansagen, neues Handy verbinden",
+      "details": [
+        "🔌 Neu in BIG Command und auf der System-Karte: „Pi wird abgedreht“. Sag vorher Bescheid, dann kommt nach dem Einschalten keine Neustart-Meldung. Mit „nein“ nimmst Du es zurück.",
+        "Fährst Du den Pi ordentlich herunter oder startest ihn neu, erkennt Nautilus das von selbst und meldet es nicht mehr. Ein echter Stromausfall wird weiterhin gemeldet.",
+        "„Gerät meldet sich nicht“ kommt nach dem Einschalten nicht mehr sofort. Nautilus gibt den Geräten erst Zeit, sich zu melden.",
+        "🔔 Auf der System-Karte zeigt „Neues Handy verbinden“ den geheimen ntfy-Kanal samt Anleitung. Damit bekommt ein neues Handy die Mitteilungen in einer Minute.",
+        "Alles auch auf Englisch, mit zwei neuen Abschnitten in der Anleitung."
+      ]
+    },
     {
       "version": "V2.5.2",
       "date": "2026-12-25",

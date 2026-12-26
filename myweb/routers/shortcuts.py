@@ -527,6 +527,12 @@ def _update_log(_a, _c):
     return "\n".join(job["log"][-15:])
 
 
+def _auszeit(a, _c):
+    """🔌 Pi wird abgedreht: ansagen oder zurücknehmen."""
+    from services import auszeit
+    return auszeit.announce(not _norm(_answer(a, 0)).startswith(("nein", "doch", "nicht", "zurück", "no", "cancel")))["message"]
+
+
 def _restart(_a, _c):
     import os
     import signal
@@ -608,6 +614,7 @@ def command_items() -> List[Tuple[str, List[str], Callable]]:
         ("🖥️ Pi-Status", [], _text_item(shorttext.pi_status)),
         ("💻 Terminal-Befehl", ["Welcher Befehl? (z. B. uptime – oder ein Schnellbefehl: status, logs, temp, "
                                "speicher, prozesse, waerme, tailscale)"], _terminal),
+        ("🔌 Pi wird abgedreht", ["Ansagen? (leer = ja, damit danach keine Neustart-Meldung kommt · nein = doch nicht)"], _auszeit),
         ("🔔 Test-Mitteilung", ["normal oder akku? (leer = normal)"], _test_any),
     ]
     if _pihole_on():

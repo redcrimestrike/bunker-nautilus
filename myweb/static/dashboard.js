@@ -870,6 +870,34 @@
   }
 
   // ---- Push-Test ----
+  // ---- Neues Handy: ntfy-Thema erst auf Knopfdruck holen ----
+  const ntfyBtn = document.getElementById("ntfy-zeigen");
+  if (ntfyBtn) ntfyBtn.addEventListener("click", async () => {
+    const box = document.getElementById("ntfy-neu");
+    if (!box.hidden) { box.hidden = true; document.getElementById("ntfy-thema").textContent = ""; return; }
+    try {
+      const d = await call("GET", "/system/ntfy"), s = document.getElementById("ntfy-server");
+      document.getElementById("ntfy-thema").textContent = d.topic;
+      s.hidden = !(d.own_server || d.login);
+      s.textContent = [d.own_server ? T("Eigener Server: {s} (in ntfy „Anderen Server verwenden“ einschalten).", { s: d.server }) : "", d.login ? T("Der Kanal braucht eine Anmeldung in der ntfy-App.") : ""].filter(Boolean).join(" ");
+      box.hidden = false;
+    } catch (e) { fail(e); }
+  });
+  const ntfyCopy = document.getElementById("ntfy-kopieren");
+  if (ntfyCopy) ntfyCopy.addEventListener("click", async () => {
+    const code = document.getElementById("ntfy-thema"); let ok = false;
+    try { await navigator.clipboard.writeText(code.textContent); ok = true; } catch (e) {}
+    if (!ok) try { const r = document.createRange(); r.selectNodeContents(code); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); ok = document.execCommand("copy"); } catch (e) {}
+    ntfyCopy.textContent = ok ? T("Kopiert ✓") : T("Bitte markieren");
+  });
+  const auszeitBtn = document.getElementById("auszeit");
+  if (auszeitBtn) auszeitBtn.addEventListener("click", async () => {
+    auszeitBtn.disabled = true;
+    try { const d = await call("POST", "/system/auszeit?an=" + auszeitBtn.dataset.an);
+          try { sessionStorage.setItem("bn-flash", d.message); } catch (e) {}
+          (window.bnReload ? bnReload() : location.reload()); }
+    catch (e) { auszeitBtn.disabled = false; fail(e); }
+  });
   [["push-test", ""], ["push-test-probe", "probe"]].forEach(([id, variant]) => {
     const btn = document.getElementById(id);
     if (!btn) return;

@@ -81,6 +81,24 @@ def live() -> Dict[str, Any]:
             "clock_mhz": power.clock_mhz(), "resting": power.is_resting()}
 
 
+@router.post("/auszeit")
+def auszeit_set(an: bool = True) -> Dict[str, Any]:
+    """„Pi wird abgedreht“ ansagen (an=true) oder zurücknehmen."""
+    from services import auszeit
+    return auszeit.announce(an)
+
+
+@router.get("/ntfy")
+def ntfy_channel(request: Request) -> Dict[str, Any]:
+    """Zugang für ein neues Handy: Thema (geheim, daher erst auf Knopfdruck) und Server."""
+    if request.headers.get("x-myweb") != "1":
+        raise HTTPException(status_code=403, detail=_tr("Nur aus Bunker: Nautilus heraus erlaubt"))
+    if not notify.push_configured():
+        raise HTTPException(status_code=409, detail=_tr("ntfy ist noch nicht eingerichtet (MYWEB_NTFY_TOPIC fehlt)."))
+    import config
+    return {"topic": config.NTFY_TOPIC, "server": config.NTFY_URL, "own_server": config.NTFY_URL != "https://ntfy.sh", "login": bool(config.NTFY_TOKEN)}
+
+
 @router.post("/notify-test")
 def notify_test(request: Request, variant: str = "") -> Dict[str, Any]:
     """Test-Mitteilung über ntfy (Knopf im Dashboard)."""

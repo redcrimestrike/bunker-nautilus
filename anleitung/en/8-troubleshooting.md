@@ -17,6 +17,8 @@ address: after an address change, simply do it again.
 ## No notifications
 
 - In the **ntfy** app check that the right channel is subscribed (exactly the name from the assistant).
+- **New phone?** The app alone is not enough, the channel has to be subscribed again: the card **System → Push notifications →
+  Connect a new phone** shows it.
 - iPhone: Settings → Notifications → ntfy → **Allow Notifications**.
 - In the assistant (`/einrichtung`) **send a test notification** again.
 

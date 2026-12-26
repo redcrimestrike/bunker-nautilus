@@ -5,7 +5,7 @@ Wird vom Hintergrund-Zeitplan aufgerufen; jede Prüfung bremst sich selbst (kein
 import logging
 import time
 from datetime import datetime, timedelta, timezone
-from typing import List
+from typing import List, Optional
 
 import config
 from database import get_db, meta_get, meta_set
@@ -22,6 +22,7 @@ LOW_EVERY = 10 * 60
 UPDATE_EVERY = 6 * 3600
 FRESH_HOURS = 12            # ältere Meldungen sind zu unsicher für eine Warnung
 _boot_checked = False
+_planned: Optional[bool] = None
 
 
 def _devices() -> List[dict]:
@@ -190,7 +191,7 @@ def update_available() -> None:
 
 def boot_notice() -> None:
     """Der Pi ist frisch hochgefahren (Stromausfall? Neustart?) – einmal pro Start melden."""
-    global _boot_checked
+    global _boot_checked, _planned
     if _boot_checked:
         return
     try:
@@ -209,6 +210,14 @@ def boot_notice() -> None:
         _boot_checked = True
         return
     if not channels():
+        return
+    if _planned is None:
+        from services import auszeit
+        _planned = auszeit.was_planned(booted)   # nur einmal fragen – der Vermerk ist danach verbraucht
+    if _planned:
+        log.warning("Pi wieder an – war angesagt oder ordentlich heruntergefahren, keine Meldung")
+        meta_set("boot_time", str(booted))
+        _boot_checked = True
         return
     when = datetime.fromtimestamp(booted)
     if notify(_tr("🔄 Der Pi wurde neu gestartet"), _tr("Hochgefahren um {v0} Uhr – Bunker: Nautilus läuft wieder. War das kein geplanter Neustart, gab es vielleicht einen Stromausfall.", v0=format(when, '%H:%M')), priority=NORMAL, tags=["arrows_counterclockwise"], kind="updates"):

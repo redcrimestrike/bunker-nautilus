@@ -1792,6 +1792,11 @@ body.cm-open { overflow: hidden; }
 .dive-gear i.on { filter: none; opacity: 1; }
 .hbc-story { margin: 6px 0 2px; font-size: var(--fs-2); line-height: 1.45; color: var(--text-2); font-style: italic; }
 
+/* ---------- Neues Handy verbinden ---------- */
+.ntfy-neu { margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); font-size: var(--fs-2); }
+.ntfy-neu[hidden] { display: none; } .ntfy-neu ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; } .ntfy-neu p { margin: 10px 0 0; color: var(--muted); }
+.ntfy-thema { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; } .ntfy-thema code { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+
 /* ---------- Highscores (Karte) ---------- */
 #hs-form .hs-wahl { flex: 1 1 52%; min-width: 0; } #hs-form [name="value"] { flex: 1 1 34%; min-width: 0; }
 #highscores .card-sub a { color: var(--accent); text-decoration: none; }
@@ -2067,3 +2072,5 @@ input[type="checkbox"]:not([role="switch"]) { min-width: 24px; min-height: 24px;
 @keyframes fm-pop { 0% { transform: scale(.3) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.15) rotate(3deg); opacity: 1; } 100% { transform: scale(1); } }
 :root[data-motion="reduce"] .fund-modal .cm-rays, :root[data-motion="reduce"] .fm-symbol { animation: none; }
 .budget-more { display: flex; justify-content: center; width: 100%; margin-top: 12px; }
+/* Ganz schmale Handys: Kopfzeile ohne Uhrzeit, sonst ragt der Knopf rechts über den Rand (Englisch ist länger) */
+@media (max-width: 340px) { :root:not([data-nav="top"]) .topbar .stamp { display: none; } .topbar .iconbtn { margin-left: auto; } }

@@ -1155,7 +1155,20 @@
             <div class="control">
               <button class="btn" type="button" id="push-test"{% if not push_enabled %} disabled{% endif %}>{{ icon("bell", 15) }} {{ _("Test-Mitteilung") }}</button>
               <button class="btn" type="button" id="push-test-probe"{% if not push_enabled %} disabled{% endif %}>{{ icon("battery", 15) }} {{ _("Test wie Akkustandschätzung") }}</button>
+              {% if push_enabled %}<button class="btn" type="button" id="ntfy-zeigen">{{ icon("key", 15) }} {{ _("Neues Handy verbinden") }}</button>{% endif %}
             </div>
+            <div class="ntfy-neu" id="ntfy-neu" hidden>
+              <ol><li>{{ _("App <b>ntfy</b> installieren und Mitteilungen erlauben.")|safe }}</li>
+                <li>{{ _("In ntfy auf <b>+</b> tippen und diesen Kanal abonnieren:")|safe }}
+                  <span class="ntfy-thema"><code id="ntfy-thema"></code><button class="btn small" type="button" id="ntfy-kopieren">{{ _("Kopieren") }}</button></span><small id="ntfy-server" hidden></small></li>
+                <li>{{ _("Zurück hier auf <b>Test-Mitteilung</b> tippen.")|safe }}</li></ol>
+              <p>{{ _("Der Kanal ist geheim: Wer ihn kennt, kann mitlesen. Nicht weitergeben und nicht auf Bildschirmfotos zeigen.") }}</p>
+            </div>
+          </div>
+          <div class="sys-box" id="auszeit-box">
+            <h4>{{ icon("power", 16) }} {{ _("Pi wird abgedreht") }} <span class="pill {{ 'ok' if auszeit.active }}">{{ _("angesagt") if auszeit.active else _("nicht angesagt") }}</span></h4>
+            <p>{{ _("Sag vorher Bescheid, wenn Du den Pi aussteckst. Dann kommt nach dem Einschalten keine Neustart-Meldung. Gilt 12 Stunden. Ordentliches Herunterfahren erkennt Nautilus von selbst.") }}</p>
+            <div class="control"><button class="btn" type="button" id="auszeit" data-an="{{ 'false' if auszeit.active else 'true' }}">{{ icon("power", 15) }} {{ _("Doch nicht") if auszeit.active else _("Ansagen") }}</button></div>
           </div>
           <div class="sys-box" id="token-box">
             <h4>{{ icon("key", 16) }} {{ _("Kurzbefehl-Schlüssel") }} <span class="pill {{ 'ok' if api_tokens }}">{{ api_tokens|length }}</span></h4>

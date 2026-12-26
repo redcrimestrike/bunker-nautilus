@@ -280,6 +280,15 @@ def _meta_set(key: str, value: Optional[str]) -> None:
                          "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, value))
 
 
+def _uptime() -> float:
+    """Sekunden seit dem Hochfahren des Pi (unbekannt = sehr lange)."""
+    try:
+        with open("/proc/uptime") as f:
+            return float(f.read().split()[0])
+    except (OSError, ValueError):
+        return 1e12
+
+
 def check_silent_devices() -> None:
     """Warnt einmal, wenn ein Gerät länger nichts gemeldet hat – und wenn es wieder da ist."""
     from routers.battery import latest_per_device  # hier importiert: vermeidet Zirkelbezug
@@ -287,6 +296,7 @@ def check_silent_devices() -> None:
     if myway.get("SILENT_HOURS") <= 0 or not channels():
         return
     now = datetime.now().astimezone()
+    up = _uptime()
     for entry in latest_per_device():
         device = entry["device"]
         if {device.lower(), geraete.name(device).lower()} & set(config.SILENT_IGNORE):
@@ -298,6 +308,8 @@ def check_silent_devices() -> None:
         age = (now - last).total_seconds()
         key = f"silent:{device}"
         flagged = _meta_get(key) is not None
+        if up < myway.get("SILENT_HOURS") * 3600 and age > up:
+            continue                  # der Pi selbst war aus – das Gerät hatte noch keine Zeit, sich zu melden
         if age > 30 * 86400:          # uralte Testgeräte nicht ewig melden
             continue
         if age > myway.get("SILENT_HOURS") * 3600 and not flagged:
