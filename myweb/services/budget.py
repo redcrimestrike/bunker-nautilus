@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import config
 from database import get_db
-from services.notify import HIGH, LOW, NORMAL, notify
+from services.notify import LOW, NORMAL, notify
 from services.i18n import t as _tr, lang
 
 MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli",
@@ -170,7 +170,10 @@ def parse_day(line: str, today: Optional[date] = None) -> Tuple[date, str]:
         except ValueError:
             raise BudgetError(_tr("Das Datum {d}.{mo}. gibt es nicht.", d=d, mo=mo))
         if not y and day > today:
-            day = day.replace(year=today.year - 1)
+            try:
+                day = day.replace(year=today.year - 1)
+            except ValueError:
+                raise BudgetError(_tr("Den 29. Februar gab es im vorigen Jahr nicht."))
         if day > today:
             raise BudgetError(_tr("Das Datum liegt in der Zukunft."))
         return day, cut(m)

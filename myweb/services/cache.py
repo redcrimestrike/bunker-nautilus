@@ -12,6 +12,8 @@ log = logging.getLogger("myweb")
 # sondern die letzten bekannten Werte zeigen.
 FREEZE_CHECK: Optional[Callable[[], bool]] = None
 
+FIRST_WAIT = 3.0        # so lange wartet das Dashboard höchstens auf den allerersten Stand eines Dienstes (Sekunden)
+
 # Im Dashboard: lieber sofort den letzten Stand zeigen und im Hintergrund nachladen,
 # statt die Seite auf langsame Dienste (Mail, Wetter) warten zu lassen.
 _prefer_stale = contextvars.ContextVar("prefer_stale", default=False)
@@ -36,6 +38,7 @@ class TTLCache:
         self._loaded_at = 0.0
         self._attempted = False
         self._refreshing = False
+        self._worker: Optional[threading.Thread] = None
         self.error: Optional[str] = None
 
     def _fresh(self) -> bool:
@@ -54,7 +57,8 @@ class TTLCache:
             finally:
                 self._refreshing = False
 
-        threading.Thread(target=run, name=f"cache-{self.name}", daemon=True).start()
+        self._worker = threading.Thread(target=run, name=f"cache-{self.name}", daemon=True)
+        self._worker.start()
 
     def _load(self) -> None:
         try:
@@ -73,9 +77,14 @@ class TTLCache:
 
     def get(self) -> Any:
         """Liefert frische Daten; schlägt das Laden fehl, die letzten bekannten (oder None)."""
-        if (_prefer_stale.get() and self._attempted and self._value is not None and not self._fresh()
-                and not (FREEZE_CHECK and FREEZE_CHECK())):
+        if _prefer_stale.get() and not self._fresh() and not (FREEZE_CHECK and FREEZE_CHECK()):
             self._refresh_in_background()
+            worker = self._worker
+            if self._value is None and worker:      # noch gar nichts da (frisch gestartet): kurz warten, aber die
+                worker.join(FIRST_WAIT)             # Seite nicht blockieren, wenn z. B. das Internet weg ist
+                if worker.is_alive() and self._value is None and not self.error:
+                    from services.i18n import t   # hier importiert: vermeidet Zirkelbezug
+                    self.error = t("wird noch geladen – gleich noch einmal öffnen")
             return self._value
         with self._lock:
             if self._fresh():

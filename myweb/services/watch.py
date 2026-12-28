@@ -335,6 +335,13 @@ def ssh_tick() -> None:
         notify(_tr("🔐 SSH-Fehlversuche am Pi"), _tr("{v0} fehlgeschlagene SSH-Anmeldungen in 10 Minuten von {v1}.", v0=len(recent), v1=', '.join(sorted({f[1] for f in recent}))), priority=HIGH, tags=["lock"], kind="sicherheit")
 
 
+def count_texts(counts: Dict[str, int]) -> List[str]:
+    """„1 falsches Passwort“, „3 SSH-Anmeldungen“ … – für Wächter und Berichte."""
+    labels = (("login_fail", _tr("falsches Passwort"), _tr("falsche Passwörter")), ("ssh_fail", _tr("SSH-Fehlversuch"), _tr("SSH-Fehlversuche")),
+              ("ssh_ok", _tr("SSH-Anmeldung"), _tr("SSH-Anmeldungen")), ("new_device", _tr("neues Gerät"), _tr("neue Geräte")))
+    return [f"{counts[k]} {one if counts[k] == 1 else many}" for k, one, many in labels if counts.get(k)]
+
+
 def security_summary(hours: int = 24) -> Dict[str, Any]:
     since = int(time.time() - hours * 3600)
     with get_db() as conn:
@@ -381,14 +388,6 @@ def summary_text() -> str:
     lines.append(_tr("💾 SD-Karte: {v0} GB frei ({v1} %)", v0=num(st['free_gb']), v1=st['free_percent'])
                  + (_tr(" – SCHREIBGESCHÜTZT!") if st["readonly"] else "") + ".")
     c = s["security"]["counts"]
-    sec = []
-    if c.get("login_fail"):
-        sec.append(_tr("{v0} falsche Passwörter", v0=c['login_fail']))
-    if c.get("ssh_fail"):
-        sec.append(_tr("{v0} SSH-Fehlversuche", v0=c['ssh_fail']))
-    if c.get("ssh_ok"):
-        sec.append(_tr("{v0} SSH-Anmeldungen", v0=c['ssh_ok']))
-    if c.get("new_device"):
-        sec.append(_tr("{v0} neue Geräte", v0=c['new_device']))
+    sec = count_texts(c)
     lines.append(_tr("🛡️ Sicherheit (24 h): ") + (", ".join(sec) if sec else _tr("alles ruhig")) + ".")
     return "\n".join(lines)

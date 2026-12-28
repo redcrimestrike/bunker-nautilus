@@ -143,7 +143,10 @@ def _date(day: int, month: int, year: Optional[int], now: datetime):
     except ValueError:
         raise WhenError(_tr("Datum ungültig"))
     if year is None and result < now.date():
-        result = result.replace(year=result.year + 1)   # "3.1." im Dezember → nächstes Jahr
+        try:
+            result = result.replace(year=result.year + 1)   # "3.1." im Dezember → nächstes Jahr
+        except ValueError:
+            raise WhenError(_tr("Den 29. Februar gibt es im nächsten Jahr nicht"))
     return result
 
 

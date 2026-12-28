@@ -18,6 +18,7 @@ from services.alerts import battery_percent
 from services import charging as charging_model
 from services.cache import TTLCache
 from services.i18n import t as _tr
+from utils import num
 
 Point = Tuple[float, int, Optional[int]]   # (Unix-Zeit in Sekunden, Prozent, lädt 1/0/None)
 
@@ -159,12 +160,12 @@ def _slope(points: List[Point]) -> float:
 
 def _duration_text(hours: float) -> str:
     if hours < 1:
-        return f"{max(5, round(hours * 60 / 5) * 5)} Min"
+        return _tr("{v0} Min", v0=max(5, round(hours * 60 / 5) * 5))
     if hours < 10:
-        return f"{hours:.1f} Std".replace(".", ",").replace(",0 ", " ")
+        return _tr("{v0} Std", v0=num(hours, 0 if round(hours, 1) % 1 == 0 else 1))
     if hours < 48:
-        return f"{round(hours)} Std"
-    return f"{hours / 24:.1f} Tagen".replace(".", ",")
+        return _tr("{v0} Std", v0=round(hours))
+    return _tr("{v0} Tagen", v0=num(hours / 24, 1))
 
 
 def _clock(hours: float) -> str:
@@ -1156,14 +1157,14 @@ def health_text_line(h: Dict[str, Any]) -> str:
     if not h["rate_week"] and not h["rate_month"]:
         return _tr("{v0}: noch zu wenig Daten", v0=geraete.name(h['device']))
     rate = h["rate_week"] or h["rate_month"]
-    line = f"{geraete.name(h['device'])}: Ø {str(rate).replace('.', ',')} %/Std"
+    line = f"{geraete.name(h['device'])}: Ø {num(rate)}" + _tr(" %/Std")
     if h["range_hours"]:
-        line += _tr(", eine Ladung reicht ≈ {v0}", v0=_duration_text(h['range_hours']).replace('Tagen', _tr('Tage')))
+        line += _tr(", eine Ladung reicht ≈ {v0}", v0=_duration_text(h['range_hours']).replace('Tagen', 'Tage'))
     if h["trend_percent"] is not None and abs(h["trend_percent"]) >= 10:
         line += _tr(" ({v0}{v1} % ggü. Vorwoche)", v0='+' if h['trend_percent'] > 0 else '', v1=h['trend_percent'])
     sil = h.get("silence") or {}
     if sil.get("idle") and sil.get("busy"):
-        line += _tr(", herumliegend {v0} %/Std, in Benutzung {v1} %/Std", v0=str(sil['idle']).replace('.', ','), v1=str(sil['busy']).replace('.', ','))
+        line += _tr(", herumliegend {v0} %/Std, in Benutzung {v1} %/Std", v0=num(sil['idle']), v1=num(sil['busy']))
     if h.get("charge_fast"):
         to80 = (SLOW_FROM - 20) / h["charge_fast"]
         line += _tr(", lädt 20→80 % in ≈ {v0}", v0=_duration_text(to80))

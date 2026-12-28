@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional
 import config
 from database import meta_get, meta_set
 from services.cache import TTLCache
-from services.notify import HIGH, LOW, NORMAL, notify
+from services.notify import HIGH, LOW, notify
 from utils import num, thousands
 from services.i18n import t as _tr
 

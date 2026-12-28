@@ -232,6 +232,15 @@ def _changed(files: List[Path], staging: Path) -> List[Path]:
             if not (BASE / rel).exists() or (BASE / rel).read_bytes() != (staging / rel).read_bytes()]
 
 
+def _restore(changed: List[Path], backup: Path) -> None:
+    """Alten Stand zurückholen: ersetzte Dateien aus der Sicherung, neu dazugekommene wieder weg."""
+    for rel in changed:
+        if (backup / rel).exists():
+            shutil.copy2(backup / rel, BASE / rel)
+        else:
+            (BASE / rel).unlink(missing_ok=True)
+
+
 _baseline_tried: set = set()
 
 
@@ -291,19 +300,24 @@ def _run(latest: Dict[str, Any]) -> None:
                     os.replace(tmp, dest)
             except Exception:
                 _say(_tr("Fehler beim Ersetzen – stelle die Sicherung wieder her …"))
-                for rel in changed:
-                    if (backup / rel).exists():
-                        shutil.copy2(backup / rel, BASE / rel)
+                _restore(changed, backup)
                 raise
 
         if Path("requirements.txt") in changed:
             _say(_tr("Neue Pakete nötig – installiere (kann am Pi einige Minuten dauern) …"))
-            result = subprocess.run(
-                [sys.executable, "-m", "pip", "install", "-q", "-r", str(BASE / "requirements.txt")],
-                capture_output=True, text=True, timeout=1800,
-            )
-            if result.returncode != 0:
-                raise RuntimeError(_tr("Paketinstallation fehlgeschlagen: ") + result.stderr.strip()[-400:])
+            # Scheitert das, muss der alte Stand zurück: Sonst hielte der nächste Versuch requirements.txt für schon
+            # erledigt, und nach einem Neustart liefe neuer Code ohne seine Pakete.
+            try:
+                result = subprocess.run(
+                    [sys.executable, "-m", "pip", "install", "-q", "-r", str(BASE / "requirements.txt")],
+                    capture_output=True, text=True, timeout=1800,
+                )
+                if result.returncode != 0:
+                    raise RuntimeError(_tr("Paketinstallation fehlgeschlagen: ") + result.stderr.strip()[-400:])
+            except Exception:
+                _say(_tr("Pakete ließen sich nicht installieren – stelle die Sicherung wieder her …"))
+                _restore(changed, backup)
+                raise
 
         VERSION_FILE.write_text(json.dumps({**latest, "installed_at": datetime.now().isoformat(timespec="seconds")}))
         if Path("myweb.service") in changed:

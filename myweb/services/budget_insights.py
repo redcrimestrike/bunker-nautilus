@@ -7,8 +7,8 @@ import io
 import re
 import statistics
 from collections import Counter, defaultdict
-from datetime import date, datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import date, timedelta
+from typing import Any, Dict, List, Optional
 
 import config
 from database import get_db

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 import config
 from auth import require_auth
-from services import api_tokens, modules, setup
+from services import api_tokens, envfile, modules, setup
 from templating import templates
 from services.i18n import t as _tr
 
@@ -25,7 +25,7 @@ def _from_app(request: Request) -> None:
 def _do(fn, *args):
     try:
         return fn(*args)
-    except (setup.SetupError, modules.ModuleError) as exc:
+    except (setup.SetupError, modules.ModuleError, envfile.EnvError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 

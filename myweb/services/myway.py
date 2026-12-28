@@ -27,7 +27,7 @@ SETTINGS: Dict[str, Dict[str, Any]] = {
     "EVENING_TIME":  {"kind": "time", "group": "berichte", "label": "🌙 Abendbericht"},
     "WEEKLY_TIME":   {"kind": "time", "group": "berichte", "label": "📊 Wochenrückblick – Uhrzeit"},
     "WEEKLY_DAY":    {"kind": "day", "group": "berichte", "label": "📊 Wochenrückblick – Tag", "default": 6},
-    "QUIET_HOURS":   {"kind": "hours", "group": "ruhe", "label": "🌙 Nachtruhe",
+    "QUIET_HOURS":   {"kind": "hours", "off": True, "group": "ruhe", "label": "🌙 Nachtruhe",
                       "hint": "In dieser Zeit kommen normale Mitteilungen ohne Ton. Wichtiges klingelt weiter."},
     "HABIT_REMINDER": {"kind": "time", "group": "ruhe", "label": "🎯 Erinnerung an offene Gewohnheiten"},
     "RAIN_HOURS":    {"kind": "hours", "group": "ruhe", "label": "🌂 Regen-Radar meldet nur zwischen"},
@@ -131,6 +131,8 @@ def _clean(name: str, raw: Any) -> Any:
             raise MyWayError(_tr("{label}: Uhrzeit bitte als HH:MM, z. B. 07:30 (oder „aus“).", label=_tr(spec["label"])))
         return f"{int(m.group(1)):02d}:{m.group(2)}"
     if kind == "hours":
+        if spec.get("off") and text in ("aus", "off", "nein"):
+            return "aus"
         m = HOURS.match(text.replace(" ", ""))
         if not m:
             raise MyWayError(_tr("{label}: bitte als „von-bis“ in Stunden, z. B. 22-7.", label=_tr(spec["label"])))
@@ -195,7 +197,9 @@ def _display(name: str, value: Any) -> str:
     if kind == "int":
         return f"{value} {SETTINGS[name].get('unit', '')}".strip()
     if kind == "hours":
-        a, b = str(value).split("-")
+        if not HOURS.match(str(value).replace(" ", "")):
+            return _tr("aus") if SETTINGS[name].get("off") else str(value)
+        a, b = (int(x) for x in str(value).split("-"))
         return _tr("{a} bis {b} Uhr", a=a, b=b)
     if str(value).lower() in ("aus", "off", "nein", ""):
         return _tr("aus")
@@ -213,9 +217,13 @@ def view() -> Dict[str, Any]:
             if spec["group"] != gkey:
                 continue
             value = own.get(name, _default(name))
+            if spec["kind"] == "time" and TIME.match(str(value)):
+                value = str(value).zfill(5)          # „7:30“ aus der .env → „07:30“, sonst bliebe das Zeitfeld leer
+            if spec["kind"] == "hours" and not HOURS.match(str(value).replace(" ", "")):
+                value = "aus"                        # „aus“ (oder ein Tippfehler) in der .env
             fields.append({"name": name, "kind": spec["kind"], "label": _tr(spec["label"]), "hint": _tr(spec.get("hint", "")),
                            "value": value, "own": name in own, "default": _display(name, _default(name)),
-                           "auto": spec.get("auto", False), "min": spec.get("min"), "max": spec.get("max"),
+                           "auto": spec.get("auto", False), "off": spec.get("off", False), "min": spec.get("min"), "max": spec.get("max"),
                            "unit": spec.get("unit", "")})
         groups.append({"key": gkey, "name": _tr(gname), "fields": fields})
     levels = stored.get("levels", {})

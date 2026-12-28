@@ -5,7 +5,7 @@ An Nikolaus, am 12., am 18. und am Heiligen Abend gibt es Schatzkisten, am 24. d
 Verpasste Türchen lassen sich bis Silvester nachholen. Geöffnet wird je Türchen einmal (Ereignis „advent“ mit Jahr-Tag).
 """
 from datetime import date, datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import config
 from database import get_db

@@ -60,7 +60,20 @@
 (function () {
   const H = { "X-MyWeb": "1" };
 
-  async function call(method, url, body) {
+  // Doppelt getippt? Dieselbe Eintragung direkt hintereinander zählt nur einmal (sonst steht die Aufgabe zweimal da).
+  // Nach einem Fehler geht es sofort noch einmal.
+  let last = null;
+  function call(method, url, body) {
+    const key = method === "POST" ? url + " " + JSON.stringify(body || null) : "";
+    if (key && last && last.key === key) return last.run;
+    const mine = { key, run: send(method, url, body) };
+    last = mine;
+    const free = () => { if (last === mine) last = null; };
+    mine.run.then(() => setTimeout(free, 1500), free);
+    return mine.run;
+  }
+
+  async function send(method, url, body) {
     const res = await fetch(url, {
       method,
       headers: body ? { ...H, "Content-Type": "application/json" } : H,
@@ -359,7 +372,7 @@
       if (navigator.vibrate) navigator.vibrate(cur >= 3 ? [60, 50, 60, 50, 120] : 50);
       const loot = m.querySelector(".cm-loot");
       const cards = [`<div class="cm-card"><span>🌊</span><b>+${data.meters.toLocaleString(window.__L === "en" ? "en-GB" : "de-DE")} m</b><small>${T("Tiefe")}</small></div>`];
-      if (data.item) cards.push(`<div class="cm-card item" style="--c: ${data.item.color}"><span>${data.item.icon}</span><b>${data.item.name}</b><small>${data.new_item ? "Neu in der Schatzkammer!" : T("Fundstück · ") + data.item.tier_name}</small></div>`);
+      if (data.item) cards.push(`<div class="cm-card item" style="--c: ${data.item.color}"><span>${data.item.icon}</span><b>${data.item.name}</b><small>${data.new_item ? T("Neu in der Schatzkammer!") : T("Fundstück · ") + data.item.tier_name}</small></div>`);
       if (data.freezer) cards.push(`<div class="cm-card"><span>🧊</span><b>${T("Streak-Freezer")}</b><small>${T("rettet einen verpassten Tag")}</small></div>`);
       loot.innerHTML = cards.join("");
       setTimeout(() => { loot.hidden = false; m.querySelector(".cm-close").hidden = false; }, 450);
@@ -428,7 +441,7 @@
         const rect = btn.getBoundingClientRect();
         openStoryModal({ icon: r.day === 24 ? "🎄" : (r.gifts.length > 1 ? "🎁" : "✨"), kicker: T("Türchen {n}", { n: r.day }), title: r.title, text: r.text,
                          gifts: r.gifts, color: r.day === 24 ? "#ffb52e" : "#3ea8ff", emojis: ["❄️", "✨", "⭐", "🫧"],
-                         origin: rect, button: r.already ? "Schließen" : "Einsammeln", reload: !r.already,
+                         origin: rect, button: r.already ? T("Schließen") : T("Einsammeln"), reload: !r.already,
                          onClose: () => { delete btn.dataset.busy; } });
       } catch (e) {
         btn.classList.remove("opening"); delete btn.dataset.busy; fail(e);
@@ -527,7 +540,7 @@
   if (budgetForm && budgetForm.day) budgetForm.day.addEventListener("change", () => {
     const v = budgetForm.day.value, t = document.getElementById("budget-day-text");
     const today = budgetForm.day.max;
-    t.textContent = !v || v === today ? "heute" : v.slice(8, 10) + "." + v.slice(5, 7) + ".";
+    t.textContent = !v || v === today ? T("heute") : v.slice(8, 10) + "." + v.slice(5, 7) + ".";
     budgetForm.day.closest(".budget-day").classList.toggle("set", !!v && v !== today);
   });
   document.querySelectorAll("[data-task]").forEach((box) => {
@@ -557,7 +570,7 @@
           ta.remove();
           if (!ok) throw new Error();
         }
-        btn.textContent = "Kopiert ✓";
+        btn.textContent = T("Kopiert ✓");
         setTimeout(() => (btn.innerHTML = label), 1500);
       } catch (e) { alert(T("Kopieren nicht möglich – bitte Text markieren und manuell kopieren.")); }
     });
@@ -843,10 +856,10 @@
           li.appendChild(lab);
           if (r.active) {
             const tag = document.createElement("span"); tag.className = "dpill good";
-            tag.textContent = "aktiv" + (r.domains ? " · " + k(r.domains) : "");
-            const rm = document.createElement("button"); rm.type = "button"; rm.className = "btn small ghost"; rm.textContent = "Entfernen";
+            tag.textContent = T("aktiv") + (r.domains ? " · " + k(r.domains) : "");
+            const rm = document.createElement("button"); rm.type = "button"; rm.className = "btn small ghost"; rm.textContent = T("Entfernen");
             rm.addEventListener("click", async () => {
-              if (!confirm("„" + r.name + "“ entfernen?")) return;
+              if (!confirm(T("„{n}“ entfernen?", { n: r.name }))) return;
               rm.disabled = true;
               try { const res = await call("DELETE", "/pihole/lists/" + r.key); st.textContent = res.message; load(); } catch (e) { fail(e); rm.disabled = false; }
             });
@@ -935,7 +948,7 @@
       logBox.classList.add("show");
     }
     if (info.error) {
-      pill.textContent = "Fehler"; pill.className = "pill";
+      pill.textContent = T("Fehler"); pill.className = "pill";
       text.textContent = info.error;
       runBtn.hidden = true;
       return;
@@ -947,10 +960,10 @@
       const pend = info.os_pending || [];
       text.textContent = `${os} → ${info.os_latest || short(info.latest.sha)}: ${info.latest.message}` +
         (pend.length === 1 && pend[0].details ? pend[0].details.map((d) => `\n– ${d}`).join("") : "") +
-        (pend.length > 1 ? `\n${pend.length} Updates werden gemeinsam eingespielt:\n` + pend.slice(0, 8).map((h) => `• ${h.version} – ${h.text}` + (h.details || []).map((d) => `\n   – ${d}`).join("")).join("\n") : "");
+        (pend.length > 1 ? "\n" + T("{n} Updates werden gemeinsam eingespielt:", { n: pend.length }) + "\n" + pend.slice(0, 8).map((h) => `• ${h.version} – ${h.text}` + (h.details || []).map((d) => `\n   – ${d}`).join("")).join("\n") : "");
       runBtn.hidden = job.running;
     } else {
-      pill.textContent = "aktuell"; pill.className = "pill ok";
+      pill.textContent = T("aktuell"); pill.className = "pill ok";
       text.textContent = T("Installiert: {v} ({s}) – neueste Version", { v: info.os ? info.os.name + " " + info.os.version : "", s: short(info.current && info.current.sha) });
       runBtn.hidden = true;
     }
@@ -1080,10 +1093,10 @@
       const t = new Date(p.ts * 1000);
       tip.textContent = "";
       const head = document.createElement("div"); head.className = "t";
-      head.textContent = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} Uhr`;
+      head.textContent = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}${window.__L === "en" ? "" : " Uhr"}`;
       const row = document.createElement("div"); row.className = "r";
-      const val = document.createElement("b"); val.textContent = `${p.temp.toFixed(1).replace(".", ",")} °C`;
-      const mode = document.createElement("span"); mode.textContent = p.governor === "powersave" ? "Kühl" : p.governor === "conservative" ? "Ausgewogen" : "Leistung";
+      const val = document.createElement("b"); val.textContent = `${window.__L === "en" ? p.temp.toFixed(1) : p.temp.toFixed(1).replace(".", ",")} °C`;
+      const mode = document.createElement("span"); mode.textContent = p.governor === "powersave" ? T("Kühl") : p.governor === "conservative" ? T("Ausgewogen") : T("Leistung");
       row.append(val, mode); tip.append(head, row);
       tip.style.display = "block";
       const scale = box.width / W;

@@ -5,7 +5,6 @@ import time
 from datetime import datetime
 from typing import Any, Optional
 
-import config
 from database import get_db
 from services.notify import HIGH, LOW, channels, notify
 from utils import readable_time

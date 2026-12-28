@@ -128,7 +128,7 @@ def habits_morning() -> str:
     for h in rows:
         name = f"{h['emoji']} {h['name']}".strip()
         free = "" if h["planned"] else _tr(" · heute frei 💤")
-        lines.append((f"{name}: 🔥 {h['streak']} {'Tag' if h['streak'] == 1 else 'Tage'}" if h["streak"]
+        lines.append((f"{name}: 🔥 {h['streak']} {_tr('Tag') if h['streak'] == 1 else _tr('Tage')}" if h["streak"]
                       else _tr("{name}: heute neu starten 💪", name=name)) + free
                      + (_tr(" · noch {v0} bis Meilenstein {v1}", v0=h['to_next'], v1=h['next_milestone']) if h["next_milestone"] and h["to_next"] and h["to_next"] <= 3 else ""))
     return "\n".join(lines)

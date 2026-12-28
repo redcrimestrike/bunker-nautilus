@@ -7,7 +7,6 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-import config
 from database import get_db, meta_get, meta_set
 from services.notify import HIGH, LOW, NORMAL, channels, notify
 from utils import time_ago

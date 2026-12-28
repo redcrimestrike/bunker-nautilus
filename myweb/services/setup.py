@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 import config
 from database import meta_get, meta_set
 from services import envfile, modules
-from services.i18n import t as _tr
+from services.i18n import t as _tr, lang
 
 DONE_KEY = "setup_done"
 TIMEZONES = [("Europe/Berlin", "Deutschland"), ("Europe/Vienna", "Österreich"), ("Europe/Zurich", "Schweiz"),
@@ -52,7 +52,8 @@ def _run(cmd: List[str], timeout: float = 4) -> str:
 
 def tailscale() -> Dict[str, Any]:
     installed = bool(shutil.which("tailscale"))
-    ip = _run(["tailscale", "ip", "-4"]).splitlines()[0] if installed else ""
+    # installiert, aber noch nicht angemeldet: dann kommt gar keine Zeile zurück
+    ip = (_run(["tailscale", "ip", "-4"]).splitlines() or [""])[0] if installed else ""
     ip = ip if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", ip or "") else ""
     name = ""
     if ip:
@@ -124,7 +125,7 @@ def search_place(query: str) -> List[Dict[str, Any]]:
     query = (query or "").strip()[:60]
     if len(query) < 2:
         return []
-    url = "https://geocoding-api.open-meteo.com/v1/search?" + urllib.parse.urlencode({"name": query, "count": 6, "language": "de"})
+    url = "https://geocoding-api.open-meteo.com/v1/search?" + urllib.parse.urlencode({"name": query, "count": 6, "language": lang()})
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "BunkerNautilus"}), timeout=8) as r:
             data = json.loads(r.read())
@@ -160,8 +161,8 @@ def ntfy_test(topic: str, server: str = "") -> Dict[str, Any]:
     if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", topic):
         raise SetupError(_tr("Das Thema darf nur Buchstaben, Ziffern, - und _ enthalten (8–64 Zeichen)."))
     server = (server or config.NTFY_URL).rstrip("/")
-    req = urllib.request.Request(f"{server}/{topic}", data="✅ Bunker: Nautilus kann Dir jetzt Mitteilungen schicken.".encode(),
-                                 headers={"Title": "Test von Bunker: Nautilus", "Tags": "anchor"}, method="POST")
+    req = urllib.request.Request(f"{server}/{topic}", data=_tr("✅ Bunker: Nautilus kann Dir jetzt Mitteilungen schicken.").encode(),
+                                 headers={"Title": "Bunker: Nautilus - Test", "Tags": "anchor"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
             if r.status >= 300:
@@ -207,8 +208,14 @@ def save_mail(slot: int, preset: str, host: str, user: str, password: str) -> Di
     return {**result, "saved": True}
 
 
+def _pihole_url(url: str) -> str:
+    """Adresse mit „http://“ davor – „pi.hole“ allein reicht beim Eintippen."""
+    url = (url or "").strip().rstrip("/") or "http://127.0.0.1"
+    return url if re.match(r"https?://", url, re.IGNORECASE) else "http://" + url
+
+
 def pihole_test(url: str, password: str) -> Dict[str, Any]:
-    url = (url or "http://127.0.0.1").rstrip("/")
+    url = _pihole_url(url)
     req = urllib.request.Request(url + "/api/auth", data=json.dumps({"password": password}).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
     try:
@@ -223,7 +230,7 @@ def pihole_test(url: str, password: str) -> Dict[str, Any]:
 
 def save_pihole(url: str, password: str) -> Dict[str, Any]:
     pihole_test(url, password)
-    return _changed({"MYWEB_PIHOLE_URL": (url or "http://127.0.0.1").rstrip("/"), "MYWEB_PIHOLE_PASSWORD": password})
+    return _changed({"MYWEB_PIHOLE_URL": _pihole_url(url), "MYWEB_PIHOLE_PASSWORD": password})
 
 
 def lock_to_tailscale() -> Dict[str, Any]:

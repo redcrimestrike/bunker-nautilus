@@ -137,6 +137,9 @@ def _split_emoji(text: str):
     return text[:i].strip(), text[i:].strip()
 
 
+MONTHS_SHORT = ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+
+
 def _norm(text: str) -> str:
     return re.sub(r"[^\wäöüß]+", " ", _split_emoji(text)[1].lower()).strip()
 
@@ -539,7 +542,7 @@ def _calendar(h: Dict[str, Any], days: Dict[date, Tuple[str, str]], today: date)
         for i in range(7):
             d = monday + timedelta(days=i)
             if d.day == 1 or (w == 0 and i == 0):
-                month = ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"][d.month - 1]
+                month = _tr(MONTHS_SHORT[d.month - 1])
         weeks.append({"month": month, "cells": cells})
     quote = round(hit * 100 / (hit + miss)) if hit + miss else None
     # Wochen vor dem Anlegen weglassen (leere Kästchen verwirren), aber mindestens 6 Spalten zeigen
@@ -547,7 +550,7 @@ def _calendar(h: Dict[str, Any], days: Dict[date, Tuple[str, str]], today: date)
         weeks.pop(0)
     if weeks and not weeks[0]["month"]:
         first_monday = today - timedelta(days=today.weekday()) - timedelta(weeks=len(weeks) - 1)
-        weeks[0]["month"] = ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"][first_monday.month - 1]
+        weeks[0]["month"] = _tr(MONTHS_SHORT[first_monday.month - 1])
     return weeks, quote
 
 

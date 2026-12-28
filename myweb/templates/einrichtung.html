@@ -172,7 +172,7 @@
   async function api(method, url, body) {
     const r = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.detail || ("Fehler " + r.status));
+    if (!r.ok) throw new Error(d.detail || T("Fehler {n}", { n: r.status }));
     return d;
   }
   function msg(id, text, ok) { const m = $(id); m.textContent = text; m.className = "msg " + (ok ? "ok" : "err"); }
@@ -190,8 +190,11 @@
   // Kopieren-Knöpfe
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-copy]"); if (!b) return;
-    const t = b.parentNode.querySelector("span").textContent;
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Kopiert ✓"; setTimeout(() => b.textContent = "Kopieren", 1500); }, () => {});
+    const src = b.parentNode.querySelector("span"), t = src.textContent;
+    // Beim Einrichten läuft Nautilus noch ohne HTTPS – da gibt es navigator.clipboard nicht, also über die Auswahl kopieren
+    const viaSelection = () => { const r = document.createRange(); r.selectNodeContents(src); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      return document.execCommand("copy") ? Promise.resolve() : Promise.reject(); };
+    (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(t) : viaSelection()).then(() => { b.textContent = T("Kopiert ✓"); setTimeout(() => b.textContent = T("Kopieren"), 1500); }, () => {});
   });
   // Seite 1 → speichern
   document.querySelectorAll("#f-lang [data-lang]").forEach((b) => b.addEventListener("click", async () => {
@@ -228,7 +231,7 @@
   $("#ts-check").addEventListener("click", async () => { try { const s = await api("GET", "/setup/status"); ST.tailscale = s.tailscale; tsRender(s.tailscale); if (!s.tailscale.ip) msg("#ts-msg", T("Noch keine Tailscale-Adresse gefunden."), false); } catch (e) { msg("#ts-msg", e.message); } });
   $("#ts-lock").addEventListener("click", async () => {
     if (!confirm(T("Nach dem Abschließen ist Nautilus nur noch über Tailscale erreichbar (") + ST.tailscale.url + T("). Ist die Tailscale-App auf Deinem Handy oder PC schon angemeldet?"))) return;
-    try { const d = await api("POST", "/setup/tailscale"); msg("#ts-msg", T("Gespeichert. Nach „Abschließen“ ist Nautilus unter ") + d.url + " erreichbar.", true); ST.newUrl = d.url; } catch (e) { msg("#ts-msg", e.message); }
+    try { const d = await api("POST", "/setup/tailscale"); msg("#ts-msg", T("Gespeichert. Nach „Abschließen“ ist Nautilus unter ") + d.url + T(" erreichbar."), true); ST.newUrl = d.url; } catch (e) { msg("#ts-msg", e.message); }
   });
   // ntfy
   $("#ntfy-new").addEventListener("click", async () => { const d = await api("GET", "/setup/ntfy/topic"); $("#ntfy-topic").textContent = d.topic; });
@@ -241,11 +244,11 @@
   function renderPlaces() {
     $("#places").innerHTML = "";
     places.forEach((p, i) => { const li = document.createElement("li"); li.innerHTML = "<span>📍 " + p.name.replace(/</g, "&lt;") + "</span>";
-      const x = document.createElement("button"); x.className = "btn small"; x.type = "button"; x.textContent = "Entfernen";
+      const x = document.createElement("button"); x.className = "btn small"; x.type = "button"; x.textContent = T("Entfernen");
       x.onclick = () => { places.splice(i, 1); renderPlaces(); }; li.appendChild(x); $("#places").appendChild(li); });
   }
   async function search() {
-    const box = $("#place-results"); box.innerHTML = "Suche …";
+    const box = $("#place-results"); box.innerHTML = T("Suche …");
     try {
       const res = await api("GET", "/setup/places?q=" + encodeURIComponent($("#place-q").value));
       box.innerHTML = res.length ? "" : T("Nichts gefunden.");
@@ -256,7 +259,7 @@
   }
   $("#place-search").addEventListener("click", search);
   $("#place-q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
-  $("#place-save").addEventListener("click", async () => { try { await api("POST", "/setup/weather", { places }); msg("#place-msg", "Gespeichert.", true); } catch (e) { msg("#place-msg", e.message); } });
+  $("#place-save").addEventListener("click", async () => { try { await api("POST", "/setup/weather", { places }); msg("#place-msg", T("Gespeichert."), true); } catch (e) { msg("#place-msg", e.message); } });
   // Mail
   function mailPreset() {
     const k = $("#mail-preset").value, p = ST.mail.presets[k];
@@ -264,7 +267,7 @@
   }
   $("#mail-preset").addEventListener("change", mailPreset);
   $("#mail-save").addEventListener("click", async () => {
-    msg("#mail-msg", "Teste …", true);
+    msg("#mail-msg", T("Teste …"), true);
     try { const d = await api("POST", "/setup/mail", { slot: 1, preset: $("#mail-preset").value, host: $("#mail-host").value, user: $("#mail-user").value, password: $("#mail-pass").value });
       $("#mail-pass").value = ""; msg("#mail-msg", T("Verbunden ✓ – ") + d.unread + T(" ungelesen. Gespeichert."), true); }
     catch (e) { msg("#mail-msg", e.message); }

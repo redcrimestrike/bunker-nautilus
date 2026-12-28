@@ -123,7 +123,7 @@ def _hm(hours: float) -> str:
     minutes = int(round(hours * 60))
     if minutes < 60:
         return f"{minutes} min"
-    return f"{minutes // 60} Std" + (f" {minutes % 60} min" if minutes % 60 else "")
+    return _tr("{v0} Std", v0=minutes // 60) + (f" {minutes % 60} min" if minutes % 60 else "")
 
 
 def probe_message(device: str, state: Optional[Dict[str, Any]], now: datetime) -> str:

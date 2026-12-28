@@ -583,8 +583,9 @@ def _test_any(a, _c):
 def _updates(_a, _c):
     """Versionsstand – samt Protokoll des letzten Updates, falls eines lief."""
     text = _update_check(_a, _c)
-    log = _update_log(_a, _c)
-    return shorttext.block(_tr("🔍 UPDATES"), text, (_tr("— Letztes Update —\n") + log) if "kein Update" not in log else "")
+    from services import updater
+    log = _tr("— Letztes Update —\n") + _update_log(_a, _c) if updater.status()["log"] else ""
+    return shorttext.block(_tr("🔍 UPDATES"), text, log)
 
 
 def _auto_update(a, _c):
@@ -817,14 +818,14 @@ def _upload_problem(choice: str, info) -> str:
     """Foto/Datei kam nicht als Datei an – genau sagen, was im Kurzbefehl anders sein muss."""
     kind, datei, keys = info
     log.warning("BIG POST %s ohne Datei: Anfrage=%s, Feld datei=%s, Felder=%s", choice, kind, datei, ",".join(keys)[:200])
-    what = _tr("das Foto") if choice == PHOTO else _tr("die Datei")
+    what = _tr("Das Foto") if choice == PHOTO else _tr("Die Datei")
     if kind == "json":
-        return (_tr("⚠️ {v0} kam nicht mit: Der Kurzbefehl hat als JSON gesendet. Für „{choice}“ muss im letzten „Inhalte von URL abrufen“ der Anfragetext „Formular“ sein (Felder text, answers, clipboard und datei).", v0=what.capitalize(), choice=choice))
+        return (_tr("⚠️ {v0} kam nicht mit: Der Kurzbefehl hat als JSON gesendet. Für „{choice}“ muss im letzten „Inhalte von URL abrufen“ der Anfragetext „Formular“ sein (Felder text, answers, clipboard und datei).", v0=what, choice=choice))
     if datei == "fehlt":
-        return (_tr("⚠️ {v0} kam nicht mit: Im Formular fehlt das Feld „datei“. Im letzten „Inhalte von URL abrufen“ ein Feld datei vom Typ „Datei“ mit der Variable Datei anlegen.", v0=what.capitalize()))
+        return (_tr("⚠️ {v0} kam nicht mit: Im Formular fehlt das Feld „datei“. Im letzten „Inhalte von URL abrufen“ ein Feld datei vom Typ „Datei“ mit der Variable Datei anlegen.", v0=what))
     if datei == "text-leer":
-        return (_tr("⚠️ {v0} kam leer an: Die Variable Datei war leer. Wird sie im Zweig „{choice}“ wirklich auf das ausgewählte ", v0=what.capitalize(), choice=choice) + (_tr("Foto") if choice == PHOTO else _tr("Dokument")) + _tr(" gesetzt?"))
-    return (_tr("⚠️ {v0} kam als Text an, nicht als Datei. Im letzten „Inhalte von URL abrufen“ beim Feld datei den Typ „Datei“ statt „Text“ wählen (Feld lange drücken bzw. auf den Typ tippen).", v0=what.capitalize()))
+        return (_tr("⚠️ {v0} kam leer an: Die Variable Datei war leer. Wird sie im Zweig „{choice}“ wirklich auf das ausgewählte ", v0=what, choice=choice) + (_tr("Foto") if choice == PHOTO else _tr("Dokument")) + _tr(" gesetzt?"))
+    return (_tr("⚠️ {v0} kam als Text an, nicht als Datei. Im letzten „Inhalte von URL abrufen“ beim Feld datei den Typ „Datei“ statt „Text“ wählen (Feld lange drücken bzw. auf den Typ tippen).", v0=what))
 
 
 @router.post("/post", response_class=PlainTextResponse)

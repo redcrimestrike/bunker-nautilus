@@ -1,12 +1,15 @@
 """Benachrichtigungen: Push über ntfy und/oder Mail – ein Aufruf für alle Warnungen."""
 import json
 import logging
+import smtplib
+import time
 import urllib.parse
 import urllib.request
-from datetime import datetime
-from typing import List, Optional
+from datetime import date, datetime
+from typing import Callable, Dict, List, Optional, Tuple
 
 import config
+from database import meta_set
 from services import mailer
 from services.i18n import t as _tr
 from services import myway
@@ -133,6 +136,31 @@ def notify(title: str, message: str, priority: int = NORMAL,
         except Exception as exc:
             log.warning("Benachrichtigung (%s) fehlgeschlagen: %s", channel, exc)
     return sent
+
+
+REPORT_TRIES, REPORT_PAUSE = 3, 10 * 60
+_tries: Dict[str, Tuple[str, int, float]] = {}          # Bericht → (Tag, Fehlversuche, frühestens wieder)
+
+
+def send_report_once(key: str, send: Callable[[], None]) -> None:
+    """Fälligen Bericht einmal am Tag verschicken. Ist nur kurz das Netz weg, folgen bis zu zwei weitere
+    Versuche im Abstand von 10 Minuten – kein Dauerfeuer und nicht bei falschem Passwort."""
+    today = date.today().isoformat()
+    day, failed, after = _tries.get(key, ("", 0, 0.0))
+    if day != today:
+        failed, after = 0, 0.0
+    if time.monotonic() < after:
+        return
+    meta_set(key, today)                                 # zuerst merken, falls mittendrin etwas abbricht
+    try:
+        send()
+    except OSError as exc:                               # auch alle Mail-Fehler (smtplib)
+        failed += 1
+        _tries[key] = (today, failed, time.monotonic() + REPORT_PAUSE)
+        again = failed < REPORT_TRIES and not isinstance(exc, smtplib.SMTPAuthenticationError)
+        if again:
+            meta_set(key, "")
+        log.warning("Bericht nicht gesendet (%s): %s%s", key, exc, " – neuer Versuch in 10 Minuten" if again else "")
 
 
 def report(subject: str, body: str, title: str, tags: List[str], teaser: str = "") -> None:

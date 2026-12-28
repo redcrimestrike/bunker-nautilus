@@ -282,7 +282,7 @@ def _why(st: Dict[str, Any], probe: Any) -> Dict[str, Any]:
         return {"lines": [], "range": None}
     kind = st.get("report_label")
     lines.append(t("Letzte Meldung: {v0} %", v0=st['reported']) + (f" ({kind})" if kind else "")
-                 + f", vor {hours_text(st['age_hours']).replace('Tage', 'Tagen')}")
+                 + t(", vor {v0}", v0=hours_text(st['age_hours']).replace('Tage', 'Tagen')))
     if st.get("state") == "old":
         lines.append(t("Die letzte Meldung ist über einen Tag alt – dafür schätzt der Pi nichts mehr"))
         return {"lines": lines, "range": None}

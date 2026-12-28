@@ -11,8 +11,9 @@ from services import geraete
 from services.i18n import t as _tr
 
 
-def _safe(fn: Callable[[], str], fallback: str = "gerade nicht verfügbar") -> str:
+def _safe(fn: Callable[[], str], fallback: str = "") -> str:
     """Ein Teil darf ausfallen, ohne dass die ganze Antwort scheitert."""
+    fallback = fallback or _tr("gerade nicht verfügbar")
     try:
         return fn() or fallback
     except Exception as exc:        # z. B. Dienst nicht erreichbar
@@ -64,7 +65,7 @@ def battery() -> str:
         elif st.get("activity") == "hand":
             detail.append(_tr("eben in der Hand"))
         elif st.get("activity") == "ruhend":
-            detail.append("liegt")
+            detail.append(_tr("liegt"))
         elif st.get("activity") == "eben":
             detail.append(_tr("eben benutzt"))
         if st.get("idle_hours") and st.get("state") == "discharging":
@@ -74,7 +75,7 @@ def battery() -> str:
         h = health.get(d["device"]) or {}
         rate = h.get("rate_week") or h.get("rate_month")
         if rate:
-            extra.append(f"Ø {num(rate)} %/Std")
+            extra.append(f"Ø {num(rate)}" + _tr(" %/Std"))
         if h.get("range_hours"):
             extra.append(_tr("Ladung reicht ≈ {v0}", v0=_hours(h['range_hours'])))
         a = acc.get(d["device"]) or {}
@@ -311,7 +312,7 @@ def statistik() -> str:
         if prev["value"]:
             line += _tr(" (Vormonat gesamt {v0})", v0=budget.euro(round(prev['value'] * 100)))
         if m["categories"]:
-            line += _tr("\n   Meiste Ausgaben: ") + ", ".join(f"{c['icon']} {c['name']} {budget.euro(c['cents'])}" for c in m["categories"][:3])
+            line += _tr("\n   Meiste Ausgaben: ") + ", ".join(f"{c['icon']} {_tr(c['name'])} {budget.euro(c['cents'])}" for c in m["categories"][:3])
         return line
 
     def gewohnheiten() -> str:

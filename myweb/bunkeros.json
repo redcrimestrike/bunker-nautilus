@@ -1,7 +1,24 @@
 {
   "name": "BunkerOS",
-  "version": "V2.6.1",
+  "version": "V2.6.2",
   "history": [
+    {
+      "version": "V2.6.2",
+      "date": "2026-12-28",
+      "size": "klein",
+      "text": "Großer Bugcheck",
+      "details": [
+        "🧭 Einrichtungs-Assistent: Er stürzt nicht mehr ab, wenn Tailscale installiert, aber noch nicht angemeldet ist. „Kopieren“ funktioniert jetzt auch ohne HTTPS, und beim Pi-hole reicht „pi.hole“ als Adresse.",
+        "⚙️ „My Own Way“ öffnet sich auch dann, wenn die Nachtruhe ausgeschaltet ist, und sie lässt sich dort jetzt direkt auf „aus“ stellen. Das Regen-Radar versteht Zeiten über Mitternacht, z. B. 20 bis 8 Uhr.",
+        "📰 War beim Bericht gerade kein Internet da, versucht es Nautilus nach zehn Minuten noch einmal (höchstens dreimal), statt den Bericht ausfallen zu lassen.",
+        "⬆️ Klappt bei einem Update die Installation neuer Pakete nicht, stellt Nautilus den alten Stand vollständig wieder her.",
+        "⚡ Das Dashboard öffnet sich nach einem Neustart schneller, auch wenn Wetter oder Mail gerade nicht antworten.",
+        "👆 Zweimal schnell getippt speichert im Dashboard nur noch einen Eintrag.",
+        "🔢 Highscores mit drei Nachkommastellen werden richtig gelesen, riesige Zahlen und der 29. Februar ohne Jahr bekommen eine klare Antwort.",
+        "🇬🇧 Auf Englisch sind viele übersehene Stellen übersetzt: Terminal-Menü, Fußstapfen, Assistent, Zeitangaben bei Akkus und Serien. Ein neuer Test meldet ab jetzt Texte, denen die Übersetzung fehlt.",
+        "🧹 Kleinigkeiten: „1 falsches Passwort“ statt „1 falsche Passwörter“, aufgeräumter Zwischenspeicher am Handy, bessere Anzeige auf sehr schmalen Bildschirmen."
+      ]
+    },
     {
       "version": "V2.6.1",
       "date": "2026-12-26",

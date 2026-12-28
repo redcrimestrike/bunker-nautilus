@@ -1,5 +1,4 @@
 """V1.5.3: kein vorgegebener Wetterort, Leitsprüche selbst wählbar (keine fest eingebauten Sprüche)."""
-import importlib
 
 H = {"X-MyWeb": "1"}
 

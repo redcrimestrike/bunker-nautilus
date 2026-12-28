@@ -191,6 +191,7 @@
                 padding-top: env(safe-area-inset-top); }
     .textview.open { display: flex; }
     @media (max-width: 480px) { .t-pre { display: none; } }
+    @media (max-width: 350px) { .bar { gap: 2px; } .bar .iconbtn { padding: 0 6px; } .bar .logo { display: none; } .bar .title strong { font-size: .84rem; white-space: nowrap; } .keyrow.main { gap: 3px; } .keyrow.main button { font-size: 11px; padding: 0; } }
     #paste-text { flex: 1; min-height: 140px; margin: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line);
       background: rgba(255, 255, 255, .04); color: inherit; resize: none; outline: none;
       font: 16px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }   /* 16px: iPhone zoomt nicht */
@@ -243,11 +244,11 @@
     </div>
     <h3>{{ _("Anzeigen") }}</h3>
     {% for key, c in commands.items() if not c[2] %}
-    <button type="button" role="menuitem" data-key="{{ key }}"><span>{{ c[0] }}</span><span class="cmd">{{ c[1] }}</span></button>
+    <button type="button" role="menuitem" data-key="{{ key }}"><span>{{ _(c[0]) }}</span><span class="cmd">{{ c[1] }}</span></button>
     {% endfor %}
     <h3>{{ _("Aktionen") }}</h3>
     {% for key, c in commands.items() if c[2] %}
-    <button type="button" role="menuitem" class="danger" data-key="{{ key }}" data-confirm="{{ c[2] }}"><span>{{ c[0] }}</span><span class="cmd">{{ c[1] }}</span></button>
+    <button type="button" role="menuitem" class="danger" data-key="{{ key }}" data-confirm="{{ _(c[2]) }}"><span>{{ _(c[0]) }}</span><span class="cmd">{{ c[1] }}</span></button>
     {% endfor %}
   </div>
 
@@ -345,7 +346,7 @@
       <button class="btn" type="submit">{{ _("Öffnen") }}</button>
     </form>
     <div class="chips">
-      {% for label, path in suggest %}<button type="button" data-path="{{ path }}">{{ label }}<small>{{ path }}</small></button>{% endfor %}
+      {% for label, path in suggest %}<button type="button" data-path="{{ path }}">{{ _(label) }}<small>{{ path }}</small></button>{% endfor %}
     </div>
     <textarea id="edit-text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" disabled
               placeholder="{{ _("Erst oben eine Datei öffnen …") }}"></textarea>
@@ -450,7 +451,7 @@
         if (!res.ok) throw new Error(res.status);
         token = (await res.json()).token;
       } catch (e) {
-        setStatus("getrennt", "nicht erreichbar");
+        setStatus("getrennt", T("nicht erreichbar"));
         return;
       }
       const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -786,7 +787,7 @@
     function editStatus(text, cls) { editState.textContent = text; editState.className = "state" + (cls ? " " + cls : ""); }
     function showDirty() {
       if (!editFile) return;
-      editStatus(dirty() ? "Ungespeicherte Änderungen" : (editFile.new ? "Neue Datei" : T("Gespeichert, unverändert")), dirty() ? "dirty" : "");
+      editStatus(dirty() ? T("Ungespeicherte Änderungen") : (editFile.new ? T("Neue Datei") : T("Gespeichert, unverändert")), dirty() ? "dirty" : "");
     }
     function openEditor() {
       if (menu.classList.contains("open")) toggleMenu(false);

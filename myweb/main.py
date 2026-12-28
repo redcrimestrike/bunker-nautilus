@@ -37,6 +37,11 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Bunker Nautilus", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
+@app.exception_handler(OverflowError)
+async def too_big(_request: Request, _exc: OverflowError) -> JSONResponse:
+    """Riesige Zahl in Adresse oder Eingabe – passt nicht in die Datenbank. Klare Antwort statt „Internal Server Error“."""
+    return JSONResponse({"detail": _tr("Diese Zahl ist zu groß.")}, status_code=422)
+
 
 class SelectiveGZip(GZipMiddleware):
     """Seiten, Texte und Skripte komprimiert schicken (schneller am Handy) – Dateien aus der

@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field, field_validator
 
 from auth import require_auth
 from database import get_db
-import config
 from services.alerts import battery_percent, check_battery
 from services import geraete
 from services.i18n import t as _tr

@@ -53,8 +53,8 @@
           </select>
           <input type="time" id="f-{{ f.name }}" value="{{ v if ':' in v else '' }}">
         {% elif f.kind == "hours" %}
-          {% set a, b = (f.value|string).split("-") %}
-          <select class="h-from" id="f-{{ f.name }}" aria-label="{{ _("von") }}">{% for h in range(24) %}<option value="{{ h }}"{% if h == a|int %} selected{% endif %}>{{ "%02d"|format(h) }}:00</option>{% endfor %}</select>
+          {% set off = f.value == "aus" %}{% set a, b = ("22-7" if off else f.value|string).split("-") %}
+          <select class="h-from" id="f-{{ f.name }}" aria-label="{{ _("von") }}">{% if f.off or off %}<option value="aus"{% if off %} selected{% endif %}>{{ _("aus") }}</option>{% endif %}{% for h in range(24) %}<option value="{{ h }}"{% if not off and h == a|int %} selected{% endif %}>{{ "%02d"|format(h) }}:00</option>{% endfor %}</select>
           <span class="unit">{{ _("bis") }}</span>
           <select class="h-to" aria-label="{{ _("bis") }}">{% for h in range(24) %}<option value="{{ h }}"{% if h == b|int %} selected{% endif %}>{{ "%02d"|format(h) }}:00</option>{% endfor %}</select>
         {% elif f.kind == "int" %}
@@ -109,12 +109,16 @@
     const sync = () => { time.disabled = mode.value !== "on"; if (!time.disabled && !time.value) time.value = "08:00"; };
     mode.addEventListener("change", sync); sync();
   });
+  document.querySelectorAll('[data-kind="hours"]').forEach(row => {
+    const from = $(".h-from", row), to = $(".h-to", row), sync = () => { to.disabled = from.value === "aus"; };
+    from.addEventListener("change", sync); sync();
+  });
   function collect() {
     const values = {}, levels = {};
     document.querySelectorAll("[data-field]").forEach(row => {
       const name = row.dataset.field, kind = row.dataset.kind;
       if (kind === "time") { const mode = $(".mode", row).value; values[name] = mode === "on" ? $("input[type=time]", row).value : mode; }
-      else if (kind === "hours") values[name] = $(".h-from", row).value + "-" + $(".h-to", row).value;
+      else if (kind === "hours") { const from = $(".h-from", row).value; values[name] = from === "aus" ? from : from + "-" + $(".h-to", row).value; }
       else if (kind === "onoff") values[name] = $("input", row).checked ? "an" : "aus";
       else values[name] = $("input, select", row).value;
     });

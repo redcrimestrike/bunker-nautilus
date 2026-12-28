@@ -124,7 +124,9 @@ def _quiet(now: datetime) -> bool:
         start, end = (int(x) for x in myway.get("RAIN_HOURS").split("-"))
     except ValueError:
         return False
-    return not (start <= now.hour < end)
+    if start == end:                    # z. B. 0-0: rund um die Uhr
+        return False
+    return not (start <= now.hour < end) if start < end else end <= now.hour < start    # auch über Mitternacht (20-8)
 
 
 def check(now: Optional[datetime] = None) -> List[str]:

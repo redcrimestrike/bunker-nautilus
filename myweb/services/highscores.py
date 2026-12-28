@@ -69,8 +69,11 @@ def _seconds(text: str) -> float:
 
 
 def parse(text: Any, kind: str) -> float:
-    raw = str(text if text is not None else "").strip()[:40]
-    value = _seconds(raw) if kind == "zeit" else _number(raw)
+    if isinstance(text, (int, float)) and not isinstance(text, bool):
+        value = float(text)            # echte Zahl (JSON): 12.125 ist kein „12.125“ mit Tausenderpunkt
+    else:
+        raw = str(text if text is not None else "").strip()[:40]
+        value = _seconds(raw) if kind == "zeit" else _number(raw)
     if not abs(value) < 1e12:
         raise ScoreError(_tr("Dieses Ergebnis ist zu groß."))
     return round(value, 3)

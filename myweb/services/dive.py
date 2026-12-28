@@ -259,7 +259,7 @@ def logbook(days: int = 14) -> Dict[str, Any]:
                 d += timedelta(days=1)
         gained = habits._depth(hs, log, events, end) - habits._depth(hs, log, events, first - timedelta(days=1))
         dives = sum(1 for x in dive_set if first.isoformat() <= x <= end.isoformat())
-        names = [_tr("Jänner"), _tr("Februar"), _tr("März"), _tr("April"), "Mai", _tr("Juni"), _tr("Juli"), _tr("August"), _tr("September"), _tr("Oktober"), _tr("November"), _tr("Dezember")]
+        names = [_tr("Jänner"), _tr("Februar"), _tr("März"), _tr("April"), _tr("Mai"), _tr("Juni"), _tr("Juli"), _tr("August"), _tr("September"), _tr("Oktober"), _tr("November"), _tr("Dezember")]
         return {"label": f"{names[m - 1]} {y}", "quote": round(hit * 100 / planned) if planned else None, "gained": gained,
                 "dives": dives, "planned": planned, "hit": hit}
 

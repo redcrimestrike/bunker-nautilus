@@ -228,7 +228,7 @@
                 {% elif lv.activity == "ruhend" %}<span class="dpill idle" title="{{ _("Verbraucht kaum etwas – liegt wohl herum") }}">{{ _("◌ liegt") }}</span>{% endif %}
                 {% if d.level == "low" %}<span class="dpill warn">{{ icon("warning", 12) }} {{ _("niedrig") }}</span>{% endif %}
               </div>
-              <div class="device-meta" title="{{ d.timestamp }}">{% if lv.estimated %}{{ _("gemeldet") }} {{ _(lv.reported) }} % · {% endif %}{{ _(d.ago) }}{% if lv.report_label %} · <span class="via via-{{ lv.report_kind }}" title="{{ {'antwort': 'Du hast selbst gemeldet (Antwort auf eine Schätzprobe)', 'hand': 'Kein Auslöser und keine gewohnte Automations-Uhrzeit – vermutlich von Dir', 'zeit': 'Zeit-Automation (z. B. alle 2 Std) – kommt auch, wenn das Gerät nur herumliegt', 'schwelle': 'Automation: Akku unter einen Wert gefallen', 'app': 'Automation: App geöffnet oder geschlossen', 'laden': 'Automation: Ladegerät verbunden oder getrennt', 'auto': 'Automation'}[lv.report_kind] }}">{{ _(lv.report_label) }}</span>{% endif %}</div>
+              <div class="device-meta" title="{{ d.timestamp }}">{% if lv.estimated %}{{ _("gemeldet") }} {{ _(lv.reported) }} % · {% endif %}{{ _(d.ago) }}{% if lv.report_label %} · <span class="via via-{{ lv.report_kind }}" title="{{ _({'antwort': 'Du hast selbst gemeldet (Antwort auf eine Schätzprobe)', 'hand': 'Kein Auslöser und keine gewohnte Automations-Uhrzeit – vermutlich von Dir', 'zeit': 'Zeit-Automation (z. B. alle 2 Std) – kommt auch, wenn das Gerät nur herumliegt', 'schwelle': 'Automation: Akku unter einen Wert gefallen', 'app': 'Automation: App geöffnet oder geschlossen', 'laden': 'Automation: Ladegerät verbunden oder getrennt', 'auto': 'Automation'}[lv.report_kind]) }}">{{ _(lv.report_label) }}</span>{% endif %}</div>
               {% if d.silent %}
               <div class="device-line warn">{{ icon("offline", 14) }} {{ _("meldet sich nicht") }}</div>
               {% elif lv.text %}
@@ -372,7 +372,7 @@
                   {% if pr.extra %}<span class="pchip" title="{{ _("Proben, deren Zeitpunkt der Pi selbst gewählt hat – dann, wenn die Schätzung gerade unsicher war") }}"><b>✨ {{ _(pr.extra) }}</b> {{ _("spontan") }}</span>{% endif %}
                   {% if pr.missed %}<span class="pchip"><b>{{ _(pr.missed) }}</b> {{ _("verpasst") }}</span>{% endif %}
                   {% if pr.disturbed %}<span class="pchip" title="{{ _("Zwischendurch geladen – zählt nicht") }}"><b>{{ _(pr.disturbed) }}</b> {{ _("gestört") }}</span>{% endif %}
-                  {% if pr.factor != 1 %}<span class="pchip" title="Gelernter Korrekturfaktor für den Verbrauch{% for f in pr.parts %}{{ _(' – je Tagesabschnitt: ') if loop.first else ', ' }}{{ f.name }} ×{{ f.factor|num(2) }}{% endfor %}"><b>×{{ pr.factor|num(2) }}</b> {{ _("Verbrauch") }}</span>{% endif %}
+                  {% if pr.factor != 1 %}<span class="pchip" title="{{ _("Gelernter Korrekturfaktor für den Verbrauch") }}{% for f in pr.parts %}{{ _(' – je Tagesabschnitt: ') if loop.first else ', ' }}{{ f.name }} ×{{ f.factor|num(2) }}{% endfor %}"><b>×{{ pr.factor|num(2) }}</b> {{ _("Verbrauch") }}</span>{% endif %}
                 </div>
                 {% if pr.history %}
                 <ol class="probe-history">
@@ -520,7 +520,7 @@
               <details class="habit-edit">
                 <summary>{{ _("⚙︎ Einstellungen") }}</summary>
                 <form class="habit-edit-form" data-edit="{{ h.id }}" autocomplete="off">
-                  <div class="hb-field"><span>{{ _("Tage") }}</span>
+                  <div class="hb-field"><span>{{ _("Tage")|capitalize }}</span>
                     <div class="day-pick">{% for d in range(1, 8) %}<button type="button" class="dp{% if (d|string) in h.days %} on{% endif %}" data-d="{{ d }}" aria-pressed="{{ 'true' if (d|string) in h.days else 'false' }}">{{ [_("Mo"), _("Di"), _("Mi"), _("Do"), _("Fr"), _("Sa"), _("So")][d - 1] }}</button>{% endfor %}</div>
                     <input type="hidden" name="days" value="{{ h.days }}"></div>
                   <div class="hb-field"><span>{{ _("Erinnerungen") }}</span>
@@ -571,7 +571,7 @@
           </div>
           <details class="habit-more"><summary>{{ _("Tage, Erinnerungen, Warum …") }}</summary>
             <div class="habit-more-fields">
-              <div class="hb-field"><span>{{ _("Tage") }}</span>
+              <div class="hb-field"><span>{{ _("Tage")|capitalize }}</span>
                 <div class="day-pick">{% for d in range(1, 8) %}<button type="button" class="dp on" data-d="{{ d }}" aria-pressed="true">{{ [_("Mo"), _("Di"), _("Mi"), _("Do"), _("Fr"), _("Sa"), _("So")][d - 1] }}</button>{% endfor %}</div>
                 <input type="hidden" name="days" value="1234567"></div>
               <div class="hb-field"><span>{{ _("Erinnerungen") }}</span>
@@ -1205,7 +1205,7 @@
             </div>
           </div>
           <div class="sys-box" id="login-box" data-active="{{ 1 if login_link else 0 }}">
-            <h4>{{ icon("home", 16) }} {{ _("Ohne Passwort öffnen") }} <span class="pill {{ 'ok' if login_link }}">{{ "aktiv" if login_link else "aus" }}</span></h4>
+            <h4>{{ icon("home", 16) }} {{ _("Ohne Passwort öffnen") }} <span class="pill {{ 'ok' if login_link }}">{{ _("aktiv") if login_link else _("aus") }}</span></h4>
             <p>{% if remembered %}✅ <b>{{ _("Dieses Gerät ist angemeldet") }}</b> {{ _("– die App fragt nicht nach dem Passwort.") }}{% else %}{{ _("Dieses Gerät ist") }} <b>{{ _("nicht") }}</b> {{ _("gemerkt:") }}
               <button class="btn small primary" type="button" data-remember>{{ _("Auf diesem Gerät angemeldet bleiben") }}</button>{% endif %}</p>
             <p>{{ _("Ein geheimer Link für den Kurzbefehl „URL öffnen“: einmal antippen, und dieses Gerät bleibt ein Jahr angemeldet. Behandle ihn wie ein Passwort.") }}</p>
@@ -1245,7 +1245,7 @@
     (function () {                                     // HTTPS-Kästchen: gilt für die Adresse, über die diese Seite gerade läuft
       var box = document.getElementById("https-box"); if (!box) return;
       var on = location.protocol === "https:", pill = document.getElementById("https-pill");
-      pill.textContent = on ? "aktiv" : "aus"; if (on) pill.classList.add("ok");
+      pill.textContent = on ? T("aktiv") : T("aus"); if (on) pill.classList.add("ok");
       if (!on && box.dataset.url) document.getElementById("https-hint").hidden = false;
     })();
   </script>

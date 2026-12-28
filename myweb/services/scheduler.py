@@ -14,7 +14,7 @@ from database import get_db
 from services import modules, activity, diagnose, mail_watch, battery_probe, evening, extra_alerts, habits, pihole, power, rain, watch, weather_alerts, weekly, when
 from services import system as system_load
 from services.mailer import is_configured
-from services.notify import HIGH, LOW, NORMAL, channels, notify
+from services.notify import HIGH, LOW, NORMAL, channels, notify, send_report_once
 from services.notify import report as notify_report
 from services.report import morning_report
 from utils import duration, german_date, readable_time
@@ -66,15 +66,6 @@ def _last_sent() -> str:
     return row["value"] if row else ""
 
 
-def _mark_sent(day: str) -> None:
-    with get_db() as conn:
-        conn.execute(
-            "INSERT INTO meta (key, value) VALUES ('report_last_sent', ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (day,),
-        )
-
-
 def _tick() -> None:
     global _last_silent_check, _last_weather_check
     # Jede Aufgabe einzeln abgesichert – ein Fehler (z. B. beim Temperatur-Auslesen) darf die anderen
@@ -118,12 +109,7 @@ def _tick() -> None:
     today = now.date().isoformat()
     if _last_sent() == today:
         return
-    # Zuerst merken, damit bei einem Fehler nicht alle 30 Sekunden neu gesendet wird.
-    _mark_sent(today)
-    try:
-        send_report()
-    except Exception as exc:
-        log.warning("Morgenbericht konnte nicht gesendet werden: %s", exc)
+    _guard("Morgenbericht", lambda: send_report_once("report_last_sent", send_report))
 
 
 SILENT_CHECK_SECONDS = 300
@@ -336,6 +322,9 @@ def daily_cleanup() -> None:
     removed = prune()
     if removed:
         log.warning("Aufgeräumt: %d alte Akku-Meldungen", removed)
+    # Merker „Erinnerung heute schon geschickt“ von früheren Tagen – nur der heutige wird noch gebraucht
+    with get_db() as conn:
+        conn.execute("DELETE FROM meta WHERE key LIKE 'habit_rem:%' AND key NOT LIKE ?", (f"habit_rem:%:{today}:%",))
     # Reste abgebrochener Uploads (älter als ein Tag) aus der Datei-Ablage entfernen
     from services import files
     try:

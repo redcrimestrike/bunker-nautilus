@@ -142,21 +142,23 @@
     if (!data.places.length) { ul.innerHTML = '<li class="fs-empty">' + T("Noch keine Orte – sobald Du ein paar Mal am selben Platz warst, erscheinen sie hier.") + '</li>'; return; }
     ul.innerHTML = data.places.map((p, i) => `<li class="fs-item" style="--c:${colorOf(p)}">
       <span class="fs-dot"></span>
-      <span><span class="fs-name">${esc(p.name)}</span><br><span class="fs-meta">${p.visits} Besuche · ${esc(p.hours)} · seit ${p.first.slice(8, 10)}.${p.first.slice(5, 7)}.${p.first.slice(0, 4)}</span></span>
-      <span class="fs-actions"><button class="fs-btn" type="button" data-fly="${i}" title="Hinfliegen">🎯</button>
-        <button class="fs-btn" type="button" data-more="${i}" title=T("Benennen oder löschen")>⋯</button></span></li>`).join("");
+      <span><span class="fs-name">${esc(p.name)}</span><br><span class="fs-meta">${visits(p)} · ${esc(p.hours)} · ${T("seit {d}", { d: `${p.first.slice(8, 10)}.${p.first.slice(5, 7)}.${p.first.slice(0, 4)}` })}</span></span>
+      <span class="fs-actions"><button class="fs-btn" type="button" data-fly="${i}" title="${T("Hinfliegen")}">🎯</button>
+        <button class="fs-btn" type="button" data-more="${i}" title="${T("Benennen oder löschen")}">⋯</button></span></li>`).join("");
     ul.querySelectorAll("[data-fly]").forEach((b) => b.addEventListener("click", () => { flyTo(data.places[+b.dataset.fly]); sheet.classList.remove("open"); }));
     ul.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => showPlace(data.places[+b.dataset.more])));
   }
 
+  function visits(p) { return p.visits === 1 ? T("1 Besuch") : T("{n} Besuche", { n: p.visits }); }
+
   function showPlace(p) {
     const pop = $("fs-pop");
-    pop.innerHTML = `<h3>${esc(p.name)}</h3><p>${p.visits} Besuche · ${esc(p.hours)} · zuerst ${esc(p.first)} · zuletzt ${esc(p.last)}</p>
+    pop.innerHTML = `<h3>${esc(p.name)}</h3><p>${visits(p)} · ${esc(p.hours)} · ${T("zuerst {a} · zuletzt {b}", { a: esc(p.first), b: esc(p.last) })}</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px">
-        <button class="fs-btn primary" type="button" data-a="name">✏️ Benennen</button>
-        ${p.named ? '<button class="fs-btn" type="button" data-a="unname">Namen entfernen</button>' : ""}
-        <button class="fs-btn" type="button" data-a="fly">🎯 Hinfliegen</button>
-        <button class="fs-btn danger" type="button" data-a="del">🗑️ Alle Punkte hier löschen</button>
+        <button class="fs-btn primary" type="button" data-a="name">${T("✏️ Benennen")}</button>
+        ${p.named ? `<button class="fs-btn" type="button" data-a="unname">${T("Namen entfernen")}</button>` : ""}
+        <button class="fs-btn" type="button" data-a="fly">${T("🎯 Hinfliegen")}</button>
+        <button class="fs-btn danger" type="button" data-a="del">${T("🗑️ Alle Punkte hier löschen")}</button>
         <button class="fs-btn" type="button" data-a="close">✕</button></div>`;
     pop.hidden = false;
     pop.querySelector('[data-a="close"]').onclick = () => { pop.hidden = true; };
@@ -179,14 +181,14 @@
   // ---------- Verlauf: Tage → Punkte auswählen → löschen ----------
   document.querySelectorAll("[data-open-day]").forEach((btn) => btn.addEventListener("click", async () => {
     const li = btn.closest("[data-day]"), box = li.querySelector(".fs-day-pts"), day = li.dataset.day;
-    if (box.innerHTML) { box.innerHTML = ""; btn.textContent = "Anzeigen"; return; }
+    if (box.innerHTML) { box.innerHTML = ""; btn.textContent = T("Anzeigen"); return; }
     btn.textContent = "…";
     try {
       const pts = await call("GET", `/location/points?day=${day}`);
       box.innerHTML = `<ul class="fs-pts">${pts.map((p) => `<li><label><input type="checkbox" value="${p.id}">
         <b>${esc(p.time)}</b><span>${esc(p.place)}</span></label></li>`).join("")}</ul>
-        <div class="fs-bar"><button class="fs-btn danger" type="button" data-del-day>Ganzen Tag löschen</button>
-        <button class="fs-btn danger" type="button" data-del-sel disabled>Ausgewählte löschen</button></div>`;
+        <div class="fs-bar"><button class="fs-btn danger" type="button" data-del-day>${T("Ganzen Tag löschen")}</button>
+        <button class="fs-btn danger" type="button" data-del-sel disabled>${T("Ausgewählte löschen")}</button></div>`;
       btn.textContent = T("Schließen");
       const sel = box.querySelector("[data-del-sel]");
       box.addEventListener("change", () => { const n = box.querySelectorAll("input:checked").length; sel.disabled = !n; sel.textContent = n ? T("{n} ausgewählte löschen", { n }) : T("Ausgewählte löschen"); });
@@ -199,7 +201,7 @@
         if (!confirm(T("Alle Punkte vom {d} endgültig löschen?", { d: `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}` }))) return;
         try { toast((await call("POST", "/location/delete", { day })).message); li.remove(); await load(); } catch (e) { alert(e.message); }
       });
-    } catch (e) { btn.textContent = "Anzeigen"; alert(e.message); }
+    } catch (e) { btn.textContent = T("Anzeigen"); alert(e.message); }
   }));
 
   // ---------- Laden ----------

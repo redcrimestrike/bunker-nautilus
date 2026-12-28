@@ -178,7 +178,7 @@ def remove(key: str) -> Dict[str, Any]:
     data[key] = {"on": False, "removed": True}
     meta_set(META_KEY, json.dumps(data))
     return {"status": "ok", "key": key, "deleted": deleted,
-            "message": _tr("{v0} {v1} entfernt – {deleted} Einträge gelöscht.", v0=mod['icon'], v1=mod['name'], deleted=deleted)}
+            "message": _tr("{v0} {v1} entfernt – {deleted} Einträge gelöscht.", v0=mod['icon'], v1=_tr(mod['name']), deleted=deleted)}
 
 
 # ---------- Wo Module eingreifen ----------
@@ -187,7 +187,7 @@ def require(key: str) -> Callable[[], None]:
     """FastAPI-Abhängigkeit: Schnittstellen eines ausgeschalteten Moduls antworten mit 404."""
     def dep() -> None:
         if not is_on(key):
-            raise HTTPException(status_code=404, detail=_tr("Das Modul „{v0}“ ist ausgeschaltet.", v0=BY_KEY[key]['name']))
+            raise HTTPException(status_code=404, detail=_tr("Das Modul „{v0}“ ist ausgeschaltet.", v0=_tr(BY_KEY[key]['name'])))
     return dep
 
 

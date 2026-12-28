@@ -164,9 +164,9 @@ def _km(v: float) -> str:
 
 def _fmt_h(minutes: float) -> str:
     if minutes < 60:
-        return f"{int(round(minutes))} Min"
+        return _tr("{v0} Min", v0=int(round(minutes)))
     h = minutes / 60
-    return f"{h:.1f} h".replace(".", ",") if h < 10 else f"{int(round(h))} h"
+    return f"{num(h, 1)} h" if h < 10 else f"{int(round(h))} h"
 
 
 def compute() -> Dict[str, Any]:
@@ -252,7 +252,8 @@ def _ago(ts: str) -> str:
         return _tr("vor {v0} Min", v0=int(sec // 60))
     if sec < 86400:
         return _tr("vor {v0} Std", v0=int(sec // 3600))
-    return f"vor {int(sec // 86400)} {'Tag' if sec < 172800 else 'Tagen'}"
+    days = int(sec // 86400)
+    return _tr("vor 1 Tag") if days == 1 else _tr("vor {v0} Tagen", v0=days)
 
 
 def day_stats(day: date, data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

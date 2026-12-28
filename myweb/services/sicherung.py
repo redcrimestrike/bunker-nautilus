@@ -18,6 +18,8 @@ Inhalt
   nautilus.db   alle Daten: Aufgaben, Gewohnheiten, Akku-Verlauf, Haushaltsbuch, Notizen, Spielstand …
   ablage/       Deine hochgeladenen Dateien und Fotos
 
+Bitte vertraulich aufbewahren: Die Datenbank enthält auch Deinen persönlichen Anmelde-Link.
+
 Nicht enthalten: die Einstellungen mit Passwörtern (.env) – die gibst Du bei einer neuen Installation neu ein.
 
 Zurückspielen (am Pi, nach einer neuen Installation):

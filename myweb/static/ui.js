@@ -227,7 +227,7 @@ window.bnReload = function () {
       saveBtn.disabled = true;
       try {
         const res = await post("/dashboard/layout", { mode, order });
-        if (!res.ok) throw new Error("Fehler " + res.status);
+        if (!res.ok) throw new Error(T("Fehler {n}", { n: res.status }));
         bnReload();
       } catch (e) { alert(T("Speichern hat nicht geklappt: ") + e.message); saveBtn.disabled = false; }
     });

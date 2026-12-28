@@ -7,7 +7,7 @@
 // Beim Öffnen der App (Startseite ohne „?r=“): Der dunkle Seitenanfang kommt SOFORT aus dem Speicher – noch bevor
 // der Pi überhaupt gefragt ist. So zeigt das iPhone keinen hellen Bildschirm, während die Verbindung aufgebaut
 // wird. Dahinter wird die Antwort des Pi angehängt (ohne ihren eigenen, gleichen Anfang).
-const VERSION = "bn-v5";
+const VERSION = "bn-v6";
 const OFFLINE = "/offline";
 const MARK = "<!--bn-prelude-end-->";
 
@@ -49,7 +49,11 @@ self.addEventListener("fetch", (ev) => {
       const hit = await c.match(req);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok) c.put(req, res.clone());
+      if (res.ok) {
+        const copy = res.clone();
+        // ältere Versionen derselben Datei (anderes „?v=“) weg, sonst wächst der Speicher mit jedem Update
+        ev.waitUntil(c.delete(req, { ignoreSearch: true }).then(() => c.put(req, copy)));
+      }
       return res;
     }));
     return;

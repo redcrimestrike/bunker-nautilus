@@ -5,8 +5,7 @@ from datetime import date, datetime, timedelta
 from typing import Dict, Optional
 
 from services import modules
-import config
-from database import get_db, meta_get, meta_set
+from database import get_db, meta_get
 from services import battery_stats, budget, habits, watch
 from services.mailer import is_configured
 from utils import german_date, num
@@ -130,8 +129,7 @@ def _pi(start: date) -> str:
     st = watch.storage_level()
     lines.append(_tr("SD-Karte: {v0} GB frei ({v1} %)", v0=num(st['free_gb']), v1=st['free_percent']))
     sec = watch.security_summary(24 * days)["counts"]
-    parts = [f"{sec[k]} {label}" for k, label in (("login_fail", _tr("falsche Passwörter")), ("ssh_fail", _tr("SSH-Fehlversuche")),
-                                                  ("ssh_ok", _tr("SSH-Anmeldungen")), ("new_device", _tr("neue Geräte"))) if sec.get(k)]
+    parts = watch.count_texts(sec)
     lines.append(_tr("Sicherheit: ") + (", ".join(parts) if parts else _tr("alles ruhig")))
     if files:
         lines.append(_tr("Datei-Ablage: {files} neue Datei{v1}", files=files, v1='en' if files != 1 else ''))
@@ -343,5 +341,5 @@ def due(now: Optional[datetime] = None) -> bool:
 def run_if_due() -> None:
     if not due():
         return
-    meta_set("weekly_last_sent", date.today().isoformat())   # zuerst merken – kein Dauerfeuer bei Fehlern
-    send()
+    from services.notify import send_report_once
+    send_report_once("weekly_last_sent", send)
